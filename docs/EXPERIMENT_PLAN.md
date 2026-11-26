@@ -1,0 +1,723 @@
+# Experiment Plan
+
+**Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
+**Status:** v1.1 draft for team review (2026-11-26). Main GPU memory budget set to 48 GB.
+**Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
+
+Markers used in this document:
+
+- **DECISION**: the team must agree before the stage starts.
+- **VERIFY**: depends on the exact vLLM version or model card. Check it once and record the answer here.
+
+---
+
+## Contents
+
+1. [Goal and research questions](#1-goal-and-research-questions)
+2. [Background: where the time and memory go](#2-background-where-the-time-and-memory-go)
+3. [Fixed protocol (identical for every run)](#3-fixed-protocol-identical-for-every-run)
+4. [Task selection and ordering](#4-task-selection-and-ordering)
+5. [Baselines](#5-baselines)
+6. [Metrics](#6-metrics)
+7. [Techniques](#7-techniques)
+8. [Combining techniques](#8-combining-techniques)
+9. [Experiment stages and run matrix](#9-experiment-stages-and-run-matrix)
+10. [What every run must save](#10-what-every-run-must-save) (incl. 10.1 live monitoring with W&B)
+11. [Analysis and statistics](#11-analysis-and-statistics)
+12. [Risks and mitigations](#12-risks-and-mitigations)
+13. [Decision log](#13-decision-log)
+
+---
+
+## 1. Goal and research questions
+
+**Main question.** Which inference configuration solves the most MATH-500 problems on one GPU, within a **48 GB GPU memory budget** and a 1-hour wall-clock budget?
+
+We want each technique to be *really applicable*, so it has to be tested in conditions where it can matter. In practice that means long reasoning, many concurrent requests, and limited GPU memory. With the full 96 GB, memory becomes binding only at very high concurrency, and the memory-saving techniques would look useless because of the generous card. We therefore cap vLLM at 48 GB for all main experiments (§3.4, §7.6).
+
+| RQ | Question | Hypothesis | Experiments |
+|---|---|---|---|
+| RQ1 | How do weight and KV-cache quantisation, alone and combined, affect memory, accuracy and correct answers per hour? | **H1**: joint quantisation frees the most memory and allows the highest concurrency; aggressive settings may lose accuracy. | E1, E2, E6 |
+| RQ2 | How do concurrency and CPU offloading affect latency, throughput and correct answers per hour? | **H2**: correct answers per hour peak at an intermediate concurrency; offloading does not help when the model and KV cache fit in VRAM. | E3, E5, E7 |
+| RQ3 | How does speculative decoding (draft model or MTP) affect speed and correct answers as concurrency grows? | **H3**: speed-up at low concurrency, shrinking as concurrency grows. | E4 |
+
+---
+
+## 2. Background: where the time and memory go
+
+This section explains why the techniques work. Read it before §7.
+
+### 2.1 Two phases of generation
+
+| Phase | What happens | Bottleneck |
+|---|---|---|
+| **Prefill** | The whole prompt is processed in one forward pass. Produces the first token. | Compute (matrix multiplications). Short for MATH-500, whose prompts are about 100–300 tokens. |
+| **Decode** | One new token per forward pass, repeated thousands of times for a reasoning model. | **Memory bandwidth.** Every step reads *all model weights* plus the KV cache of every running sequence from GPU memory. |
+
+For reasoning models, decode is more than 99% of the time. Most techniques target decode.
+
+### 2.2 Why batching (concurrency) helps
+
+During decode the GPU's compute units are mostly idle, waiting for weights to arrive from memory. If 32 sequences decode together, the weights are read **once** and used 32 times. Throughput grows almost linearly with batch size until either:
+
+- the GPU becomes **compute-bound** (the batch is large enough to saturate the compute units), or
+- the **KV cache runs out of memory** (no room for more sequences).
+
+### 2.3 The KV cache
+
+For every generated token, each attention layer stores a key and a value vector so they need not be recomputed.
+
+```
+KV bytes per token = 2 (K and V) × layers × KV heads × head dim × bytes per element
+```
+
+| Model | Layers | KV heads | Head dim | KV per token (BF16) | One 32k-token sequence |
+|---|---|---|---|---|---|
+| Qwen3-8B | 36 | 8 | 128 | 144 KiB | ~4.7 GB |
+| Qwen3-14B | 40 | 8 | 128 | 160 KiB | ~5.2 GB |
+| Qwen3.5-9B | **VERIFY** | | | | |
+
+**VERIFY Qwen3.5-9B architecture.** If it uses hybrid linear attention (like Qwen3-Next), most layers keep no growing KV cache, so its KV footprint is much smaller and KV-cache results are not directly comparable to Qwen3.
+
+**Total KV demand = tokens per sequence × concurrent sequences × KV per token.**
+The KV cache is the memory that grows. Weights are fixed.
+
+### 2.4 How vLLM uses GPU memory
+
+At startup vLLM reserves `gpu_memory_utilization × total VRAM` and splits it as follows:
+
+```
+reserved = model weights + activation workspace + KV cache (everything left)
+```
+
+The startup log prints the KV cache capacity in tokens (`GPU KV cache size: N tokens`). Record it for every run.
+
+When the KV cache is full during generation, vLLM **does not crash**. It stops admitting new requests (they wait in a queue) and *preempts* running ones: it frees their KV cache and recomputes it later. The visible effect is lower throughput and higher latency. **This is the mechanism behind H2.**
+
+### 2.5 The memory hierarchy (relevant for offloading)
+
+| Memory | Bandwidth (approximate) | Capacity on our node |
+|---|---|---|
+| GPU GDDR7 (RTX 6000 Blackwell) | ~1.8 TB/s | 96 GB physical; **48 GB budget** for our runs |
+| PCIe link GPU ↔ CPU | ~25 GB/s (Gen4) / ~50 GB/s (Gen5), **VERIFY** with `nvidia-smi -q` | n/a |
+| CPU RAM | ~100+ GB/s | what Slurm `--mem` gives us |
+
+PCIe is about **40–70× slower** than GPU memory. That is the main cost of offloading.
+
+---
+
+## 3. Fixed protocol (identical for every run)
+
+### 3.1 Hardware and software
+
+| Item | Value |
+|---|---|
+| GPU | 1× NVIDIA RTX 6000 Blackwell Server Edition, 96 GB, Eden node `stud-2` or `stud-3` |
+| **GPU memory budget** | **48 GB** (`--gpu-memory-utilization 0.50`) for every run except calibration (§9, Stage 1) and the sensitivity checks (§7.6) |
+| Slurm | `-p student --nodelist=<stud-2 or stud-3> --gres=gpu:1 --cpus-per-task=8 --mem=64G` (128G for offloading runs) |
+| Serving engine | vLLM, **version pinned in `uv.lock`**. Upgrading means re-running the baselines. |
+| Client | our own async runner talking to the OpenAI-compatible server (`/v1/chat/completions`) |
+| Recorded per run | node name, GPU name, driver, CUDA, vLLM version, git commit, Slurm job id |
+
+Both nodes must have identical GPUs and drivers. **VERIFY** this once. If they differ, always use the same node for comparisons.
+
+### 3.2 Models
+
+| Model | Role | Hugging Face id | Licence |
+|---|---|---|---|
+| Qwen3-8B | primary target, all sweeps | `Qwen/Qwen3-8B` | Apache-2.0 |
+| Qwen3-14B | primary target, all sweeps (higher memory pressure) | `Qwen/Qwen3-14B` | Apache-2.0 |
+| Qwen3.5-9B | native MTP target for RQ3 | `Qwen/Qwen3.5-9B` (**VERIFY** MTP heads) | Apache-2.0 |
+
+Pin the Hugging Face revision (commit hash) of every checkpoint in the config. Every model, quantised variant and draft model must be listed with its licence in `THIRD_PARTY_LICENSES.md` before use.
+
+### 3.2a Benchmark data
+
+MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be`) is stored in `data/math500/` and rebuilt by `scripts/fetch_math500.py` (SHA-256 verified). **Licence: MIT**, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). The notices are in `data/math500/LICENSE`, which must stay with the data.
+
+### 3.3 Generation settings
+
+| Setting | Value | Reason |
+|---|---|---|
+| Thinking mode | **ON** (`enable_thinking=True`) | Long chain-of-thought is the regime we study. |
+| Temperature / top_p / top_k / min_p | 0.6 / 0.95 / 20 / 0 | Qwen's recommendation for thinking mode. Greedy decoding causes repetition loops in Qwen3. |
+| Presence / repetition penalty | 0 / 1.0 (off) | Default. |
+| `max_tokens` (output) | **32768** | Qwen's recommendation for reasoning. Confirmed in Stage 1: under 2% of answers may hit it. |
+| `max_model_len` | **40960** | Qwen3 native context (prompt plus output). **VERIFY** for Qwen3.5. |
+| Prompt | System prompt: none. User: `{problem}\n\nPlease reason step by step, and put your final answer within \boxed{}.` | Qwen's recommended math prompt. |
+| Chat template | the model's own, from the pinned revision | |
+| Per-request seed | `seed = 1000 × repeat_id + task_index` | Reproducible sampling per task. Batching still adds small numerical non-determinism. |
+| Repeats | `repeat_id ∈ {0, 1, 2}` | 3 repeats for every reported configuration. |
+
+### 3.4 Server settings (constant unless the technique itself changes them)
+
+| vLLM flag | Value | Note |
+|---|---|---|
+| `--dtype` | `bfloat16` | |
+| `--gpu-memory-utilization` | **`0.50`** (= 48 GB budget) | `0.90` only for calibration and the 86 GB sensitivity check; `0.25` only for the 24 GB check (§7.6). |
+| KV cache size flag | **not used** | Never fix the KV cache size directly (newer vLLM has a flag for this). The budget must cap **total** memory, so that memory freed by smaller weights becomes KV cache. |
+| `--max-model-len` | `40960` | |
+| `--max-num-seqs` | `256` | Concurrency is limited by the **client** (N), never by this flag. |
+| `--enable-prefix-caching` | default (on) | Same for all runs. The shared prompt suffix gives little benefit here. |
+| Chunked prefill | default (on) | |
+| `--kv-cache-dtype` | `auto` (= BF16) | Changed only in E2. |
+| `--seed` | `0` | |
+
+### 3.5 Time budget semantics
+
+- **t = 0** is when the first request is sent, *after* the server reports healthy. Model loading is **not** part of the budget.
+- **Budget T = 3600 s.**
+- The runner sends tasks **in the fixed order of §4**, keeping exactly N requests in flight.
+- At t = T, all in-flight requests are aborted (status `timeout`) and no new requests are sent (remaining tasks: `not_started`).
+- A task counts as **solved** only if it finished before T **and** its answer is correct.
+- Every task records its finish time, so the score at any t ≤ T (15/30/60 min) can be computed from the same run.
+
+### 3.6 Answer extraction and scoring
+
+1. Split the output at the last `</think>`. If `</think>` is missing, the answer was truncated in its thinking (`finish_reason = length`), so the status is `truncated`.
+2. From the text after `</think>`, take the **last** `\boxed{...}` (with balanced-brace parsing). If there is none, the status is `parse_error`.
+3. Compare with the reference using **`math-verify`** (Hugging Face), pinned version: `verify(parse(gold), parse(pred))`.
+4. Status is `correct` or `incorrect`.
+
+Unit-test the extractor on edge cases: nested braces, `\boxed` inside thinking, multiple boxes, `\dfrac` vs `\frac`, intervals, units, degrees.
+
+### 3.7 Task status categories (every task gets exactly one)
+
+| Status | Meaning |
+|---|---|
+| `correct` | finished before T, answer equivalent to reference |
+| `incorrect` | finished, answer parsed, wrong |
+| `parse_error` | finished, no `\boxed{}` after `</think>` |
+| `truncated` | hit `max_tokens` or `max_model_len` |
+| `error` | server error, OOM or crash |
+| `timeout` | in flight at T, aborted |
+| `not_started` | never sent, budget ran out |
+
+---
+
+## 4. Task selection and ordering
+
+### 4.1 Principles
+
+1. **Use all 500 tasks as the queue.** Fast configurations must not run out of tasks before T; if they do, they hit a ceiling and become indistinguishable.
+2. **Do not choose tasks based on our models' results.** Removing "too easy" or "too hard" tasks after seeing results is selection bias. If a difficulty restriction is wanted, it is a **DECISION** taken *before* Stage 1, with a stated reason.
+3. **Every prefix of the order must be representative.** A slow configuration only processes the first part of the queue, and that part must have the same mix of levels and subjects as the full set. Otherwise slow and fast configurations face different difficulty.
+
+### 4.2 Ordering algorithm (stratified interleaving)
+
+```
+seed = 2026
+strata = groups of tasks with the same (level, subject)      # 5 × 7 = 35 strata
+for each stratum s with n_s tasks:
+    shuffle its tasks with RNG(seed, s)
+    u_s ~ Uniform(0, 1) from RNG(seed, s)
+    the task at rank r (0-based) gets key = (r + u_s) / n_s
+order = all 500 tasks sorted by key (ties broken by task id)
+```
+
+With this order, any prefix of length k contains each stratum in proportion n_s/500, up to ±1 task.
+
+**Output:** `data/math500_order.json`, an ordered list of `unique_id`s from `HuggingFaceH4/MATH-500` (pinned dataset revision). It is generated once, committed, and never changed. All runs and repeats use the **same order**; only the sampling seed changes between repeats.
+
+**Check after generating:** for prefixes k = 25, 50, 100 and 200, the level and subject distribution should match the full set (print a table).
+
+### 4.3 Dev subset
+
+For debugging only: the **first 50 tasks** of the fixed order with a 15-minute budget. Never reported as a result.
+
+---
+
+## 5. Baselines
+
+### 5.1 B0, the naive baseline (as in the proposal)
+
+| | |
+|---|---|
+| Weights | BF16 |
+| KV cache | BF16 (`auto`) |
+| Concurrency | **N = 1** (one request at a time) |
+| Speculative decoding | off |
+| Offloading | off |
+| GPU memory | 48 GB budget (`0.50`) |
+| Everything else | §3 |
+
+Run for all 3 models × 3 repeats.
+
+B0 is the reference point the proposal promised. It is a **weak** baseline, though: nobody serves a GPU at N = 1. Beating it says little about a technique.
+
+### 5.2 B1, the strong baseline (recommended addition)
+
+B1 is B0 with the **best concurrency N\*** found in E3 (plain BF16 vLLM, properly batched).
+
+Each technique should be judged against **B1**: "does it help beyond what plain batching already gives?" Report both B0 and B1.
+
+### 5.3 Reference: the unconstrained accuracy ceiling (from Stage 1)
+
+This is each model's accuracy on all 500 tasks with **no time limit**, run at `0.90` memory for speed. Memory does not change the outputs, only how fast they are produced. No configuration can exceed it. It also lets us split every result into two parts:
+
+```
+correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished tasks)
+                         └─ speed (techniques) ┘   └─ quality (quantisation risk) ┘
+```
+
+---
+
+## 6. Metrics
+
+### 6.1 Primary metric
+
+| Metric | Definition |
+|---|---|
+| **S(T)**: correct answers within budget | number of tasks with status `correct` and finish time ≤ T, for T = 3600 s. Also report S(900), S(1800) and the full curve S(t). |
+
+### 6.2 Decomposition metrics (explain *why* S changes)
+
+| Metric | Definition |
+|---|---|
+| Tasks finished | tasks with a final status other than `timeout` or `not_started` |
+| Accuracy on finished tasks | `correct / finished` |
+| Accuracy on common prefix | accuracy on the first k tasks of the order, where k = the smallest number finished by any compared configuration. This is a fair accuracy comparison on identical tasks. |
+| Tasks per hour | finished ÷ elapsed hours |
+
+### 6.3 System metrics
+
+| Metric | Definition | Source |
+|---|---|---|
+| Output throughput | total generated tokens ÷ elapsed time (tok/s) | runner |
+| Per-task latency (median, p95) | request sent → last token received | runner |
+| TTFT (median, p95) | request sent → first token (streaming) | runner |
+| TPOT (median) | (latency − TTFT) ÷ (output tokens − 1). **Key for speculative decoding.** | runner |
+| Output length (mean, median, p95) | completion tokens per task | runner |
+| Weight memory | GB used by weights | vLLM startup log |
+| KV cache capacity | tokens the KV cache can hold | vLLM startup log |
+| KV cache usage (mean, max %) | `vllm:kv_cache_usage_perc` sampled every 1 s | `/metrics` |
+| Running / waiting requests | `vllm:num_requests_running`, `vllm:num_requests_waiting` | `/metrics` |
+| Preemptions | `vllm:num_preemptions_total`. **Shows when memory is binding.** | `/metrics` |
+| GPU memory used | NVML, 1 s sampling. Mostly reflects vLLM's reservation, so do not interpret it as "real" usage. | NVML |
+| GPU utilisation, power | NVML, 1 s sampling | NVML |
+| Energy per correct answer (optional) | ∫ power dt ÷ S(T) | NVML |
+
+**VERIFY** the metric names against the pinned vLLM version. Older versions use `gpu_cache_usage_perc`.
+
+### 6.4 Technique-specific metrics
+
+| Technique | Metric | Source |
+|---|---|---|
+| Speculative decoding | acceptance rate = accepted ÷ drafted tokens; mean accepted length per step | vLLM spec-decode metrics in `/metrics` |
+| CPU offloading | host RAM of the vLLM process (RSS); PCIe RX/TX throughput | `psutil`; NVML `nvmlDeviceGetPcieThroughput` or `nvidia-smi dmon -s t` |
+
+### 6.5 Failure analysis
+
+For every run, count tasks per status (§3.7) and break the counts down by level and subject.
+
+---
+
+## 7. Techniques
+
+For each technique: what it is, how we apply it, what it changes, and what we expect on the metrics.
+
+Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly unchanged, ? depends.
+
+### 7.1 Concurrency (batching): E3
+
+**What it is.** Several requests are processed together in each decode step. vLLM uses *continuous batching*: finished requests leave the batch and new ones join at every step (Orca), and the KV cache is stored in pages, so memory is not wasted (PagedAttention).
+
+**How we apply it.** The client keeps N requests in flight, with N ∈ {1, 2, 4, 8, 16, 32, 64, 128}. Above 32 is an extension of the proposal, needed to reach the memory limit.
+
+**Why it works.** Decode is bandwidth-bound (§2.2). One weight read serves N sequences.
+
+**When it stops helping.** Either compute saturates, or the KV cache fills up: requests queue and get preempted (§2.4). Under the 48 GB budget, with about 5k-token answers, the KV cache is expected to fill at roughly **N ≈ 40 for 8B and N ≈ 20 for 14B** in BF16 (§7.6). Stage 1 confirms the real values.
+
+| Metric | Expected effect as N grows |
+|---|---|
+| Throughput (tok/s) | ↑ strongly, then flattens |
+| Per-task latency, TPOT | ↑ (each sequence gets a smaller share of the GPU) |
+| KV usage, preemptions | ↑; preemptions appear past the memory limit |
+| Accuracy on finished tasks | ≈ (outputs are not changed) |
+| **S(T)** | ↑ then flat or ↓ (**H2**: peak at intermediate N) |
+
+**Important.** Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
+
+### 7.2 Weight quantisation: E1
+
+**What it is.** Storing model weights in fewer bits than BF16 (16 bits).
+
+| Variant | Format | Method | Memory vs BF16 | Notes |
+|---|---|---|---|---|
+| **FP8** (W8A8) | 8-bit float weights *and* activations | per-block scaling (official `Qwen/Qwen3-*-FP8`) | ~½ | Native FP8 tensor cores on Blackwell. Usually near-lossless. |
+| **AWQ** (W4A16) | 4-bit integer weights, 16-bit activations | protects salient channels using activation statistics (official `Qwen/Qwen3-*-AWQ`) | ~¼ (+ scales) | Fast Marlin kernels. Some accuracy risk. |
+| **GPTQ** (W4A16) | 4-bit integer weights | layer-wise second-order error compensation | ~¼ (+ scales) | **VERIFY** an official or trusted checkpoint, or quantise ourselves with `llm-compressor`. Calibration data must **not** be MATH-500 (contamination); use generic text such as C4 or UltraChat. |
+
+**How we apply it.** Load the quantised checkpoint. vLLM detects the format from its config.
+
+**Weight sizes (approximate):**
+
+| | BF16 | FP8 | INT4 |
+|---|---|---|---|
+| Qwen3-8B | 16 GB | 8–9 GB | 5–6 GB |
+| Qwen3-14B | 28–30 GB | 15 GB | 9–10 GB |
+
+**What it changes.** (1) Less memory for weights, hence more room for KV cache, hence higher maximum concurrency. (2) Fewer bytes read per decode step, hence faster decode at low N. (3) Small errors in every layer. Over 5–30k reasoning tokens these can accumulate, causing more wrong steps or longer, looping reasoning.
+
+| Metric | Expected effect |
+|---|---|
+| Weight memory | ↓ by 2× (FP8) to 4× (INT4) |
+| KV capacity, max concurrency | ↑ |
+| TPOT at low N | ↓ (faster), if the kernels are efficient |
+| Throughput at high N | ? INT4 dequantisation costs compute, which matters once compute-bound |
+| Accuracy | ≈ (FP8) to ↓ (INT4), largest on level 4–5 problems |
+| Output length | ? may ↑ if the model "struggles" more |
+| **S(T)** | ↑ if the speed and concurrency gain outweighs the accuracy loss |
+
+### 7.3 KV-cache quantisation: E2
+
+**What it is.** Storing the cached keys and values in fewer bits.
+
+**How we apply it in vLLM.** `--kv-cache-dtype fp8` (FP8 E4M3). Without calibrated scales vLLM uses a scale of 1.0, which can cost accuracy. **VERIFY** whether the pinned version and checkpoint provide calibrated KV scales, and which attention backend supports FP8 KV on Blackwell.
+
+**Deviation from the proposal.** The proposal mentions 2-bit and 4-bit KV (KIVI, KVQuant). These are **not available in mainline vLLM**. Options, a **DECISION**:
+
+- (a) FP8 KV only (recommended: same serving stack, fair comparison), with 2/4-bit discussed as related work; or
+- (b) an additional small side experiment with HF Transformers' quantised KV cache (2/4-bit, `QuantizedCache`). It cannot be compared on throughput with vLLM, only on accuracy.
+
+**What it changes.** KV memory per token halves, so about **2× more tokens** fit and roughly 2× more concurrent long sequences. Attention reads fewer bytes, but there is a small (de)quantisation overhead. Attention scores get slightly noisier, and this noise accumulates over long contexts.
+
+| Metric | Expected effect |
+|---|---|
+| KV capacity (tokens) | ↑ ~2× |
+| Preemptions at high N | ↓ |
+| Max useful N | ↑ |
+| TPOT | ≈ or slightly ↓ / ↑ (bandwidth saving vs. overhead) |
+| Accuracy | ≈ to slightly ↓; risk grows with sequence length |
+| **S(T)** | ↑ **only where KV memory was the bottleneck** (high N, long outputs); ≈ at low N |
+
+### 7.4 Speculative decoding and MTP: E4
+
+**What it is.** A cheap *drafter* proposes k tokens. The target model checks all k in **one** forward pass and accepts the longest correct prefix, plus one token of its own. A rejection-sampling rule makes the output distribution **identical** to normal sampling, so accuracy is unchanged in theory.
+
+| Variant | Drafter | Applies to |
+|---|---|---|
+| **Draft model** | small model with the same tokenizer: `Qwen/Qwen3-0.6B` or `Qwen3-1.7B` | Qwen3-8B, Qwen3-14B |
+| **MTP** | extra prediction heads built into the model | Qwen3.5-9B |
+| *(optional)* n-gram / prompt lookup | copies spans from the context; no model | any; cheap, and maths reasoning repeats expressions |
+
+**How we apply it.** `--speculative-config '{"method": ..., "model": ..., "num_speculative_tokens": k}'` with k ∈ {3, 5, 7}. **VERIFY** that the pinned vLLM version supports draft-model speculation in its V1 engine, the method name for Qwen3.5 MTP, and how many MTP heads exist (k larger than the number of heads reuses the heads recursively, so acceptance drops).
+
+**Why it works.** At low N the GPU is bandwidth-bound and has idle compute. Verifying k tokens costs about the same as generating 1. With acceptance rate α, one target pass yields on average 1 + α + α² + … + α^k tokens.
+
+**Why the gain shrinks with N.** At high N the GPU is already compute-busy, so verifying k extra tokens per sequence is no longer free. The drafter and its KV cache also take memory away from the batch.
+
+| Metric | Expected effect |
+|---|---|
+| TPOT, per-task latency | ↓ at low N (typically 1.5–2.5×); ≈ or ↑ at high N |
+| Throughput | ↑ at low N, ≈ or ↓ at high N |
+| Acceptance rate | depends on drafter quality; MTP usually higher than a small draft model |
+| Memory | ↑ (draft model weights and KV); MTP adds little |
+| Accuracy | ≈ (distribution preserved) |
+| **S(T)** | ↑ at low N; the benefit shrinks with N (**H3**) |
+
+### 7.5 CPU offloading: E5
+
+**What it is.** Keeping part of the model in CPU RAM instead of GPU memory.
+
+**How we apply it.** `--cpu-offload-gb X`: X GB of weights live in CPU RAM and are **streamed over PCIe at every forward pass**. Per the proposal, X = the memory 4-bit quantisation would free, about 75% of BF16 weights: **X ≈ 12 GB for 8B and ≈ 22 GB for 14B**. Slurm `--mem=128G`.
+
+KV-cache offloading (via LMCache or vLLM's offloading connector) is an optional extension. **VERIFY** availability.
+
+**Cost estimate.** At about 25 GB/s (PCIe Gen4), streaming 12 GB takes about **0.5 s per decode step**, so at N = 1 that is about 2 tokens/s. Very slow.
+
+**When it can pay off.** The transfer cost per step is **fixed, independent of batch size**. With a large batch it is shared by many sequences (the FlexGen insight). So offloading makes sense only (a) when the model would not fit otherwise, and (b) with high concurrency.
+
+**When it is pointless.** When everything fits in VRAM and memory is not binding. Then it only adds PCIe time (**H2**).
+
+**What we test.**
+1. **Under the 48 GB budget:** the model fits, but offloading X GB turns that memory into KV cache, allowing higher N. Does the larger batch outweigh the PCIe cost? For example, 14B with 22 GB offloaded has about as much KV room as the INT4 model. This is a direct comparison of offloading and quantisation.
+2. **Under the 24 GB check (§7.6):** 14B BF16 does not fit without offloading, so offloading is the only way to run the unquantised model at all.
+
+| Metric | Expected effect |
+|---|---|
+| GPU weight memory | ↓ by X GB, so KV capacity ↑ |
+| TPOT | ↑↑ (much slower), especially at low N |
+| Throughput | ↓↓ at low N; the gap narrows at high N |
+| Host RAM, PCIe | ↑ (record both) |
+| Accuracy | ≈ (exact computation) |
+| **S(T)** | ↓ when the model fits anyway; can win only under a memory cap at high N |
+
+### 7.6 GPU memory budget: fixed at 48 GB, with sensitivity checks E7
+
+**What it is.** vLLM may use at most `gpu_memory_utilization × 96 GB` for weights, activations and KV cache. All main experiments use **0.50 = 48 GB**.
+
+**Why 48 GB.**
+- With 96 GB, memory is rarely binding at realistic N, so the memory-saving techniques look useless. The project title says *resource-constrained hardware*.
+- At 48 GB the KV cache fills **inside** our concurrency range (N = 1–64). The H2 peak and the benefits of quantisation and offloading all become measurable.
+- Every model still runs in BF16, so B0 and B1 exist for all models.
+- 48 GB is a common card size (RTX 6000 Ada, RTX A6000, L40S), and it is the figure our Phase 1 report used.
+
+**Expected KV room within 48 GB** (assuming about 2.5 GB activation workspace; Stage 1 and the vLLM startup logs give the real numbers):
+
+| Model | Weights | Weight memory | KV room | KV capacity (BF16 KV) | ≈ concurrent 5k-token answers | with FP8 KV |
+|---|---|---|---|---|---|---|
+| Qwen3-8B | BF16 | ~16 GB | ~29 GB | ~200k tokens | ~40 | ~80 |
+| Qwen3-8B | FP8 | ~8.5 GB | ~37 GB | ~250k tokens | ~50 | ~100 |
+| Qwen3-8B | INT4 | ~5.5 GB | ~40 GB | ~270k tokens | ~55 | ~110 |
+| Qwen3-14B | BF16 | ~29 GB | ~16.5 GB | ~100k tokens | ~20 | ~40 |
+| Qwen3-14B | FP8 | ~15 GB | ~30 GB | ~185k tokens | ~37 | ~75 |
+| Qwen3-14B | INT4 | ~9.5 GB | ~36 GB | ~220k tokens | ~44 | ~90 |
+
+For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exactly the effect H1 predicts, and it would be invisible at 96 GB.
+
+**Honest limitation (state it in the report).** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an RTX 6000 Blackwell"*, not as a simulation of another GPU.
+
+**Sensitivity checks (E7).** These are small and show how the conclusions depend on memory:
+
+| ID | Budget | What runs | Question |
+|---|---|---|---|
+| E7a | 86 GB (`0.90`) | B1 and J1 (best joint config), both main models | How much do the conclusions change when memory is plentiful? |
+| E7b | 24 GB (`0.25`) | Qwen3-14B: AWQ INT4 vs. BF16 + offloading (≥ 14 GB offloaded), N ∈ {1, best} | When the model does not fit: quantise or offload? |
+
+Status: **DECISION** (a change from the proposal, which used the full card; document it in the Phase 2 report).
+
+### 7.7 Out of scope
+
+Context compaction (LLMLingua, observation masking, ACON). MATH-500 tasks are independent, so there is no growing history to compact. It is covered as related work only.
+
+---
+
+## 8. Combining techniques
+
+Techniques act on different resources, so some combine well and some conflict.
+
+| Technique | Main resource it saves | Main resource it costs |
+|---|---|---|
+| Concurrency | GPU idle time (bandwidth) | KV memory, per-task latency |
+| Weight quantisation | weight memory, bandwidth | accuracy (small), dequantisation compute |
+| KV quantisation | KV memory | accuracy (small), small compute |
+| Speculative decoding | sequential decode steps | compute, some memory |
+| CPU offloading | GPU memory | PCIe time |
+
+### 8.1 Combination matrix
+
+| Combination | Verdict | Why |
+|---|---|---|
+| **Weight quant + concurrency** | Strong synergy, core combination | Freed weight memory becomes KV cache, which allows higher N and more throughput. |
+| **KV quant + concurrency** | Strong synergy | About 2× more sequences fit; matters exactly when N is limited by KV memory. |
+| **Weight quant + KV quant** (+ concurrency) | Synergy (H1); accuracy errors may compound | They save *different* memory (fixed vs. growing). Together they free the most memory (QServe W4A8KV4). The joint accuracy loss must be measured, not assumed additive. |
+| **Speculative decoding + low N** | Synergy | Uses idle compute when bandwidth-bound. |
+| **Speculative decoding + high N** | Conflict | Compute is already busy and the drafter takes memory from the batch (H3). Combine only at low or moderate N. |
+| **Speculative decoding + weight quant** | Plausible synergy | A cheaper target makes verification cheaper. Acceptance may change slightly, because the drafter was not trained against the quantised target. |
+| **Speculative decoding + KV quant** | Neutral to positive | Long-context speculation benefits from a smaller KV cache (MagicDec idea). |
+| **Offloading + weight quant** | Mostly substitutes | Both solve "the model does not fit". Compare them head to head: *quantise or offload?* Combine only if INT4 alone still does not fit. |
+| **Offloading + high concurrency** | Required synergy | The fixed PCIe cost per step is shared across the batch. Without high N, offloading is not viable. |
+| **Offloading + speculative decoding** | Interesting synergy (hypothesis) | Speculation reduces the number of target forward passes per token, and with them the number of weight transfers. Optional experiment. |
+
+### 8.2 Joint configurations to run (E6)
+
+After the single-factor stages, take the best setting of each factor and run:
+
+| ID | Configuration |
+|---|---|
+| J1 | best weight quant + best KV quant + best N |
+| J2 | J1 + speculative decoding (at its best N) |
+| J3 | Qwen3-14B: INT4 + FP8 KV + best N vs. BF16 + offloading (22 GB) + FP8 KV + best N, at 48 GB. The same KV room is reached by two routes: which one wins? |
+
+---
+
+## 9. Experiment stages and run matrix
+
+One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so about **1.5 GPU-hours**. Calibration runs have no budget limit.
+
+### Stage 0: infrastructure (no results yet)
+
+| Step | Output | Done when |
+|---|---|---|
+| Environment with uv, vLLM pinned; `cluster/env.sh` | `pyproject.toml`, `uv.lock` | `uv sync` works on Eden |
+| Models downloaded to scratch | `HF_HOME` populated | all checkpoints load |
+| Task order generated | `data/math500_order.json` | prefix balance table printed and checked |
+| Runner, scorer and metrics sampler | `src/…` | unit tests pass (scorer edge cases) |
+| W&B: team and project created; internet check from a compute node; online/offline mode chosen (§10.1) | `.env` on each machine; standard dashboard | a smoke-test run appears in W&B with all panels |
+| Smoke test | dev subset, 15 min, N = 4 | statuses, metrics and files all present |
+
+### Stage 1: calibration (untimed)
+
+For each model: all 500 tasks, BF16, **N = 64, no time limit, `0.90` memory** (only to finish faster; memory does not change the outputs), 1 repeat.
+
+| Output | Used for |
+|---|---|
+| Accuracy ceiling per model, per level and subject | §5.3 reference |
+| Output-length distribution | confirms `max_tokens` (truncation under 2%) and the KV-demand estimate |
+| Parse-error rate | must be about 0, otherwise fix the prompt or extractor *before* Stage 2 |
+| Single-stream speed (separate 10-task run at N = 1) | predicts how many tasks B0 finishes |
+| KV capacity at 48 GB (start the server at `0.50` and read the log) | confirms the §7.6 table and the N at which memory becomes binding; adjust the N grid if needed |
+
+**Gate:** the team reviews the numbers and freezes §3. After this point §3 changes only via §13.
+
+### Stage 2: baselines
+
+| ID | Models | Config | Repeats | Runs |
+|---|---|---|---|---|
+| B0 | 8B, 14B, 3.5-9B | §5.1 | 3 | 9 |
+
+### Stage 3: single-factor sweeps
+
+The grid for N is chosen so that each technique is tested where it should matter.
+
+| Exp | Factor levels | Crossed with | Models | Runs (1 repeat) |
+|---|---|---|---|---|
+| **E3** concurrency | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} | n/a | 8B, 14B | 16 |
+| **E1** weight quant | FP8, AWQ, GPTQ | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 18 |
+| **E2** KV quant | FP8 KV | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
+| **E4** speculative | draft (Qwen3-0.6B) k ∈ {3, 5, 7}; MTP k ∈ {VERIFY} | N ∈ {1, 8, 32} | 8B (draft); 3.5-9B (MTP) | 18 |
+| **E5** offloading | X per §7.5 | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
+
+N\* is the best N from E3, per model. E3 runs first.
+
+After the sweep: **3 repeats** of the best 1–2 settings per experiment, plus B1.
+
+### Stage 4: memory sensitivity checks (E7)
+
+E7a (86 GB) and E7b (24 GB) from §7.6. Run them after Stage 5, because E7a needs J1.
+
+### Stage 5: joint configurations (E6)
+
+J1–J3 from §8.2, 3 repeats each.
+
+### Stage 6: analysis and report
+
+Plots and tables (§11), error analysis, final recommendations (deliverable D3).
+
+### Budget overview
+
+| Stage | Runs | ≈ GPU-hours |
+|---|---|---|
+| 1 Calibration | 3 + 3 short | ~6 |
+| 2 Baselines | 9 | ~14 |
+| 3 Sweeps (1 repeat) | ~64 | ~96 |
+| 3 Repeats of best settings | ~20 | ~30 |
+| 5 Joint | ~9 | ~14 |
+| 4 Memory sensitivity (E7a: 2 configs × 2 models × 3 repeats; E7b: ~6 runs) | ~18 | ~27 |
+| **Total** | | **~190** |
+
+The `student` partition is shared. If the budget is too large, cut in this order: GPTQ (keep AWQ), k = 7, N = 2 and N = 128, E7b, and E7a repeats (keep 1). **Never cut repeats of reported key configurations at 48 GB.**
+
+### Timeline (from the proposal, adjusted)
+
+| Period | Stage | Owner(s) |
+|---|---|---|
+| until 2 Dec | Stage 0, Stage 1; Phase 2 report | Bokhan, Frydrysiak (all for the report) |
+| 3–9 Dec | Stage 2; E3 concurrency (needed for N\*) | Bokhan, Kukla |
+| 3–16 Dec | E1, E2 quantisation | Frydrysiak, Kukla |
+| 17–23 Dec | E4 speculative, E5 offloading | Pergała |
+| 3–9 Jan | Repeats, E6 joint, E7 sensitivity, error analysis | Bokhan, Pergała |
+| 10–13 Jan | Final report, presentation, README | all |
+
+---
+
+## 10. What every run must save
+
+```
+results/<experiment>/<run_id>/            # run_id = <date>_<model>_<config-hash>_r<repeat>
+├── config.yaml          # full resolved config (model, revision, all flags, N, T, seeds)
+├── meta.json            # git commit, vLLM/torch/CUDA/driver versions, GPU, node, Slurm job id, start time
+├── tasks.jsonl          # one line per task: id, level, subject, status, start/first-token/end time,
+│                        #   prompt/completion tokens, extracted answer, correct
+├── timeseries.csv       # 1 s samples: KV usage, running, waiting, preemptions, GPU mem/util/power, PCIe, host RAM
+├── server.log           # vLLM log (KV capacity, warnings)
+└── summary.json         # all §6 metrics computed from the above
+```
+
+The raw model outputs (full reasoning text) go to scratch, `OUTPUT_DIR`, not to git. Everything above is small and is committed.
+
+### 10.1 Live monitoring with Weights & Biases
+
+**Tool: Weights & Biases (W&B).** It was chosen over Prometheus + Grafana (too much self-hosting on a shared cluster without root), MLflow/Aim (self-hosted, weaker live view) and TensorBoard (poor for comparing many runs). W&B gives live charts, side-by-side run comparison, team sharing (one W&B team for the project) and automatic GPU system stats.
+
+**Principle:** local files (§10) are the **source of truth**. W&B is a live mirror. A W&B failure must never stop or slow a run: wrap every W&B call so errors are logged and ignored.
+
+**What the runner logs:**
+
+| When | What | W&B key |
+|---|---|---|
+| Run start | full resolved `config.yaml` and `meta.json` | `wandb.config` |
+| Every 5 s | correct so far (S(t)), finished, accuracy so far, counts per status | `score/*`, `status/*` |
+| Every 5 s | output throughput (tok/s, sliding 30 s window) | `perf/throughput` |
+| Every 5 s | scraped from vLLM `/metrics`: KV usage %, running, waiting, preemptions (delta), spec-decode accepted/drafted | `vllm/*` |
+| Every 5 s | host RAM of vLLM (RSS), PCIe RX/TX (NVML) | `sys/*` |
+| Automatic | GPU utilisation, memory, power, temperature | W&B system metrics |
+| Run end | `summary.json` metrics as run summary; `tasks.jsonl` as a W&B Table (without full reasoning text); `server.log` as a file | `summary`, `tasks`, files |
+
+The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", step_metric="t")`), so curves from different runs line up.
+
+**Run organisation:**
+
+| W&B field | Value | Purpose |
+|---|---|---|
+| project | `$WANDB_PROJECT` (one for the whole study) | |
+| entity | `$WANDB_ENTITY` (team) | team sharing |
+| job_type | experiment id: `calib`, `B0`, `E1` … `E7` | filter by stage |
+| group | config hash, without the repeat id | the 3 repeats are shown together, as mean ± spread |
+| name | `run_id` (§10) | same as the local results folder |
+| tags | model, weight quant, KV dtype, N, spec, offload, budget GB | quick filters |
+
+**Standard dashboard (one W&B report, shared by the team):**
+1. S(t): correct answers over time
+2. KV usage % and preemptions over time (where memory runs out)
+3. Running / waiting requests vs. the target N
+4. Throughput and GPU utilisation
+5. Status breakdown (catches parse or prompt bugs in the first minutes)
+6. Acceptance rate (E4 only)
+
+**Connectivity.** Compute nodes may have no internet. Stage 0 checks this once from inside a job: `curl -sI https://api.wandb.ai`.
+- Internet available: `WANDB_MODE=online`, live in the browser.
+- No internet: `WANDB_MODE=offline`, with the W&B directory on scratch, and `wandb sync <dir>` from the login node after the run (or periodically during it, from the login node). Live viewing then falls back to the vLLM server log (`tail -f`) and `nvitop` on the node.
+
+**Overhead rule.** The same monitoring configuration (5 s interval) is used for **every** run, including baselines, so any overhead is identical everywhere. Profilers (PyTorch profiler via `VLLM_TORCH_PROFILER_DIR`, Nsight Systems) run **only** in separate, short, unscored diagnostic runs.
+
+**Secrets.** `WANDB_API_KEY` is set only in `.env` (gitignored) or by `wandb login` on each machine. It is never written in configs, code or Slurm scripts.
+
+---
+
+## 11. Analysis and statistics
+
+- **Report** the mean ± standard deviation over 3 repeats, plus min–max.
+- **Paired comparisons.** All configurations see the same tasks in the same order. For accuracy differences on the common prefix, use **McNemar's test** per repeat, or a paired bootstrap over tasks.
+- **Main plots:**
+  1. S(t) curves (correct answers vs. time) per configuration
+  2. S(T) vs. N per technique (the H2 peak)
+  3. TPOT vs. N with and without speculation (H3)
+  4. Pareto frontier: S(T) vs. weight + KV memory
+  5. KV usage and preemptions over time (explains the slowdowns)
+  6. Accuracy by level per quantisation variant
+  7. Failure-status breakdown per configuration
+- **Do not compare across nodes or vLLM versions.** If one changes, re-run the affected baselines.
+
+---
+
+## 12. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Queue on `student` is slow | Submit early; use the S(t) curve to analyse shorter runs during development; prioritise per §9 cut order |
+| KV cache not under pressure even at 48 GB (answers shorter than expected) | Stage 1 reveals it; then extend N to 128 or lower the budget (decide before Stage 2, never mid-study) |
+| W&B unreachable or failing during a run | Local files are the source of truth; W&B calls never raise; offline mode plus `wandb sync` |
+| Reviewers question the 48 GB cap | Justified in §7.6; the limitation is stated; E7a shows results at 86 GB |
+| B0 at N = 1 finishes very few tasks, so it is noisy | 3 repeats; use the common-prefix accuracy; rely on B1 for technique comparisons |
+| Answer parsing errors | `math-verify`, unit tests, check the parse-error rate in Stage 1 |
+| Repetition loops reaching `max_tokens` | Qwen sampling settings; track the `truncated` rate per configuration |
+| vLLM feature missing (draft spec in V1, FP8 KV on Blackwell, Qwen3.5 MTP) | **VERIFY** in Stage 0; document fallbacks (n-gram, EAGLE, Transformers side experiment) |
+| Software drift | Pin vLLM, models and dataset revisions; record versions in `meta.json` |
+| Two nodes differ | Verify in Stage 0; otherwise fix one node for all comparisons |
+
+---
+
+## 13. Decision log
+
+| Date | Decision | By |
+|---|---|---|
+| 2026-11-26 | Plan v1 drafted | — |
+| | Thinking mode ON (§3.3) | DECISION |
+| | All 500 tasks, stratified order seed 2026 (§4) | DECISION |
+| | Add B1 strong baseline (§5.2) | DECISION |
+| | KV quant: FP8 only vs. extra 2/4-bit side experiment (§7.3) | DECISION |
+| | Main GPU memory budget 48 GB (`0.50`) for all main runs; calibration at `0.90`; sensitivity checks at 86 GB / 24 GB (§7.6) | DECISION |
+| | Extend concurrency grid to 64/128 (§7.1) | DECISION |
+| 2026-11-26 | Live monitoring with W&B; local files remain the source of truth (§10.1) | proposed |

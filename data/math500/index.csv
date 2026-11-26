@@ -1,0 +1,501 @@
+index,unique_id,subject,level,answer,answer_kind,has_diagram,problem_chars,solution_chars
+0,test/precalculus/807.json,Precalculus,2,"\left( 3, \frac{\pi}{2} \right)",tuple/interval,0,161,439
+1,test/intermediate_algebra/1994.json,Intermediate Algebra,5,p - q,expression/text,0,217,773
+2,test/algebra/2584.json,Algebra,3,\frac{14}{3},fraction,0,113,158
+3,test/number_theory/572.json,Number Theory,3,9,integer,0,54,506
+4,test/algebra/1349.json,Algebra,2,\text{Evelyn},expression/text,1,731,326
+5,test/prealgebra/1622.json,Prealgebra,2,42,integer,0,177,518
+6,test/number_theory/515.json,Number Theory,3,27,integer,0,104,417
+7,test/precalculus/927.json,Precalculus,4,90^\circ,expression/text,0,192,771
+8,test/algebra/2036.json,Algebra,3,3\sqrt{13},radical/pi expression,0,121,175
+9,test/prealgebra/1139.json,Prealgebra,5,4,integer,0,512,622
+10,test/number_theory/1032.json,Number Theory,3,2220,integer,0,99,391
+11,test/intermediate_algebra/1197.json,Intermediate Algebra,5,\frac{3}{56},fraction,0,121,921
+12,test/number_theory/737.json,Number Theory,5,284,integer,0,215,490
+13,test/geometry/248.json,Geometry,2,5,integer,1,384,172
+14,test/precalculus/1303.json,Precalculus,1,\sqrt{51},radical/pi expression,1,254,256
+15,test/precalculus/990.json,Precalculus,5,6 - 5i,expression/text,1,397,463
+16,test/intermediate_algebra/134.json,Intermediate Algebra,1,-50,integer,0,36,62
+17,test/precalculus/1199.json,Precalculus,4,\pi,radical/pi expression,1,509,274
+18,test/geometry/434.json,Geometry,1,28,integer,1,347,970
+19,test/intermediate_algebra/1000.json,Intermediate Algebra,3,3,integer,0,139,403
+20,test/algebra/1098.json,Algebra,3,6+9i,expression/text,0,22,85
+21,test/intermediate_algebra/607.json,Intermediate Algebra,3,13535,integer,0,90,1103
+22,test/algebra/1837.json,Algebra,5,5,integer,0,461,524
+23,test/algebra/2193.json,Algebra,5,x=5,expression/text,0,74,555
+24,test/algebra/2427.json,Algebra,5,10,integer,0,429,492
+25,test/intermediate_algebra/1388.json,Intermediate Algebra,5,"1,-2",other,0,231,990
+26,test/counting_and_probability/525.json,Counting & Probability,5,144,integer,0,219,1168
+27,test/prealgebra/1840.json,Prealgebra,2,78,integer,0,271,1188
+28,test/precalculus/779.json,Precalculus,2,-2 + 7i,expression/text,0,137,392
+29,test/counting_and_probability/666.json,Counting & Probability,2,225,integer,0,342,258
+30,test/number_theory/864.json,Number Theory,3,52_8,other,0,69,217
+31,test/prealgebra/1302.json,Prealgebra,4,11\sqrt2,radical/pi expression,0,22,94
+32,test/counting_and_probability/134.json,Counting & Probability,4,720,integer,0,205,426
+33,test/algebra/1072.json,Algebra,4,\frac{243}{625},fraction,0,159,436
+34,test/counting_and_probability/119.json,Counting & Probability,4,-125,integer,0,84,332
+35,test/number_theory/627.json,Number Theory,2,3,integer,0,95,141
+36,test/intermediate_algebra/428.json,Intermediate Algebra,2,"3, 5, 7",other,0,55,354
+37,test/geometry/967.json,Geometry,3,72,integer,0,168,391
+38,test/algebra/24.json,Algebra,1,2000,integer,0,166,166
+39,test/number_theory/45.json,Number Theory,3,23,integer,0,86,446
+40,test/prealgebra/930.json,Prealgebra,2,12,integer,1,290,248
+41,test/geometry/627.json,Geometry,4,17,integer,0,117,1041
+42,test/algebra/2214.json,Algebra,2,4,integer,0,100,188
+43,test/intermediate_algebra/1454.json,Intermediate Algebra,5,70 \sqrt{2},radical/pi expression,0,148,755
+44,test/prealgebra/1558.json,Prealgebra,5,1.25,other,0,229,787
+45,test/geometry/178.json,Geometry,3,2,integer,0,98,560
+46,test/precalculus/285.json,Precalculus,2,6,integer,0,124,745
+47,test/algebra/305.json,Algebra,5,5,integer,0,128,848
+48,test/algebra/1265.json,Algebra,2,\frac{3}{2},fraction,0,72,243
+49,test/prealgebra/1388.json,Prealgebra,4,83,integer,0,61,220
+50,test/number_theory/1055.json,Number Theory,5,203,integer,0,434,589
+51,test/intermediate_algebra/1217.json,Intermediate Algebra,2,x^5 - x^4 + x^3 - x^2 + x - 1,expression/text,0,55,557
+52,test/prealgebra/951.json,Prealgebra,5,12,integer,0,47,256
+53,test/precalculus/1105.json,Precalculus,2,-\frac{\pi}{6},fraction,0,79,122
+54,test/prealgebra/572.json,Prealgebra,2,0.15,other,0,34,78
+55,test/algebra/187.json,Algebra,4,3,integer,0,115,152
+56,test/algebra/769.json,Algebra,3,11,integer,0,79,317
+57,test/intermediate_algebra/1168.json,Intermediate Algebra,2,16,integer,0,188,329
+58,test/algebra/722.json,Algebra,1,9901,integer,0,33,98
+59,test/prealgebra/1247.json,Prealgebra,2,5,integer,0,194,287
+60,test/intermediate_algebra/956.json,Intermediate Algebra,5,"(6,31,-1)",tuple/interval,0,113,1455
+61,test/intermediate_algebra/1247.json,Intermediate Algebra,3,-256,integer,0,195,239
+62,test/precalculus/675.json,Precalculus,5,4,integer,0,295,1531
+63,test/intermediate_algebra/279.json,Intermediate Algebra,5,10,integer,0,227,421
+64,test/precalculus/1146.json,Precalculus,4,\frac{35}{64},fraction,0,146,632
+65,test/prealgebra/1747.json,Prealgebra,1,1,integer,0,30,61
+66,test/algebra/2046.json,Algebra,3,x^3+3x-6,expression/text,0,94,307
+67,test/prealgebra/1233.json,Prealgebra,4,10,integer,0,204,269
+68,test/precalculus/1313.json,Precalculus,4,46,integer,0,139,363
+69,test/intermediate_algebra/207.json,Intermediate Algebra,4,-1,integer,0,115,251
+70,test/number_theory/46.json,Number Theory,2,40_9,other,0,55,247
+71,test/number_theory/516.json,Number Theory,4,2516_8,other,0,74,444
+72,test/geometry/456.json,Geometry,2,3,integer,0,156,219
+73,test/algebra/2253.json,Algebra,4,\frac{3\sqrt{3}}{4},fraction,0,227,117
+74,test/precalculus/24313.json,Precalculus,2,\cot x,expression/text,0,59,265
+75,test/counting_and_probability/1114.json,Counting & Probability,4,\frac{11}{36},fraction,0,158,362
+76,test/intermediate_algebra/623.json,Intermediate Algebra,2,0,integer,0,99,218
+77,test/algebra/1004.json,Algebra,1,4,integer,0,39,107
+78,test/intermediate_algebra/47.json,Intermediate Algebra,4,"(-2,1)",tuple/interval,0,152,760
+79,test/prealgebra/192.json,Prealgebra,1,2,integer,0,42,80
+80,test/intermediate_algebra/1849.json,Intermediate Algebra,5,501,integer,0,152,1294
+81,test/algebra/1035.json,Algebra,3,3,integer,0,187,471
+82,test/algebra/2700.json,Algebra,5,\frac{3}{2},fraction,0,340,675
+83,test/intermediate_algebra/2046.json,Intermediate Algebra,2,2,integer,0,34,482
+84,test/algebra/893.json,Algebra,4,-1,integer,0,86,344
+85,test/geometry/353.json,Geometry,4,\sqrt{5},radical/pi expression,0,271,537
+86,test/prealgebra/307.json,Prealgebra,1,240,integer,0,136,136
+87,test/algebra/567.json,Algebra,1,1,integer,0,71,922
+88,test/algebra/892.json,Algebra,5,2,integer,0,254,1464
+89,test/number_theory/357.json,Number Theory,4,21,integer,0,63,715
+90,test/prealgebra/1761.json,Prealgebra,3,\frac{3}{2},fraction,0,142,205
+91,test/algebra/2023.json,Algebra,3,1,integer,0,132,344
+92,test/counting_and_probability/377.json,Counting & Probability,4,\frac{448}{15625},fraction,0,183,400
+93,test/algebra/873.json,Algebra,4,33,integer,0,109,161
+94,test/prealgebra/1646.json,Prealgebra,5,80,integer,1,747,619
+95,test/precalculus/34.json,Precalculus,2,-4,integer,0,184,458
+96,test/intermediate_algebra/662.json,Intermediate Algebra,5,1 \pm \sqrt{19},radical/pi expression,0,209,1079
+97,test/prealgebra/105.json,Prealgebra,1,\text{east},expression/text,0,180,200
+98,test/prealgebra/1924.json,Prealgebra,2,2k+2,expression/text,0,32,59
+99,test/precalculus/1300.json,Precalculus,3,\begin{pmatrix} -1/3 \\ 2/3 \\ 5/3 \end{pmatrix},matrix/vector,0,219,619
+100,test/geometry/183.json,Geometry,5,145^\circ,expression/text,1,409,1259
+101,test/intermediate_algebra/582.json,Intermediate Algebra,5,850,integer,0,386,1316
+102,test/intermediate_algebra/431.json,Intermediate Algebra,1,(a+5)(b+2),expression/text,0,36,165
+103,test/intermediate_algebra/558.json,Intermediate Algebra,5,"(3,4]",tuple/interval,0,259,2115
+104,test/intermediate_algebra/362.json,Intermediate Algebra,4,40,integer,0,187,1257
+105,test/prealgebra/1804.json,Prealgebra,3,29,integer,0,571,625
+106,test/intermediate_algebra/515.json,Intermediate Algebra,2,\frac43,fraction,0,120,619
+107,test/number_theory/914.json,Number Theory,2,9,integer,0,144,325
+108,test/intermediate_algebra/894.json,Intermediate Algebra,3,2,integer,0,243,984
+109,test/precalculus/44.json,Precalculus,5,120^\circ,expression/text,0,329,1061
+110,test/intermediate_algebra/345.json,Intermediate Algebra,4,504,integer,0,306,1402
+111,test/counting_and_probability/23957.json,Counting & Probability,3,210,integer,0,214,832
+112,test/algebra/2058.json,Algebra,4,13,integer,0,192,335
+113,test/algebra/2593.json,Algebra,2,8000,integer,0,51,420
+114,test/intermediate_algebra/1898.json,Intermediate Algebra,3,-5,integer,0,162,937
+115,test/counting_and_probability/1060.json,Counting & Probability,2,1260,integer,0,72,112
+116,test/algebra/2157.json,Algebra,2,2,integer,0,42,138
+117,test/algebra/2251.json,Algebra,2,3,integer,0,52,271
+118,test/intermediate_algebra/232.json,Intermediate Algebra,5,81,integer,0,80,756
+119,test/prealgebra/1733.json,Prealgebra,3,-9,integer,0,522,461
+120,test/intermediate_algebra/128.json,Intermediate Algebra,2,\text{even},expression/text,0,151,272
+121,test/prealgebra/505.json,Prealgebra,2,6,integer,0,42,270
+122,test/algebra/1332.json,Algebra,3,9,integer,0,303,527
+123,test/geometry/283.json,Geometry,4,8,integer,1,568,587
+124,test/algebra/972.json,Algebra,4,\frac{11}{2},fraction,0,105,1285
+125,test/algebra/2232.json,Algebra,4,-3,integer,0,60,242
+126,test/intermediate_algebra/1063.json,Intermediate Algebra,4,1+274i,expression/text,0,168,620
+127,test/number_theory/847.json,Number Theory,3,4210_{5},other,0,31,484
+128,test/algebra/661.json,Algebra,3,36,integer,0,102,288
+129,test/geometry/1140.json,Geometry,5,\frac{3840}{289},fraction,0,143,621
+130,test/number_theory/753.json,Number Theory,4,13,integer,0,75,680
+131,test/algebra/246.json,Algebra,4,8,integer,0,72,399
+132,test/prealgebra/1686.json,Prealgebra,3,4,integer,0,202,1774
+133,test/prealgebra/1807.json,Prealgebra,3,120,integer,0,194,567
+134,test/intermediate_algebra/1126.json,Intermediate Algebra,4,16,integer,0,243,317
+135,test/prealgebra/1297.json,Prealgebra,5,9,integer,0,183,736
+136,test/intermediate_algebra/2022.json,Intermediate Algebra,5,64,integer,0,218,473
+137,test/number_theory/1257.json,Number Theory,4,204_5,other,0,48,577
+138,test/counting_and_probability/430.json,Counting & Probability,4,\frac{1}{3},fraction,0,357,465
+139,test/intermediate_algebra/1151.json,Intermediate Algebra,3,1,integer,0,103,592
+140,test/number_theory/156.json,Number Theory,4,13,integer,0,93,330
+141,test/number_theory/612.json,Number Theory,1,2,integer,0,285,153
+142,test/counting_and_probability/159.json,Counting & Probability,5,28800,integer,0,262,526
+143,test/precalculus/477.json,Precalculus,3,3 \sqrt{5},radical/pi expression,0,209,643
+144,test/precalculus/43.json,Precalculus,1,"(15,-29)",tuple/interval,0,117,81
+145,test/intermediate_algebra/1408.json,Intermediate Algebra,5,-2,integer,0,118,534
+146,test/algebra/1519.json,Algebra,3,\frac{\sqrt{3}}{3},fraction,0,46,107
+147,test/intermediate_algebra/966.json,Intermediate Algebra,5,16,integer,0,117,311
+148,test/algebra/988.json,Algebra,1,11,integer,0,73,191
+149,test/number_theory/931.json,Number Theory,2,49,integer,0,169,738
+150,test/intermediate_algebra/964.json,Intermediate Algebra,5,1,integer,0,479,358
+151,test/precalculus/986.json,Precalculus,5,144,integer,0,305,640
+152,test/geometry/172.json,Geometry,5,8,integer,0,260,873
+153,test/counting_and_probability/230.json,Counting & Probability,4,\frac{2}{21},fraction,1,286,320
+154,test/geometry/880.json,Geometry,5,2\sqrt{113},radical/pi expression,0,546,3356
+155,test/counting_and_probability/803.json,Counting & Probability,4,\frac{1}{4},fraction,0,167,1075
+156,test/precalculus/117.json,Precalculus,3,30^\circ,expression/text,1,531,823
+157,test/intermediate_algebra/1410.json,Intermediate Algebra,2,\frac65,fraction,0,96,381
+158,test/algebra/2570.json,Algebra,4,2107,integer,0,65,513
+159,test/algebra/621.json,Algebra,4,3.21,other,0,133,237
+160,test/number_theory/521.json,Number Theory,2,18,integer,0,102,428
+161,test/algebra/1255.json,Algebra,2,6,integer,0,20,45
+162,test/prealgebra/1655.json,Prealgebra,5,\dfrac{17}{50},fraction,0,177,435
+163,test/algebra/2517.json,Algebra,5,-\frac{35}{9},fraction,0,196,242
+164,test/precalculus/697.json,Precalculus,2,-\sqrt{3},radical/pi expression,0,45,1091
+165,test/prealgebra/1356.json,Prealgebra,4,\frac{4}{9},fraction,0,315,180
+166,test/prealgebra/1003.json,Prealgebra,5,\frac{270}7\text{ degrees},fraction,1,483,315
+167,test/algebra/478.json,Algebra,1,65,integer,0,251,156
+168,test/counting_and_probability/181.json,Counting & Probability,5,19,integer,1,1272,524
+169,test/geometry/802.json,Geometry,2,12,integer,0,98,337
+170,test/algebra/297.json,Algebra,5,1736,integer,0,127,1605
+171,test/prealgebra/1272.json,Prealgebra,1,\frac{13}{15},fraction,0,166,365
+172,test/algebra/841.json,Algebra,1,350,integer,0,107,494
+173,test/algebra/686.json,Algebra,5,4,integer,0,177,1005
+174,test/algebra/351.json,Algebra,3,2,integer,0,79,2306
+175,test/intermediate_algebra/991.json,Intermediate Algebra,2,3,integer,0,118,550
+176,test/number_theory/598.json,Number Theory,3,.0000672,other,0,60,254
+177,test/geometry/65.json,Geometry,3,30^\circ,expression/text,1,617,1324
+178,test/prealgebra/1113.json,Prealgebra,2,60,integer,0,73,198
+179,test/precalculus/659.json,Precalculus,4,5x - 7y + 11z + 4 = 0,expression/text,0,237,915
+180,test/prealgebra/1908.json,Prealgebra,3,3,integer,0,69,152
+181,test/algebra/1275.json,Algebra,3,\frac{\sqrt{3}}{3},fraction,0,100,224
+182,test/prealgebra/1922.json,Prealgebra,2,1251,integer,0,152,256
+183,test/algebra/1082.json,Algebra,4,23,integer,0,225,558
+184,test/intermediate_algebra/183.json,Intermediate Algebra,5,"(2,\infty)",tuple/interval,0,136,1101
+185,test/algebra/1214.json,Algebra,1,1,integer,0,29,130
+186,test/number_theory/978.json,Number Theory,4,7,integer,0,97,203
+187,test/algebra/2199.json,Algebra,1,7,integer,0,120,484
+188,test/algebra/733.json,Algebra,5,6,integer,0,477,228
+189,test/geometry/702.json,Geometry,5,160,integer,1,1226,1119
+190,test/counting_and_probability/51.json,Counting & Probability,5,\frac{13}{18},fraction,0,145,622
+191,test/algebra/109.json,Algebra,2,0,integer,0,109,118
+192,test/geometry/221.json,Geometry,3,30,integer,0,101,598
+193,test/intermediate_algebra/1422.json,Intermediate Algebra,3,4,integer,0,171,257
+194,test/intermediate_algebra/2196.json,Intermediate Algebra,5,\frac{1}{4},fraction,0,91,468
+195,test/intermediate_algebra/591.json,Intermediate Algebra,4,24,integer,0,113,221
+196,test/algebra/1937.json,Algebra,1,1600,integer,0,37,137
+197,test/number_theory/838.json,Number Theory,5,6,integer,0,224,278
+198,test/counting_and_probability/508.json,Counting & Probability,3,"10,\!080",other,0,104,209
+199,test/prealgebra/1907.json,Prealgebra,2,17,integer,0,71,162
+200,test/prealgebra/2086.json,Prealgebra,4,40,integer,0,69,191
+201,test/number_theory/149.json,Number Theory,4,66,integer,0,263,559
+202,test/algebra/291.json,Algebra,5,\frac{2}{3},fraction,0,294,1246
+203,test/intermediate_algebra/1555.json,Intermediate Algebra,3,12,integer,0,104,144
+204,test/intermediate_algebra/1510.json,Intermediate Algebra,5,0,integer,0,190,713
+205,test/precalculus/263.json,Precalculus,3,\begin{pmatrix} -2 \\ -14 \\ -7 \end{pmatrix},matrix/vector,0,326,703
+206,test/precalculus/541.json,Precalculus,2,"\left( \frac{3}{2}, -13 \right)",tuple/interval,0,249,271
+207,test/counting_and_probability/389.json,Counting & Probability,2,28,integer,0,143,230
+208,test/number_theory/1201.json,Number Theory,3,1,integer,0,85,573
+209,test/number_theory/234.json,Number Theory,2,16,integer,0,94,659
+210,test/prealgebra/378.json,Prealgebra,4,10,integer,1,433,369
+211,test/prealgebra/1555.json,Prealgebra,2,5,integer,0,51,336
+212,test/algebra/2102.json,Algebra,3,56,integer,0,294,395
+213,test/intermediate_algebra/102.json,Intermediate Algebra,4,2,integer,0,139,431
+214,test/counting_and_probability/765.json,Counting & Probability,5,110,integer,0,336,903
+215,test/algebra/907.json,Algebra,4,2,integer,0,58,252
+216,test/prealgebra/1436.json,Prealgebra,4,6,integer,0,170,299
+217,test/number_theory/417.json,Number Theory,4,"11,\! 111,\! 111,\! 100",other,0,83,766
+218,test/algebra/864.json,Algebra,2,"(-1,6)",tuple/interval,0,116,100
+219,test/counting_and_probability/282.json,Counting & Probability,4,\frac{1}{2},fraction,1,1700,541
+220,test/prealgebra/1961.json,Prealgebra,5,\frac{16}{27},fraction,0,319,728
+221,test/number_theory/89.json,Number Theory,3,900,integer,0,107,157
+222,test/geometry/547.json,Geometry,4,54,integer,1,342,424
+223,test/number_theory/183.json,Number Theory,3,14,integer,0,115,294
+224,test/precalculus/190.json,Precalculus,4,\frac{9}{256},fraction,0,123,1268
+225,test/algebra/2159.json,Algebra,3,11,integer,0,62,164
+226,test/counting_and_probability/71.json,Counting & Probability,3,3,integer,0,113,219
+227,test/precalculus/819.json,Precalculus,3,\text{(C)},expression/text,0,217,654
+228,test/precalculus/1056.json,Precalculus,4,288 \pi,radical/pi expression,0,265,718
+229,test/prealgebra/2057.json,Prealgebra,4,90,integer,0,355,250
+230,test/intermediate_algebra/986.json,Intermediate Algebra,4,\frac{16}{5},fraction,0,186,348
+231,test/algebra/1578.json,Algebra,4,10,integer,0,213,570
+232,test/intermediate_algebra/1354.json,Intermediate Algebra,5,\frac{1997}{2},fraction,0,146,617
+233,test/precalculus/441.json,Precalculus,2,30^\circ,expression/text,0,268,303
+234,test/intermediate_algebra/1837.json,Intermediate Algebra,3,34,integer,0,135,232
+235,test/prealgebra/153.json,Prealgebra,4,\frac 59,fraction,0,98,375
+236,test/precalculus/989.json,Precalculus,4,12,integer,0,94,1698
+237,test/intermediate_algebra/337.json,Intermediate Algebra,1,22,integer,0,98,327
+238,test/algebra/975.json,Algebra,5,-4,integer,0,90,377
+239,test/geometry/229.json,Geometry,5,16,integer,0,296,1317
+240,test/prealgebra/874.json,Prealgebra,4,116,integer,1,495,682
+241,test/algebra/1143.json,Algebra,5,17,integer,0,127,655
+242,test/algebra/2626.json,Algebra,5,"\$32,\!348",other,0,301,207
+243,test/geometry/254.json,Geometry,2,3,integer,0,157,157
+244,test/prealgebra/1251.json,Prealgebra,5,8,integer,0,117,793
+245,test/intermediate_algebra/1210.json,Intermediate Algebra,4,-13x+3,expression/text,0,183,634
+246,test/algebra/1787.json,Algebra,2,8,integer,0,258,156
+247,test/intermediate_algebra/1123.json,Intermediate Algebra,3,\frac{10}{11},fraction,0,126,480
+248,test/precalculus/920.json,Precalculus,4,\begin{pmatrix} -1 & 0 \\ 0 & -1 \end{pmatrix},matrix/vector,0,132,561
+249,test/number_theory/1065.json,Number Theory,4,17,integer,0,106,647
+250,test/algebra/1934.json,Algebra,4,13,integer,0,172,713
+251,test/counting_and_probability/894.json,Counting & Probability,5,540,integer,0,489,683
+252,test/algebra/2064.json,Algebra,5,81,integer,0,74,673
+253,test/prealgebra/1458.json,Prealgebra,3,\frac{1}{8},fraction,0,78,87
+254,test/counting_and_probability/1009.json,Counting & Probability,5,28,integer,0,309,571
+255,test/precalculus/452.json,Precalculus,2,\text{(E)},expression/text,0,164,637
+256,test/prealgebra/1995.json,Prealgebra,3,\frac{8}{21},fraction,0,58,576
+257,test/geometry/473.json,Geometry,4,864 \mbox{ inches}^2,expression/text,0,92,654
+258,test/algebra/694.json,Algebra,3,16,integer,0,250,746
+259,test/intermediate_algebra/149.json,Intermediate Algebra,1,22,integer,0,73,157
+260,test/precalculus/580.json,Precalculus,3,120^\circ,expression/text,0,92,309
+261,test/geometry/347.json,Geometry,3,76^\circ,expression/text,0,140,236
+262,test/prealgebra/1317.json,Prealgebra,1,4,integer,0,44,132
+263,test/geometry/483.json,Geometry,4,15,integer,0,139,245
+264,test/geometry/826.json,Geometry,5,1\frac{4}{5},fraction,1,619,1352
+265,test/algebra/524.json,Algebra,2,4005,integer,0,75,175
+266,test/prealgebra/1742.json,Prealgebra,3,\dfrac{33}{100},fraction,0,122,268
+267,test/geometry/226.json,Geometry,1,180^\circ,expression/text,1,500,301
+268,test/number_theory/466.json,Number Theory,1,1,integer,0,76,356
+269,test/counting_and_probability/913.json,Counting & Probability,3,6,integer,0,184,111
+270,test/algebra/2551.json,Algebra,1,10,integer,0,237,408
+271,test/number_theory/634.json,Number Theory,4,333,integer,0,86,202
+272,test/number_theory/533.json,Number Theory,4,1030,integer,0,154,246
+273,test/prealgebra/993.json,Prealgebra,4,1250,integer,0,243,161
+274,test/geometry/686.json,Geometry,5,18+2\pi,radical/pi expression,0,235,1677
+275,test/algebra/346.json,Algebra,2,7,integer,0,69,79
+276,test/algebra/1282.json,Algebra,5,11,integer,0,68,402
+277,test/prealgebra/1834.json,Prealgebra,4,\sqrt{53},radical/pi expression,0,45,75
+278,test/number_theory/691.json,Number Theory,3,255,integer,0,79,215
+279,test/prealgebra/1512.json,Prealgebra,5,7\pi,radical/pi expression,1,581,436
+280,test/number_theory/1287.json,Number Theory,4,8,integer,0,141,218
+281,test/prealgebra/260.json,Prealgebra,4,36^\circ,expression/text,1,630,531
+282,test/algebra/1184.json,Algebra,4,129,integer,0,455,197
+283,test/prealgebra/1787.json,Prealgebra,3,1,integer,0,80,444
+284,test/precalculus/768.json,Precalculus,5,3 \pm 2 \sqrt{2},radical/pi expression,0,158,1039
+285,test/intermediate_algebra/1411.json,Intermediate Algebra,4,440,integer,0,551,1375
+286,test/intermediate_algebra/960.json,Intermediate Algebra,5,\frac{17}{21},fraction,0,184,1728
+287,test/number_theory/631.json,Number Theory,5,36,integer,0,240,614
+288,test/precalculus/1172.json,Precalculus,5,7,integer,0,316,1323
+289,test/intermediate_algebra/1300.json,Intermediate Algebra,3,16,integer,0,165,368
+290,test/algebra/634.json,Algebra,3,4,integer,0,70,189
+291,test/counting_and_probability/25149.json,Counting & Probability,4,63,integer,0,208,549
+292,test/intermediate_algebra/90.json,Intermediate Algebra,4,898,integer,0,210,537
+293,test/algebra/2486.json,Algebra,5,"\left(\frac{3}{5},\frac{8}{3}\right]",tuple/interval,0,160,588
+294,test/number_theory/488.json,Number Theory,4,58,integer,0,279,416
+295,test/precalculus/1201.json,Precalculus,3,11,integer,0,293,1258
+296,test/intermediate_algebra/754.json,Intermediate Algebra,2,\text{(B)},expression/text,0,282,966
+297,test/number_theory/1172.json,Number Theory,4,103,integer,0,375,315
+298,test/precalculus/881.json,Precalculus,4,\begin{pmatrix} -18 \\ -49 \\ 96 \end{pmatrix},matrix/vector,0,385,564
+299,test/geometry/1097.json,Geometry,4,63,integer,0,156,387
+300,test/counting_and_probability/339.json,Counting & Probability,4,12,integer,0,125,375
+301,test/prealgebra/1044.json,Prealgebra,5,5.4 \text{ cents},expression/text,1,1733,340
+302,test/prealgebra/465.json,Prealgebra,4,5,integer,0,309,542
+303,test/geometry/965.json,Geometry,5,28,integer,0,211,1515
+304,test/intermediate_algebra/446.json,Intermediate Algebra,3,9,integer,0,70,385
+305,test/algebra/2257.json,Algebra,4,\frac9{19},fraction,0,107,378
+306,test/intermediate_algebra/1544.json,Intermediate Algebra,5,6,integer,0,162,1617
+307,test/precalculus/695.json,Precalculus,2,"(-\infty, 0]",tuple/interval,0,90,339
+308,test/geometry/711.json,Geometry,5,1+2\sqrt{3},radical/pi expression,0,203,375
+309,test/number_theory/203.json,Number Theory,3,14,integer,0,107,576
+310,test/algebra/1842.json,Algebra,2,49,integer,0,191,82
+311,test/number_theory/911.json,Number Theory,4,3,integer,0,123,288
+312,test/intermediate_algebra/1714.json,Intermediate Algebra,1,"(5,\infty)",tuple/interval,0,72,130
+313,test/prealgebra/1423.json,Prealgebra,5,12\pi,radical/pi expression,0,175,400
+314,test/geometry/1108.json,Geometry,2,"(2,4)",tuple/interval,0,220,521
+315,test/algebra/791.json,Algebra,4,41,integer,0,118,230
+316,test/algebra/276.json,Algebra,2,12,integer,0,111,94
+317,test/intermediate_algebra/2152.json,Intermediate Algebra,5,0,integer,0,212,454
+318,test/algebra/2735.json,Algebra,2,\frac{11+9a}{20},fraction,0,76,503
+319,test/algebra/425.json,Algebra,3,-128,integer,0,83,179
+320,test/geometry/947.json,Geometry,5,-\frac{24}{25},fraction,1,289,408
+321,test/prealgebra/954.json,Prealgebra,5,10,integer,0,238,265
+322,test/algebra/1936.json,Algebra,3,-1,integer,0,71,219
+323,test/counting_and_probability/870.json,Counting & Probability,5,\frac{1}{3},fraction,0,171,1004
+324,test/geometry/465.json,Geometry,4,120,integer,1,719,956
+325,test/geometry/73.json,Geometry,2,4,integer,0,144,696
+326,test/precalculus/742.json,Precalculus,2,\frac{9}{100},fraction,0,85,806
+327,test/intermediate_algebra/117.json,Intermediate Algebra,5,15,integer,0,226,907
+328,test/algebra/2176.json,Algebra,5,3,integer,0,217,848
+329,test/prealgebra/1973.json,Prealgebra,4,4,integer,0,105,209
+330,test/counting_and_probability/216.json,Counting & Probability,5,1940,integer,0,157,637
+331,test/algebra/509.json,Algebra,5,\frac{13}{6},fraction,0,140,724
+332,test/intermediate_algebra/190.json,Intermediate Algebra,4,2,integer,0,125,326
+333,test/intermediate_algebra/776.json,Intermediate Algebra,4,3,integer,0,137,903
+334,test/algebra/1457.json,Algebra,3,-120,integer,0,76,370
+335,test/number_theory/483.json,Number Theory,4,3,integer,0,205,507
+336,test/algebra/2592.json,Algebra,1,26000,integer,0,37,115
+337,test/prealgebra/1730.json,Prealgebra,3,6,integer,0,166,258
+338,test/number_theory/368.json,Number Theory,3,4343_6,other,0,46,465
+339,test/intermediate_algebra/1566.json,Intermediate Algebra,3,2k,expression/text,0,192,256
+340,test/precalculus/801.json,Precalculus,3,55^\circ,expression/text,0,265,756
+341,test/algebra/858.json,Algebra,4,-2,integer,0,72,451
+342,test/prealgebra/1238.json,Prealgebra,3,2,integer,0,65,233
+343,test/counting_and_probability/737.json,Counting & Probability,2,"58,500",other,0,147,311
+344,test/intermediate_algebra/1572.json,Intermediate Algebra,2,5,integer,0,139,205
+345,test/algebra/1529.json,Algebra,3,1,integer,0,66,83
+346,test/algebra/1338.json,Algebra,4,66,integer,0,76,278
+347,test/algebra/1547.json,Algebra,3,6r^2-4r-24,expression/text,0,130,169
+348,test/counting_and_probability/116.json,Counting & Probability,2,4495,integer,0,26,242
+349,test/counting_and_probability/238.json,Counting & Probability,4,10080,integer,0,167,236
+350,test/number_theory/686.json,Number Theory,2,4,integer,0,31,365
+351,test/precalculus/826.json,Precalculus,3,\frac{1}{16},fraction,0,164,1018
+352,test/precalculus/1281.json,Precalculus,4,11 \sqrt{5} + 11,radical/pi expression,1,473,987
+353,test/counting_and_probability/1014.json,Counting & Probability,4,480,integer,0,180,588
+354,test/algebra/529.json,Algebra,4,81,integer,0,75,205
+355,test/intermediate_algebra/1166.json,Intermediate Algebra,5,100,integer,0,131,1077
+356,test/algebra/1078.json,Algebra,5,"(-\sqrt{3}, \sqrt{3})",tuple/interval,0,104,542
+357,test/prealgebra/1353.json,Prealgebra,5,4,integer,0,204,210
+358,test/intermediate_algebra/860.json,Intermediate Algebra,2,\text{ellipse},expression/text,0,163,346
+359,test/intermediate_algebra/1407.json,Intermediate Algebra,4,6,integer,0,206,432
+360,test/precalculus/96.json,Precalculus,3,\frac{7}{4},fraction,1,516,515
+361,test/intermediate_algebra/1405.json,Intermediate Algebra,4,16 \sqrt{3},radical/pi expression,0,205,770
+362,test/counting_and_probability/14.json,Counting & Probability,1,\frac14,fraction,0,261,182
+363,test/algebra/251.json,Algebra,2,2,integer,0,91,319
+364,test/intermediate_algebra/690.json,Intermediate Algebra,4,"(1,-16,-4,43)",tuple/interval,0,218,280
+365,test/number_theory/820.json,Number Theory,5,8,integer,0,152,943
+366,test/number_theory/109.json,Number Theory,4,4,integer,0,71,575
+367,test/algebra/1199.json,Algebra,4,1,integer,0,140,245
+368,test/geometry/106.json,Geometry,2,31,integer,0,162,334
+369,test/prealgebra/1187.json,Prealgebra,2,21,integer,1,349,786
+370,test/precalculus/1289.json,Precalculus,1,-41,integer,0,118,161
+371,test/intermediate_algebra/955.json,Intermediate Algebra,5,17,integer,0,148,939
+372,test/geometry/846.json,Geometry,2,90^\circ,expression/text,1,479,867
+373,test/algebra/2264.json,Algebra,5,1+2i,expression/text,0,216,348
+374,test/algebra/1303.json,Algebra,1,4,integer,0,86,124
+375,test/number_theory/427.json,Number Theory,5,25,integer,0,107,459
+376,test/geometry/538.json,Geometry,4,"(8,-2)",tuple/interval,0,210,641
+377,test/number_theory/1185.json,Number Theory,3,6,integer,0,145,357
+378,test/prealgebra/1743.json,Prealgebra,3,3,integer,0,66,338
+379,test/prealgebra/1865.json,Prealgebra,4,12,integer,0,569,809
+380,test/intermediate_algebra/1992.json,Intermediate Algebra,4,"(0,9) \cup (9,36)",tuple/interval,0,43,227
+381,test/counting_and_probability/188.json,Counting & Probability,5,\frac{1}{2},fraction,0,160,792
+382,test/intermediate_algebra/1111.json,Intermediate Algebra,5,\frac{20000}{\pi},fraction,1,489,808
+383,test/algebra/101.json,Algebra,4,"x \in [-2,7]",expression/text,0,103,202
+384,test/prealgebra/1298.json,Prealgebra,2,15x - 80,expression/text,0,64,79
+385,test/prealgebra/2066.json,Prealgebra,5,22,integer,0,290,531
+386,test/algebra/170.json,Algebra,3,11,integer,0,61,201
+387,test/algebra/849.json,Algebra,1,18,integer,0,50,65
+388,test/algebra/1031.json,Algebra,5,\frac{11}{2},fraction,0,102,629
+389,test/geometry/795.json,Geometry,3,\frac{\sqrt{21}}{5},fraction,1,268,291
+390,test/algebra/853.json,Algebra,5,12,integer,0,274,641
+391,test/algebra/2277.json,Algebra,5,0,integer,0,174,1605
+392,test/precalculus/902.json,Precalculus,5,\sqrt{66},radical/pi expression,1,650,1013
+393,test/algebra/518.json,Algebra,3,\frac 34,fraction,0,331,195
+394,test/intermediate_algebra/1791.json,Intermediate Algebra,5,-\frac{3}{8},fraction,0,372,475
+395,test/algebra/114.json,Algebra,1,4,integer,0,75,174
+396,test/prealgebra/631.json,Prealgebra,3,2,integer,1,568,804
+397,test/prealgebra/977.json,Prealgebra,2,23,integer,0,55,274
+398,test/prealgebra/1991.json,Prealgebra,4,\text{Navin},expression/text,0,406,564
+399,test/prealgebra/1784.json,Prealgebra,2,326.5,other,0,51,347
+400,test/geometry/817.json,Geometry,5,\frac{14}{3},fraction,0,272,917
+401,test/intermediate_algebra/1806.json,Intermediate Algebra,5,\frac{13}{4},fraction,0,104,1156
+402,test/precalculus/1291.json,Precalculus,3,1 - 12i,expression/text,0,145,486
+403,test/number_theory/928.json,Number Theory,4,3,integer,0,162,1198
+404,test/counting_and_probability/761.json,Counting & Probability,1,3,integer,0,189,460
+405,test/prealgebra/1572.json,Prealgebra,4,60,integer,0,132,287
+406,test/number_theory/132.json,Number Theory,1,0,integer,0,44,332
+407,test/algebra/1960.json,Algebra,4,9,integer,0,85,261
+408,test/precalculus/398.json,Precalculus,5,\begin{pmatrix} 1/5 \\ -18/5 \end{pmatrix},matrix/vector,0,183,1769
+409,test/intermediate_algebra/1797.json,Intermediate Algebra,4,2 \sqrt{5},radical/pi expression,0,174,525
+410,test/prealgebra/65.json,Prealgebra,2,6,integer,0,113,320
+411,test/prealgebra/1227.json,Prealgebra,3,60,integer,0,357,153
+412,test/intermediate_algebra/2146.json,Intermediate Algebra,4,406,integer,0,180,434
+413,test/algebra/2680.json,Algebra,2,5r^5,expression/text,0,38,103
+414,test/algebra/2391.json,Algebra,4,10,integer,0,93,422
+415,test/number_theory/769.json,Number Theory,5,9,integer,0,65,536
+416,test/precalculus/681.json,Precalculus,3,\frac{1}{8},fraction,0,44,936
+417,test/algebra/776.json,Algebra,5,-2,integer,0,144,197
+418,test/algebra/1796.json,Algebra,5,2\sqrt{5},radical/pi expression,0,123,933
+419,test/precalculus/145.json,Precalculus,4,\begin{pmatrix} -7 \\ 16 \\ 5 \end{pmatrix},matrix/vector,0,236,899
+420,test/precalculus/625.json,Precalculus,3,\begin{pmatrix} 16/49 \\ 48/49 \\ 24/49 \end{pmatrix},matrix/vector,0,135,274
+421,test/precalculus/1202.json,Precalculus,5,27,integer,0,247,840
+422,test/intermediate_algebra/2015.json,Intermediate Algebra,5,"\{1\pm\sqrt{5},-2\}",radical/pi expression,0,275,1495
+423,test/number_theory/1002.json,Number Theory,5,1440,integer,0,181,747
+424,test/algebra/1339.json,Algebra,5,600,integer,0,95,401
+425,test/precalculus/1133.json,Precalculus,5,3R^2,expression/text,0,243,1829
+426,test/geometry/843.json,Geometry,3,6\sqrt{2},radical/pi expression,1,390,1134
+427,test/algebra/2743.json,Algebra,2,29,integer,0,157,356
+428,test/intermediate_algebra/121.json,Intermediate Algebra,4,64,integer,0,165,356
+429,test/intermediate_algebra/1014.json,Intermediate Algebra,3,50,integer,0,102,217
+430,test/prealgebra/2019.json,Prealgebra,2,4.5,other,0,45,241
+431,test/precalculus/499.json,Precalculus,4,"\left[ \frac{\pi^2}{8}, \frac{5 \pi^2}{4} \right]",tuple/interval,0,101,862
+432,test/intermediate_algebra/1462.json,Intermediate Algebra,5,331,integer,0,126,926
+433,test/number_theory/410.json,Number Theory,2,.35625,other,0,50,268
+434,test/prealgebra/1640.json,Prealgebra,5,32,integer,0,128,805
+435,test/algebra/2043.json,Algebra,5,"(-\infty, 2) \cup (3, \infty)",tuple/interval,0,83,417
+436,test/counting_and_probability/10.json,Counting & Probability,4,4,integer,0,147,721
+437,test/algebra/1553.json,Algebra,3,3,integer,0,359,967
+438,test/number_theory/255.json,Number Theory,2,4,integer,0,111,155
+439,test/intermediate_algebra/199.json,Intermediate Algebra,3,x^8 + x^7 + x^6 + x^5 + x^4 + x^3 + x^2 + x + 1,expression/text,0,55,328
+440,test/algebra/2080.json,Algebra,3,14,integer,0,35,295
+441,test/prealgebra/2037.json,Prealgebra,4,550,integer,0,230,197
+442,test/algebra/1343.json,Algebra,4,256,integer,0,46,210
+443,test/algebra/668.json,Algebra,4,45,integer,0,74,106
+444,test/counting_and_probability/731.json,Counting & Probability,5,\frac{1}{2},fraction,1,426,890
+445,test/intermediate_algebra/1779.json,Intermediate Algebra,4,15,integer,1,619,2090
+446,test/algebra/2430.json,Algebra,4,8,integer,0,158,315
+447,test/prealgebra/996.json,Prealgebra,1,9,integer,0,196,304
+448,test/number_theory/1000.json,Number Theory,5,44,integer,0,158,632
+449,test/algebra/2789.json,Algebra,1,47,integer,0,59,93
+450,test/number_theory/13.json,Number Theory,5,64,integer,0,115,867
+451,test/number_theory/459.json,Number Theory,3,\frac{639}{40},fraction,0,267,308
+452,test/algebra/1814.json,Algebra,2,143,integer,0,215,1405
+453,test/algebra/2476.json,Algebra,2,10,integer,0,252,425
+454,test/precalculus/323.json,Precalculus,5,y = 2x + 3,expression/text,0,308,1692
+455,test/counting_and_probability/190.json,Counting & Probability,2,6,integer,0,72,114
+456,test/intermediate_algebra/1102.json,Intermediate Algebra,1,"-2,1",other,0,114,240
+457,test/number_theory/342.json,Number Theory,1,0,integer,0,38,62
+458,test/prealgebra/805.json,Prealgebra,3,41,integer,0,487,364
+459,test/algebra/2780.json,Algebra,5,\$18.90,other,0,313,720
+460,test/prealgebra/914.json,Prealgebra,4,75^\circ,expression/text,1,380,198
+461,test/algebra/824.json,Algebra,4,12,integer,0,204,659
+462,test/number_theory/679.json,Number Theory,2,59,integer,0,402,586
+463,test/algebra/1425.json,Algebra,2,2,integer,0,78,355
+464,test/intermediate_algebra/834.json,Intermediate Algebra,3,9,integer,0,72,618
+465,test/number_theory/72.json,Number Theory,4,121,integer,0,127,624
+466,test/precalculus/703.json,Precalculus,5,8 \pi,radical/pi expression,0,183,624
+467,test/prealgebra/1114.json,Prealgebra,2,15\mbox{ cm}^2,expression/text,1,374,450
+468,test/algebra/224.json,Algebra,4,8,integer,0,118,285
+469,test/algebra/435.json,Algebra,3,25,integer,0,37,194
+470,test/intermediate_algebra/158.json,Intermediate Algebra,5,27648,integer,0,126,497
+471,test/prealgebra/846.json,Prealgebra,3,84,integer,0,177,176
+472,test/algebra/2470.json,Algebra,1,137 \frac{1}{2},fraction,0,112,333
+473,test/prealgebra/1930.json,Prealgebra,5,7,integer,1,537,711
+474,test/intermediate_algebra/752.json,Intermediate Algebra,1,3,integer,0,110,386
+475,test/counting_and_probability/1003.json,Counting & Probability,5,29,integer,0,572,653
+476,test/prealgebra/1252.json,Prealgebra,2,200,integer,0,277,227
+477,test/number_theory/22.json,Number Theory,3,2,integer,0,149,134
+478,test/intermediate_algebra/1279.json,Intermediate Algebra,5,\frac{2}{1005},fraction,0,148,935
+479,test/number_theory/1128.json,Number Theory,5,2,integer,0,138,277
+480,test/precalculus/1252.json,Precalculus,2,1,integer,0,189,294
+481,test/intermediate_algebra/1467.json,Intermediate Algebra,5,8n^2 + 4n + 1,expression/text,0,210,924
+482,test/number_theory/1090.json,Number Theory,5,202,integer,0,217,609
+483,test/precalculus/1082.json,Precalculus,3,\frac{8}{15},fraction,0,143,690
+484,test/intermediate_algebra/101.json,Intermediate Algebra,3,10,integer,0,66,329
+485,test/counting_and_probability/199.json,Counting & Probability,2,13,integer,1,496,620
+486,test/geometry/477.json,Geometry,3,216,integer,0,186,509
+487,test/number_theory/239.json,Number Theory,1,2,integer,0,110,208
+488,test/prealgebra/1203.json,Prealgebra,5,\$36,other,0,135,137
+489,test/intermediate_algebra/1365.json,Intermediate Algebra,3,15,integer,0,139,187
+490,test/intermediate_algebra/1350.json,Intermediate Algebra,5,14,integer,0,233,1617
+491,test/prealgebra/1128.json,Prealgebra,5,64,integer,0,552,329
+492,test/precalculus/356.json,Precalculus,3,y = -2x,expression/text,0,229,684
+493,test/algebra/2779.json,Algebra,5,20,integer,0,154,1039
+494,test/intermediate_algebra/1930.json,Intermediate Algebra,5,\frac{1}{4},fraction,0,188,1289
+495,test/intermediate_algebra/1981.json,Intermediate Algebra,4,"(2,12) \cup (12,102)",tuple/interval,0,166,412
+496,test/intermediate_algebra/1232.json,Intermediate Algebra,3,\frac{5}{13},fraction,0,55,442
+497,test/geometry/561.json,Geometry,5,\frac{7}{2},fraction,0,195,630
+498,test/intermediate_algebra/1508.json,Intermediate Algebra,5,-1,integer,0,125,509
+499,test/geometry/615.json,Geometry,4,106^\circ,expression/text,0,166,778
