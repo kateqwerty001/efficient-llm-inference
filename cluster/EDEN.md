@@ -57,7 +57,20 @@ ssh -T git@github.com                # should greet you by GitHub username
 git clone git@github.com:<org>/efficient-llm-inference.git
 ```
 
-## 4. Slurm rules for this project
+## 4. Nodes we may use
+
+| Node | GPUs | CPU cores | RAM | Slurm GRES name |
+|---|---|---|---|---|
+| `stud-2` | 2× RTX 6000 | 48 | ~755 GB | `gpu:rtx6000` |
+| `stud-3` | 2× RTX 6000 | 48 | ~755 GB | `gpu:rtx6000` |
+
+(from `scontrol show node`, 2026-11-26.) Each job uses **1 of the 2 GPUs** on a node. A fair share per GPU is about 24 cores and about 375 GB of RAM; our jobs request far less (8 cores, 64–128 GB). Another user's job can take a whole node (all GPUs, CPUs and RAM), so check before submitting:
+
+```bash
+scontrol show node stud-2,stud-3 | grep -E "NodeName|CfgTRES|AllocTRES"   # empty AllocTRES = node is free
+```
+
+## 5. Slurm rules for this project
 
 - Partition: **`student`**
 - Nodes: **only `stud-2` or `stud-3`**. Pin exactly one per job. `--nodelist=stud-2,stud-3` requests *both* nodes.
@@ -83,18 +96,51 @@ Keep `~/.bashrc` on Eden minimal and non-interactive. A slow or interactive shel
 
 The login node is only for editing, git and submitting jobs. Never run vLLM or GPU work there (this includes VS Code Remote-SSH terminals).
 
-## 5. Useful tricks
+## 6. Several projects on Eden (environment isolation)
+
+Every project is fully self-contained. Nothing project-specific goes into `~/.bashrc`; it only contains the uv PATH line added by the uv installer. If conda adds an "initialize" block, remove it on Eden.
+
+```
+~/projects/<project>/        code (git clone) + its own .env      ← home: small files only
+<scratch>/shared/            uv_cache/, hf_cache/                  ← shared caches (deduplicated)
+<scratch>/<project>/         venv/, outputs/, logs/, wandb/        ← this project's environment and outputs
+```
+
+- Each project has its own Python environment, built by uv from **its own** `pyproject.toml` and `uv.lock`, so projects can use different vLLM or PyTorch versions.
+- Environments live on scratch (`UV_PROJECT_ENVIRONMENT`), because vLLM plus PyTorch is about 10 GB.
+- Caches are shared. That is safe because they are only download caches.
+
+Setup for this project (once):
+
+```bash
+mkdir -p ~/projects && cd ~/projects
+git clone git@github.com:<owner>/efficient-llm-inference.git && cd efficient-llm-inference
+cp .env.example .env && nano .env      # set PROJECT_SCRATCH and SHARED_SCRATCH
+source cluster/env.sh
+uv sync
+```
+
+Every session or job afterwards:
+
+```bash
+cd ~/projects/efficient-llm-inference && source cluster/env.sh
+uv run <command>                       # always through uv run; no "activate" needed
+```
+
+Slurm scripts of this project start with `source cluster/env.sh`.
+
+## 7. Useful tricks
 
 ```bash
 # reach a vLLM server running on a compute node from your laptop
 ssh -L 8000:stud-2:8000 eden          # then open http://localhost:8000
 
 # copy results back
-rsync -av eden:~/efficient-llm-inference/results/ results/
+rsync -av eden:~/projects/efficient-llm-inference/results/ results/
 ```
 
-## 6. To fill in
+## 8. To fill in
 
 - [ ] Storage: path of scratch/project space and quotas (for `HF_HOME`, `UV_CACHE_DIR`, data, outputs)
-- [ ] GPU details from `scontrol show node stud-2 | grep -E "Gres|RealMemory"` and `nvidia-smi` on the node
+- [x] Node specs (§4). Still to confirm with `nvidia-smi` on the node: GPU model (Blackwell, 96 GB?), driver, CUDA version
 - [ ] Max job time on `student` (`sinfo -p student -o "%P %l"`)
