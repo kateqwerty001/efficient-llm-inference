@@ -70,7 +70,11 @@ def answer_kind(a: str) -> str:
 
 
 def main() -> None:
-    rows = [json.loads(line) for line in load(sys.argv[1] if len(sys.argv) > 1 else None).decode("utf-8").splitlines() if line.strip()]
+    rows = [
+        json.loads(line)
+        for line in load(sys.argv[1] if len(sys.argv) > 1 else None).decode("utf-8").splitlines()
+        if line.strip()
+    ]
     assert len(rows) == 500 and len({r["unique_id"] for r in rows}) == 500
 
     for i, r in enumerate(rows):
@@ -82,16 +86,41 @@ def main() -> None:
 
     with open(OUT / "math500.jsonl", "w", encoding="utf-8") as f:
         for r in rows:
-            rec = {k: r[k] for k in ("index", "unique_id", "subject", "level", "problem", "solution", "answer")}
+            rec = {
+                k: r[k]
+                for k in ("index", "unique_id", "subject", "level", "problem", "solution", "answer")
+            }
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     with open(OUT / "index.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["index", "unique_id", "subject", "level", "answer", "answer_kind",
-                    "has_diagram", "problem_chars", "solution_chars"])
+        w.writerow(
+            [
+                "index",
+                "unique_id",
+                "subject",
+                "level",
+                "answer",
+                "answer_kind",
+                "has_diagram",
+                "problem_chars",
+                "solution_chars",
+            ]
+        )
         for r in rows:
-            w.writerow([r["index"], r["unique_id"], r["subject"], r["level"], r["answer"],
-                        r["answer_kind"], int(r["has_diagram"]), len(r["problem"]), len(r["solution"])])
+            w.writerow(
+                [
+                    r["index"],
+                    r["unique_id"],
+                    r["subject"],
+                    r["level"],
+                    r["answer"],
+                    r["answer_kind"],
+                    int(r["has_diagram"]),
+                    len(r["problem"]),
+                    len(r["solution"]),
+                ]
+            )
 
     (OUT / "README.md").write_text(datacard(rows), encoding="utf-8")
     print(f"wrote {len(rows)} tasks to {OUT}")
@@ -119,9 +148,23 @@ def datacard(rows: list[dict]) -> str:
         return xs[len(xs) // 2]
 
     level_tbl = table(
-        ["Level", "Tasks", "Share", "With [asy] diagram", "Median reference-solution length (chars)"],
+        [
+            "Level",
+            "Tasks",
+            "Share",
+            "With [asy] diagram",
+            "Median reference-solution length (chars)",
+        ],
         [[L, lv[L], f"{lv[L] / n:.1%}", diag[L], med(slen_by_level[L])] for L in range(1, 6)]
-        + [["**Total**", n, "100%", sum(diag.values()), med(sorted(len(r["solution"]) for r in rows))]],
+        + [
+            [
+                "**Total**",
+                n,
+                "100%",
+                sum(diag.values()),
+                med(sorted(len(r["solution"]) for r in rows)),
+            ]
+        ],
     )
     subj_tbl = table(
         ["Subject"] + [f"L{L}" for L in range(1, 6)] + ["Total"],

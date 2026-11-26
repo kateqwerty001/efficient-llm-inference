@@ -1,7 +1,9 @@
 # Eden cluster: connection and usage
 
 Eden is the Slurm cluster of the Faculty of Mathematics and Information Science (MiNI), WUT.
-It is reached over SSH **through the faculty bastion** `ssh.mini.pw.edu.pl`.
+The access host is `eden.mini.pw.edu.pl`. It is reachable over SSH **only from the faculty network**; from outside, go **through the faculty bastion** `ssh.mini.pw.edu.pl`.
+
+Help: the admin prefers questions on the MS Teams team "eden.mini" (join code is in the welcome email). Knowledge base: https://hpc.mini.pw.edu.pl/dokuwiki/doku.php. Live load: https://edenstatus.mini.pw.edu.pl/. Rules: https://hpc.mini.pw.edu.pl/rules/.
 
 Note: the bastion and Eden may use **different usernames**. Check yours.
 
@@ -61,10 +63,12 @@ git clone git@github.com:<org>/efficient-llm-inference.git
 
 | Node | GPUs | CPU cores | RAM | Slurm GRES name |
 |---|---|---|---|---|
-| `stud-2` | 2× RTX 6000 | 48 | ~755 GB | `gpu:rtx6000` |
-| `stud-3` | 2× RTX 6000 | 48 | ~755 GB | `gpu:rtx6000` |
+| `stud-2` | 2× RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
+| `stud-3` | 2× RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
 
-(from `scontrol show node`, 2026-11-26.) Each job uses **1 of the 2 GPUs** on a node. A fair share per GPU is about 24 cores and about 375 GB of RAM; our jobs request far less (8 cores, 64–128 GB). Another user's job can take a whole node (all GPUs, CPUs and RAM), so check before submitting:
+Checked on stud-2 (2026-11-26): NVIDIA driver 615.71.09 (supports CUDA up to 13.4), PCIe Gen5, Ubuntu 24.04.4, glibc 2.39. **Internet access from compute nodes works** (W&B online mode possible). No `/scratch` on stud nodes; local `/` has about 320 GB free and `/dev/shm` (RAM-backed) about 378 GB. stud-3 not yet checked; assume it is identical, and verify before comparing results across nodes.
+
+(from `scontrol show node`, the faculty HPC site https://hpc.mini.pw.edu.pl/description/ and the admin's welcome email, 2026-11-26.) Our course group has access for this semester. Each job uses **1 of the 2 GPUs** on a node. A fair share per GPU is about 24 cores and about 375 GB of RAM; our jobs request far less (8 cores, 64–128 GB). Another user's job can take a whole node (all GPUs, CPUs and RAM), so check before submitting:
 
 ```bash
 scontrol show node stud-2,stud-3 | grep -E "NodeName|CfgTRES|AllocTRES"   # empty AllocTRES = node is free
@@ -72,16 +76,24 @@ scontrol show node stud-2,stud-3 | grep -E "NodeName|CfgTRES|AllocTRES"   # empt
 
 ## 5. Slurm rules for this project
 
-- Partition: **`student`**
+- **Account: our course group account is required on every job** (`-A <account>`). It is in the admin's welcome email. Put it in `.env` as `SBATCH_ACCOUNT`/`SLURM_ACCOUNT`/`SALLOC_ACCOUNT`; Slurm reads these automatically after `source cluster/env.sh`. Without an account, submission fails with `AssocMaxSubmitJobLimit`.
+- Partition: **`student`**. Maximum job time is **24 h**. It has nodes `stud-1` (no GPU), `stud-2` and `stud-3`.
 - Nodes: **only `stud-2` or `stud-3`**. Pin exactly one per job. `--nodelist=stud-2,stud-3` requests *both* nodes.
 - Always a single GPU (`--gres=gpu:1`).
+- **Per-person limits:** 72 CPUs, 2 GPUs (`gres/gpu:rtx6000=2`), 1 TB RAM, at most **20 jobs** submitted at once. Higher limits or reservations can be requested from the admin in justified cases.
 
 ```bash
+source cluster/env.sh    # sets the account (and paths) for this shell
+
 # interactive session
 srun -p student --nodelist=stud-2 --gres=gpu:1 --time=01:00:00 --pty bash
 
 # batch job
 sbatch -p student --nodelist=stud-3 job.sbatch
+
+# before submitting
+sfree                    # which resources are free
+sbatch --test-only ...   # estimate when a job would start
 
 # monitoring
 squeue -p student        # partition queue
@@ -101,21 +113,23 @@ The login node is only for editing, git and submitting jobs. Never run vLLM or G
 Every project is fully self-contained. Nothing project-specific goes into `~/.bashrc`; it only contains the uv PATH line added by the uv installer. If conda adds an "initialize" block, remove it on Eden.
 
 ```
-~/projects/<project>/        code (git clone) + its own .env      ← home: small files only
-<scratch>/shared/            uv_cache/, hf_cache/                  ← shared caches (deduplicated)
-<scratch>/<project>/         venv/, outputs/, logs/, wandb/        ← this project's environment and outputs
+~/projects/<project>/            code (git clone), .env, .venv/ (its own Python environment)
+~/.cache/uv/                     uv package cache, shared by your projects
+~/.cache/huggingface/            downloaded models, shared by your projects
+~/runs/<project>/                raw outputs, logs, W&B files
+                                 (all in your home: personal 200 GB / 200k-file quota)
 ```
 
 - Each project has its own Python environment, built by uv from **its own** `pyproject.toml` and `uv.lock`, so projects can use different vLLM or PyTorch versions.
-- Environments live on scratch (`UV_PROJECT_ENVIRONMENT`), because vLLM plus PyTorch is about 10 GB.
-- Caches are shared. That is safe because they are only download caches.
+- Everything stays in your own home by default, because only you use that quota.
+- Optional: set `TEAM_STORAGE` in `.env` to put models and outputs in a shared group folder. Environments always stay in the home: they have tens of thousands of files.
 
 Setup for this project (once):
 
 ```bash
 mkdir -p ~/projects && cd ~/projects
 git clone git@github.com:<owner>/efficient-llm-inference.git && cd efficient-llm-inference
-cp .env.example .env && nano .env      # set PROJECT_SCRATCH and SHARED_SCRATCH
+cp .env.example .env && chmod 600 .env && nano .env    # set the Slurm account (TEAM_STORAGE optional)
 source cluster/env.sh
 uv sync
 ```
@@ -139,8 +153,34 @@ ssh -L 8000:stud-2:8000 eden          # then open http://localhost:8000
 rsync -av eden:~/projects/efficient-llm-inference/results/ results/
 ```
 
-## 8. To fill in
+## 8. Storage and data safety
 
-- [ ] Storage: path of scratch/project space and quotas (for `HF_HOME`, `UV_CACHE_DIR`, data, outputs)
-- [x] Node specs (§4). Still to confirm with `nvidia-smi` on the node: GPU model (Blackwell, 96 GB?), driver, CUDA version
-- [ ] Max job time on `student` (`sinfo -p student -o "%P %l"`)
+| Location | Limit | Use |
+|---|---|---|
+| Home `/home2/faculty/<user>` (Lustre, shared by the access host and all nodes) | **200 GiB soft / 220 GiB hard**, 200k / 220k files, 1-week grace period | **default for everything**: code, `.env`, `.venv`, uv and Hugging Face caches, run outputs |
+| Course folder `/mnt/evafs/students/<course-group>/` (owner root, group = course group, mode `drwxrws---`) | 512 GB, 120k files, **shared by the whole course (~26 students)**; every course member can write | optional `TEAM_STORAGE` (use a team subfolder, only by team agreement) |
+| `/mnt/evafs/vllm/` (provided by the admins, read-only) | n/a | `images/vllm-openai.sif`: an Apptainer image of vLLM (fallback if our own install fails; version to check). `hf_cache/` holds other models (Gemma 4 31B, Qwen2.5-7B), not ours. |
+| Group directory `/mnt/evafs/groups/students` (from the welcome email) | not found on 2026-11-26 | not used |
+| `/scratch` | not mounted on stud nodes | not used |
+
+Check quotas (instant, unlike `du`, which is very slow on Lustre):
+
+```bash
+lfs quota -hp $(id -u) /mnt/evafs                          # your home
+lfs quota -hp $(getent group <course-group> | cut -d: -f3) /mnt/evafs   # team storage
+```
+
+Large deletions (`rm -rf` of many files) are also slow on Lustre. Run them in the background if needed.
+
+**There is no backup and no privacy protection. Treat everything on the cluster as public.** Consequences:
+- Keep code and small results in git; anything important must also exist off the cluster.
+- No Hugging Face token on the cluster (none is needed for our public models).
+- Prefer not to store the W&B API key on the cluster. Use W&B offline mode, copy the run folders to your laptop and `wandb sync` there. If the key must be on Eden, run `chmod 600 .env`.
+
+## 9. To fill in
+
+- [x] Storage layout decided (§6, §8): everything in personal home by default
+- [x] Course folder found: `/mnt/evafs/students/<course-group>/` (§8)
+- [ ] vLLM version inside the admins' `vllm-openai.sif` image
+- [x] Node specs, driver, CUDA, PCIe, internet (§4)
+- [x] Slurm account, partition, max time (24 h) and limits (§5)

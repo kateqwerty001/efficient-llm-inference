@@ -99,10 +99,10 @@ When the KV cache is full during generation, vLLM **does not crash**. It stops a
 | Memory | Bandwidth (approximate) | Capacity on our node |
 |---|---|---|
 | GPU GDDR7 (RTX 6000 Blackwell) | ~1.8 TB/s | 96 GB physical; **48 GB budget** for our runs |
-| PCIe link GPU ↔ CPU | ~25 GB/s (Gen4) / ~50 GB/s (Gen5), **VERIFY** with `nvidia-smi -q` | n/a |
+| PCIe link GPU ↔ CPU | **Gen5**, ~50 GB/s in practice (verified on stud-2, 2026-11-26) | n/a |
 | CPU RAM | ~100+ GB/s | what Slurm `--mem` gives us |
 
-PCIe is about **40–70× slower** than GPU memory. That is the main cost of offloading.
+PCIe is about **35× slower** than GPU memory. That is the main cost of offloading.
 
 ---
 
@@ -115,7 +115,8 @@ PCIe is about **40–70× slower** than GPU memory. That is the main cost of off
 | GPU | 1× NVIDIA RTX 6000 Blackwell Server Edition, 96 GB, Eden node `stud-2` or `stud-3` |
 | **GPU memory budget** | **48 GB** (`--gpu-memory-utilization 0.50`) for every run except calibration (§9, Stage 1) and the sensitivity checks (§7.6) |
 | Slurm | `-p student --nodelist=<stud-2 or stud-3> --gres=gpu:1 --cpus-per-task=8 --mem=64G` (128G for offloading runs) |
-| Serving engine | vLLM, **version pinned in `uv.lock`**. Upgrading means re-running the baselines. |
+| Serving engine | **vLLM 0.33.0** (PyTorch 2.14.0), pinned in `pyproject.toml` and `uv.lock`. Upgrading means re-running the baselines. |
+| Python | 3.12 (`.python-version`) |
 | Client | our own async runner talking to the OpenAI-compatible server (`/v1/chat/completions`) |
 | Recorded per run | node name, GPU name, driver, CUDA, vLLM version, git commit, Slurm job id |
 
@@ -424,7 +425,7 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 KV-cache offloading (via LMCache or vLLM's offloading connector) is an optional extension. **VERIFY** availability.
 
-**Cost estimate.** At about 25 GB/s (PCIe Gen4), streaming 12 GB takes about **0.5 s per decode step**, so at N = 1 that is about 2 tokens/s. Very slow.
+**Cost estimate.** At about 50 GB/s (PCIe Gen5, verified), streaming 12 GB takes about **0.25 s per decode step**, so at N = 1 that is about 4 tokens/s. Very slow.
 
 **When it can pay off.** The transfer cost per step is **fixed, independent of batch size**. With a large batch it is shared by many sequences (the FlexGen insight). So offloading makes sense only (a) when the model would not fit otherwise, and (b) with high concurrency.
 

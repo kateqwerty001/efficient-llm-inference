@@ -1,0 +1,58 @@
+[project]
+name = "llm-inference"
+version = "0.1.0"
+description = "Efficient LLM inference for mathematical reasoning under a fixed GPU and time budget (MATH-500, vLLM)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # Serving engine. Pinned exactly: changing it invalidates all results (docs/EXPERIMENT_PLAN.md §3.1).
+    # Linux/NVIDIA only; on macOS the package installs without it (for editing code and running tests).
+    "vllm==0.33.0 ; sys_platform == 'linux'",
+    # Client for vLLM's OpenAI-compatible server
+    "openai>=1.0",
+    # Answer equivalence checking (§3.6)
+    "math-verify[antlr4-13-2]>=0.9",
+    # Live monitoring (§10.1)
+    "wandb>=0.31",
+    # Configs
+    "pyyaml>=6.0",
+    # GPU and host metrics (§6.3)
+    "nvidia-ml-py>=13.0 ; sys_platform == 'linux'",
+    "psutil>=7.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_inference"]
+
+[tool.uv]
+# Lock only for the two platforms we use: Eden (Linux x86_64 + NVIDIA) and our Macs (Apple Silicon).
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# The data-card generator holds long Markdown lines inside strings.
+"scripts/fetch_math500.py" = ["E501"]

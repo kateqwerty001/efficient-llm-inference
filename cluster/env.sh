@@ -5,6 +5,13 @@
 #     source cluster/env.sh
 # It only affects the current shell, so different projects never interfere.
 # Personal paths come from .env (gitignored); nothing personal is stored here.
+#
+# Storage layout (see cluster/EDEN.md §8). Default: everything in your own home (personal quota).
+#   - Python environment: <repo>/.venv                (uv default)
+#   - uv package cache:   ~/.cache/uv                 (uv default)
+#   - Models (HF cache):  ~/.cache/huggingface        (Hugging Face default)
+#   - Run outputs, logs:  ~/runs/efficient-llm-inference/
+# Optional: set TEAM_STORAGE in .env to put models and outputs into a shared group folder.
 
 _repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -18,22 +25,20 @@ else
     return 1 2>/dev/null || exit 1
 fi
 
-: "${PROJECT_SCRATCH:?set PROJECT_SCRATCH in .env (the folder of this project on scratch)}"
-SHARED_SCRATCH="${SHARED_SCRATCH:-$PROJECT_SCRATCH}"
+if [ -n "${TEAM_STORAGE:-}" ]; then
+    umask 0002                                   # files group-writable, so teammates can share
+    export HF_HOME="${HF_HOME:-$TEAM_STORAGE/hf_cache}"
+    _runs="$TEAM_STORAGE/runs/$USER"
+else
+    _runs="$HOME/runs/efficient-llm-inference"   # HF_HOME stays at the Hugging Face default
+fi
 
-# Python environment of THIS project (outside the home quota)
-export UV_PROJECT_ENVIRONMENT="${UV_PROJECT_ENVIRONMENT:-$PROJECT_SCRATCH/venv}"
-# Caches shared by all projects (safe: every project still has its own environment)
-export UV_CACHE_DIR="${UV_CACHE_DIR:-$SHARED_SCRATCH/uv_cache}"
-export HF_HOME="${HF_HOME:-$SHARED_SCRATCH/hf_cache}"
-# Outputs of this project
-export OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_SCRATCH/outputs}"
-export LOG_DIR="${LOG_DIR:-$PROJECT_SCRATCH/logs}"
-export WANDB_DIR="${WANDB_DIR:-$PROJECT_SCRATCH}"
-
-mkdir -p "$UV_PROJECT_ENVIRONMENT" "$UV_CACHE_DIR" "$HF_HOME" "$OUTPUT_DIR" "$LOG_DIR"
+export OUTPUT_DIR="${OUTPUT_DIR:-$_runs/outputs}"
+export LOG_DIR="${LOG_DIR:-$_runs/logs}"
+export WANDB_DIR="${WANDB_DIR:-$_runs}"
+mkdir -p "$OUTPUT_DIR" "$LOG_DIR" ${HF_HOME:+"$HF_HOME"}
 
 cd "$_repo_root" || return 1
-unset _repo_root
+unset _repo_root _runs
 
-echo "env: project=$(basename "$PWD") venv=$UV_PROJECT_ENVIRONMENT hf=$HF_HOME"
+echo "env: project=$(basename "$PWD") account=${SBATCH_ACCOUNT:-<unset>} hf=${HF_HOME:-~/.cache/huggingface} out=$OUTPUT_DIR"
