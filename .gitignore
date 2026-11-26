@@ -9,3 +9,7 @@ THIRD_PARTY_LICENSES.md
 .venv/
 __pycache__/
 *.pyc
+
+# Slurm job logs and local run outputs
+logs/
+outputs/

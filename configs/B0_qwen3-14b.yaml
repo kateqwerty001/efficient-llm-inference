@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# B0, naive baseline (docs/EXPERIMENT_PLAN.md §5.1): BF16 weights and KV, N = 1, 48 GB budget.
+# E3 / B1 reuse this file with --set experiment=E3 --set run.concurrency=<N>.
+base: base.yaml
+experiment: B0
+
+model:
+  id: Qwen/Qwen3-14B
+  revision: 40c069824f4251a91eefaf281ebe4c544efd3e18        # pinned Hugging Face commit
+  served_name: qwen3-14b
+  licence: Apache-2.0  # see THIRD_PARTY_LICENSES.md
+
+run:
+  concurrency: 1

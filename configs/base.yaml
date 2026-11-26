@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# Fixed protocol shared by every run (docs/EXPERIMENT_PLAN.md §3). Do not change without a
+# decision-log entry (§13): changing it invalidates earlier results.
+# Model configs extend this file via `base: base.yaml`.
+
+server:                         # §3.4
+  dtype: bfloat16
+  gpu_memory_utilization: 0.50  # 48 GB budget
+  max_model_len: 40960
+  max_num_seqs: 256             # concurrency is limited by the client (run.concurrency), not here
+  kv_cache_dtype: auto          # BF16; changed only in E2
+  seed: 0
+  extra_args: []                # technique-specific vLLM flags
+  health_timeout_s: 1800
+
+generation:                     # §3.3
+  enable_thinking: true
+  temperature: 0.6
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 0.0
+  repetition_penalty: 1.0
+  max_tokens: 32768
+  prompt_template: "{problem}\n\nPlease reason step by step, and put your final answer within \\boxed{}."
+
+run:                            # §3.5, §4
+  concurrency: 1                # N requests in flight
+  budget_s: 3600                # null = no time limit (calibration)
+  limit_tasks: null             # e.g. 50 for the dev subset (§4.3)
+  data_file: data/math500/math500.jsonl      # MATH-500, MIT licence (data/math500/LICENSE)
+  answers_file: data/math500/index.csv
+  order_file: data/math500_order.json
+  sample_interval_s: 1.0

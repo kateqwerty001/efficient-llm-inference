@@ -33,6 +33,11 @@ else
     _runs="$HOME/runs/efficient-llm-inference"   # HF_HOME stays at the Hugging Face default
 fi
 
+# uv on Lustre: large wheels (PyTorch, CUDA libs) extract slowly, so allow longer
+# timeouts and fewer parallel downloads than uv's defaults (30 s, 50).
+export UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-300}"
+export UV_CONCURRENT_DOWNLOADS="${UV_CONCURRENT_DOWNLOADS:-4}"
+
 export OUTPUT_DIR="${OUTPUT_DIR:-$_runs/outputs}"
 export LOG_DIR="${LOG_DIR:-$_runs/logs}"
 export WANDB_DIR="${WANDB_DIR:-$_runs}"

@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+"""Start and stop a local vLLM OpenAI-compatible server for one run (EXPERIMENT_PLAN §3.4)."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def vllm_command(cfg: dict, port: int) -> list[str]:
+    exe = Path(sys.executable).with_name("vllm")
+    exe = str(exe) if exe.exists() else (shutil.which("vllm") or "vllm")
+    m, s = cfg["model"], cfg["server"]
+    cmd = [
+        exe,
+        "serve",
+        m["id"],
+        "--revision",
+        m["revision"],
+        "--tokenizer-revision",
+        m["revision"],
+        "--served-model-name",
+        m["served_name"],
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+        "--dtype",
+        str(s["dtype"]),
+        "--gpu-memory-utilization",
+        str(s["gpu_memory_utilization"]),
+        "--max-model-len",
+        str(s["max_model_len"]),
+        "--max-num-seqs",
+        str(s["max_num_seqs"]),
+        "--kv-cache-dtype",
+        str(s["kv_cache_dtype"]),
+        "--seed",
+        str(s["seed"]),
+    ]
+    cmd += [str(a) for a in s.get("extra_args") or []]
+    return cmd
+
+
+class VllmServer:
+    def __init__(self, cfg: dict, log_path: Path, port: int | None = None):
+        self.cfg = cfg
+        self.port = port or free_port()
+        self.log_path = log_path
+        self.proc: subprocess.Popen | None = None
+        self.cmd = vllm_command(cfg, self.port)
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def start(self) -> None:
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._log = self.log_path.open("w", encoding="utf-8")
+        self._log.write("$ " + " ".join(self.cmd) + "\n")
+        self._log.flush()
+        self.proc = subprocess.Popen(
+            self.cmd,
+            stdout=self._log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+            env=os.environ.copy(),
+        )
+
+    def wait_healthy(self, timeout_s: float) -> float:
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < timeout_s:
+            if self.proc is not None and self.proc.poll() is not None:
+                raise RuntimeError(
+                    f"vLLM exited with code {self.proc.returncode} during start-up; "
+                    f"see {self.log_path}\n" + tail(self.log_path)
+                )
+            try:
+                with urllib.request.urlopen(self.base_url + "/health", timeout=5) as r:
+                    if r.status == 200:
+                        return time.monotonic() - t0
+            except OSError:
+                pass
+            time.sleep(5)
+        raise TimeoutError(f"vLLM not healthy after {timeout_s:.0f} s; see {self.log_path}")
+
+    def stop(self) -> None:
+        if self.proc is None or self.proc.poll() is not None:
+            return
+        for sig, wait in ((signal.SIGINT, 60), (signal.SIGTERM, 30), (signal.SIGKILL, 10)):
+            try:
+                os.killpg(self.proc.pid, sig)
+            except ProcessLookupError:
+                break
+            try:
+                self.proc.wait(timeout=wait)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        self._log.close()
+
+
+def tail(path: Path, n: int = 40) -> str:
+    try:
+        return "".join(path.read_text(encoding="utf-8", errors="replace").splitlines(True)[-n:])
+    except OSError:
+        return ""
