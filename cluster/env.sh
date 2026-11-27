@@ -38,6 +38,14 @@ fi
 export UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-300}"
 export UV_CONCURRENT_DOWNLOADS="${UV_CONCURRENT_DOWNLOADS:-4}"
 
+# Inside a Slurm job: a private temp dir per job. vLLM puts model lock files in the temp dir
+# with names derived from the model name, so on a shared node another user's job using the
+# same model owns the file in /tmp and ours fails with PermissionError.
+if [ -n "${SLURM_JOB_ID:-}" ]; then
+    export TMPDIR="/tmp/${USER}-${SLURM_JOB_ID}"
+    mkdir -p "$TMPDIR" && chmod 700 "$TMPDIR"
+fi
+
 export OUTPUT_DIR="${OUTPUT_DIR:-$_runs/outputs}"
 export LOG_DIR="${LOG_DIR:-$_runs/logs}"
 export WANDB_DIR="${WANDB_DIR:-$_runs}"

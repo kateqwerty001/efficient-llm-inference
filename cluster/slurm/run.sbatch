@@ -15,6 +15,7 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 source cluster/env.sh
+trap 'rm -rf "${TMPDIR:?}"' EXIT   # private per-job temp dir (set in env.sh)
 echo "== job $SLURM_JOB_ID on $(hostname), $(date -Is)"
 nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader
 # --no-sync: never install during a job; run `uv sync` on the login node first.
