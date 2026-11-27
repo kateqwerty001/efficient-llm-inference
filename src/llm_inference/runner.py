@@ -10,6 +10,8 @@ Usage (on a GPU node, after ``source cluster/env.sh``):
   uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml --repeats 0,1,2
   uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml --repeats 0 \\
       --set experiment=E3 --set run.concurrency=16
+  # several N values in one job (one fresh server per run):
+  uv run python -m llm_inference.runner configs/E3x_qwen3-8b.yaml --grid run.concurrency=16,32
   # against an already running server (no launch):  --base-url http://127.0.0.1:8000
 """
 
@@ -57,6 +59,19 @@ def load_tasks(cfg: dict) -> list[dict]:
         for row in csv.DictReader(f):
             gold[row["unique_id"]] = row["answer"]
     by_id = {t["unique_id"]: t for t in data}
+    # Optional extra tasks (the 4,500 MATH test problems outside MATH-500, for the 5,000-task
+    # queue). Each line carries its own answer; see scripts/fetch_math_extra.py.
+    if run.get("extra_data_file"):
+        path = REPO / run["extra_data_file"]
+        if not path.exists():
+            raise FileNotFoundError(f"{path} missing: run `python scripts/fetch_math_extra.py`")
+        for x in path.read_text("utf-8").splitlines():
+            if x.strip():
+                t = json.loads(x)
+                if t["unique_id"] in by_id:
+                    raise ValueError(f"duplicate task {t['unique_id']} in extra_data_file")
+                by_id[t["unique_id"]] = t
+                gold[t["unique_id"]] = t["answer"]
     order = json.loads((REPO / run["order_file"]).read_text("utf-8"))["order"]
     tasks = []
     for pos, uid in enumerate(order):
@@ -599,15 +614,28 @@ def main(argv: list[str] | None = None) -> int:
         help="override a config value, e.g. --set run.concurrency=16",
     )
     ap.add_argument("--base-url", default=None, help="use a running server instead of launching")
+    ap.add_argument(
+        "--grid",
+        default=None,
+        help="run several values of one setting in a row, e.g. --grid run.concurrency=16,32,64",
+    )
     a = ap.parse_args(argv)
     cfg = cfgmod.apply_overrides(cfgmod.load(a.config), a.overrides)
+    if a.grid:
+        key, _, values = a.grid.partition("=")
+        cfgs = [cfgmod.apply_overrides(cfg, [f"{key}={v}"]) for v in values.split(",") if v]
+    else:
+        cfgs = [cfg]
     failed = []
-    for rep in [int(x) for x in a.repeats.split(",") if x.strip()]:
-        try:
-            run_one(cfg, rep, a.base_url)
-        except Exception as e:  # one failed repeat must not cancel the others
-            failed.append(rep)
-            print(f"!! repeat {rep} failed: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    for c in cfgs:
+        for rep in [int(x) for x in a.repeats.split(",") if x.strip()]:
+            try:
+                run_one(c, rep, a.base_url)
+            except Exception as e:  # one failed run must not cancel the others
+                n = c["run"]["concurrency"]
+                failed.append((n, rep))
+                print(f"!! N={n} repeat {rep} failed: {type(e).__name__}: {e}", file=sys.stderr,
+                      flush=True)  # fmt: skip
     return 1 if failed else 0
 
 

@@ -138,3 +138,50 @@ def test_parse_server_log():
         "max_concurrency_at_max_len": 5.0,
         "weights_gib": 15.27,
     }
+
+
+def test_extended_queue_keeps_math500_prefix(tmp_path, monkeypatch):
+    extra = [
+        {
+            "index": 500 + i,
+            "unique_id": f"test/algebra/x{i}.json",
+            "subject": "Algebra",
+            "level": 1,
+            "problem": f"extra problem {i}",
+            "answer": str(i),
+        }
+        for i in range(3)
+    ]
+    (tmp_path / "extra.jsonl").write_text("".join(json.dumps(r) + "\n" for r in extra))
+    base = json.loads((ROOT / "data/math500_order.json").read_text())["order"]
+    (tmp_path / "order.json").write_text(
+        json.dumps({"order": base + [r["unique_id"] for r in extra]})
+    )
+    b0 = cfgmod.load(ROOT / "configs/B0_qwen3-8b.yaml")
+    ext = cfgmod.apply_overrides(
+        b0,
+        [
+            f"run.order_file={tmp_path / 'order.json'}",
+            f"run.extra_data_file={tmp_path / 'extra.jsonl'}",
+        ],
+    )
+    t_b0, t_ext = runner.load_tasks(b0), runner.load_tasks(ext)
+    assert len(t_ext) == 503 and t_ext[:500] == t_b0
+    assert t_ext[501]["gold"] == "1" and t_ext[501]["index"] == 501 and t_ext[501]["pos"] == 501
+
+
+def test_grid_runs_each_value(monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        runner, "run_one", lambda c, rep, url: seen.append((c["run"]["concurrency"], rep))
+    )
+    rc = runner.main(
+        [
+            str(ROOT / "configs/B0_qwen3-8b.yaml"),
+            "--grid",
+            "run.concurrency=16,32",
+            "--repeats",
+            "0,1",
+        ]
+    )
+    assert rc == 0 and seen == [(16, 0), (16, 1), (32, 0), (32, 1)]

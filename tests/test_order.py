@@ -27,3 +27,9 @@ def test_prefixes_are_stratified():
         got = Counter((by_id[u]["level"], by_id[u]["subject"]) for u in order[:k])
         for s, n in strata.items():
             assert abs(got[s] - k * n / 500) <= 1.0 + 1e-9, (k, s)
+
+
+def test_math5000_order_starts_with_math500_order():
+    o500 = json.loads(mo.OUT.read_text(encoding="utf-8"))["order"]
+    o5k = json.loads((ROOT / "data" / "math5000_order.json").read_text(encoding="utf-8"))["order"]
+    assert o5k[:500] == o500 and len(o5k) == len(set(o5k)) == 5000

@@ -13,3 +13,6 @@ __pycache__/
 # Slurm job logs and local run outputs
 logs/
 outputs/
+
+# MATH test problems outside MATH-500: downloaded per machine, never redistributed
+data/math_extra/

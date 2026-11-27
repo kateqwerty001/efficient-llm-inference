@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E3 on the extended 5,000-task queue: MATH-500 order first (unchanged), then the other 4,500
+# MATH test problems (data/math5000_order.json). For configurations fast enough to finish all
+# 500 MATH-500 tasks within the budget. Licence of the extra data: MIT (scripts/fetch_math_extra.py).
+# Set N with --set run.concurrency=<N> or --grid run.concurrency=<N1>,<N2>.
+base: B0_qwen3-8b.yaml
+experiment: E3x
+
+run:
+  order_file: data/math5000_order.json
+  extra_data_file: data/math_extra/math_test4500.jsonl
