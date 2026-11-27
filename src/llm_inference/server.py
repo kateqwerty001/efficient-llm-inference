@@ -78,7 +78,7 @@ class VllmServer:
             stdout=self._log,
             stderr=subprocess.STDOUT,
             start_new_session=True,
-            env=os.environ.copy(),
+            env=os.environ | {k: str(v) for k, v in (self.cfg["server"].get("env") or {}).items()},
         )
 
     def wait_healthy(self, timeout_s: float) -> float:

@@ -13,6 +13,11 @@ server:                         # §3.4
   kv_cache_dtype: auto          # BF16; changed only in E2
   seed: 0
   extra_args: []                # technique-specific vLLM flags
+  env:                          # environment variables for the vLLM process
+    # FlashInfer kernels are unavailable on Eden (no flashinfer-cubin, no nvcc), and the
+    # FlashInfer top-k/top-p sampler crashes at start-up. Use vLLM's own sampler instead;
+    # the sampling parameters are unchanged. Same for every run.
+    VLLM_USE_FLASHINFER_SAMPLER: 0
   health_timeout_s: 1800
 
 generation:                     # §3.3
