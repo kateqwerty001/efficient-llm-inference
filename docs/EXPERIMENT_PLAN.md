@@ -177,9 +177,11 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 ### 3.6 Answer extraction and scoring
 
 1. Split the output at the last `</think>`. If `</think>` is missing, the answer was truncated in its thinking (`finish_reason = length`), so the status is `truncated`.
-2. From the text after `</think>`, take the **last** `\boxed{...}` (with balanced-brace parsing). If there is none, the status is `parse_error`.
-3. Compare with the reference using **`math-verify`** (Hugging Face), pinned version: `verify(parse(gold), parse(pred))`.
+2. From the text after `</think>`, take the **last** `\boxed{...}` (with balanced-brace parsing), together with the boxes directly before it that form one list with it: only separators (spaces, commas, `$`, `\quad`, "and", "or") stand between them. `\boxed{-2}, \boxed{1}` gives `-2, 1`; `first \boxed{1} then \boxed{2}` still gives `2`. If there is no box, the status is `parse_error`.
+3. Compare with the reference using **`math-verify`** (Hugging Face), pinned version: `verify(parse(gold), parse(pred))`. It compares lists as sets, so `-2, 1` matches `1, -2`, and `1 + \sqrt{19}, 1 - \sqrt{19}` matches `1 \pm \sqrt{19}`. Timeout 5 s on Linux; none on Windows, where math-verify's timeout does not work (offline rescoring only).
 4. Status is `correct` or `incorrect`.
+
+This is **scorer version 2** (§13, 2026-11-28), recorded as `scorer_version` in every `summary.json`. Version 1 used only the last box. `scripts/rescore.py` re-scores finished runs from their saved outputs; it changes only answer-dependent fields.
 
 Unit-test the extractor on edge cases: nested braces, `\boxed` inside thinking, multiple boxes, `\dfrac` vs `\frac`, intervals, units, degrees.
 
@@ -274,7 +276,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
                          └─ speed (techniques) ┘   └─ quality (quantisation risk) ┘
 ```
 
-*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the saturated E3 runs (BF16, 48 GB, all 500 tasks finished) give accuracy ceilings of **95.6–96.0 %** for Qwen3-8B (N = 32, 64, 128) and **97.0 %** for Qwen3-14B (N = 32). Per-level numbers are in `results/E3/*/summary.json` (`by.level`).
+*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the saturated E3 runs (BF16, 48 GB, all 500 tasks finished) give accuracy ceilings of **96.2–96.4 %** for Qwen3-8B (N = 32, 64, 128) and **97.4 %** for Qwen3-14B (N = 32) (scorer version 2, §3.6). Per-level numbers are in `results/E3/*/summary.json` (`by.level`).
 
 ---
 
@@ -358,11 +360,11 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 | | Qwen3-8B | Qwen3-14B |
 |---|---|---|
-| S at N = 1 → 16 | 53 → 462 (8.7×) | 29 → 376 (12.8×) |
+| S at N = 1 → 16 | 54 → 466 (8.6×) | 30 → 378 (12.6×) |
 | Peak throughput | 1,051 tok/s at N = 32 | 703 tok/s at N = 32 |
 | KV cache binding (mean usage ≥ 85 %, preemptions in the thousands) | from N = 64 | from N = 32 |
 | First N that starts all 500 tasks (saturated) | 32 (all done in 43 min) | 32 (57 min) |
-| Accuracy on finished tasks | 94–96 % at every N | 97–98 % at every N |
+| Accuracy on finished tasks | 95–98 % at every N | 97–99 % at every N |
 
 The H2 peak cannot be located on the 500-task queue, because S is capped from N = 32 on. The E3x runs (§4.4) decide N\*. The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level).
 
@@ -571,7 +573,7 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 |---|---|
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3; and the accuracy ceiling from the saturated E3 runs (all 500 finished): about 96 % for 8B and 97 % for 14B. |
-| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 53.0 ± 2.0 and 29.3 ± 1.2); Qwen3.5-9B queued |
+| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 54.0 ± 2.0 and 30.0 ± 1.0, scorer version 2); Qwen3.5-9B queued |
 | 3 Sweeps | E3 done (1 repeat, 500-task queue); E3x (5,000-task queue) queued; then N\* → B1, E1, E2, E4, E5 |
 
 ### Stage 0: infrastructure (no results yet)
@@ -775,3 +777,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-28 | Stage 1 calibration not run as a separate stage (time). KV capacity, truncation and parse-error rates and the accuracy ceiling are taken from the B0/E3 runs instead (§7.6, §9 status) | proposed (team) |
 | 2026-11-28 | Nodes verified identical (GPU, driver 615.71.09, CUDA 13.4, PCIe Gen5); jobs may run on either stud-2 or stud-3 (§3.1) | Bokhan |
 | 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | proposed (team) |
+| 2026-11-28 | Scorer version 2 (§3.6): adjacent `\boxed{}` form one list answer; math-verify without timeout on Windows. All 20 B0/E3 runs re-scored from their saved outputs with `scripts/rescore.py`: +34 correct answers in total (+0 to +4 per run), none lost, no other status changed. Queued runs are re-scored the same way after copying | proposed (Kukla) |
