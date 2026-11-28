@@ -89,6 +89,7 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
    - The proper fix is the 5,000-task queue (section 5 below).
 4. **Latency is the price.** Median per-task latency stays around 40–100 s up to N = 16, then grows to 9–14 min at N = 128, because each sequence gets a smaller share of the GPU and is preempted more.
 5. **Quality does not depend on N.** Accuracy on finished tasks is 95–98 % at every N > 1 (98–99 % for B0, which finishes only the first 30–55 tasks of the order), and truncation (hitting `max_tokens`) is at most 3 of 500 tasks per run (≤ 0.6 %). No run had a parse error or a server error.
+   - The error analysis ([`notebooks/error_analysis.ipynb`](../notebooks/error_analysis.ipynb)) confirms it: the error rate shows no trend with N, and 13 problems that fail in most of their answers give 64 % of the 154 errors. Problems with an Asymptote figure are 8 % of the answers but 41 % of the errors. 9 of the errors are not model errors (a `cot⁻¹` convention in one reference answer, and `12^{\text{th}}` for 12).
 6. **Bigger is not better under a time budget.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every unsaturated N.
 7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.7 → 0.56 Wh) and 16× for 14B (13.3 → 0.82 Wh).
 8. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B and ±1.0 for 14B (SD).
@@ -127,7 +128,11 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 git pull
 uv sync --group plots
 uv run --group plots python scripts/plot_results.py   # charts + figures/runs.csv
+uv run python scripts/runtime_table.py                # runtime and memory -> figures/runtime_memory.csv
+uv run python scripts/latex_tables.py                 # report tables -> figures/tables/*.tex
 ```
+
+The data analysis and the error analysis are notebooks committed with their outputs: [`notebooks/eda.ipynb`](../notebooks/eda.ipynb) and [`notebooks/error_analysis.ipynb`](../notebooks/error_analysis.ipynb); the README shows how to re-run them.
 
 To read the generated chain of thought of a run:
 ```bash

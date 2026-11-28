@@ -36,6 +36,7 @@ uv run python scripts/rescore.py             # re-scores every run from its save
 uv run --group plots python scripts/plot_results.py   # rebuilds figures/ and figures/runs.csv
 git status --short figures/                  # figures/runs.csv must be unchanged
 uv run python scripts/runtime_table.py       # runtime and memory per model -> figures/runtime_memory.csv
+uv run python scripts/latex_tables.py        # report tables (B0, E3, runtime) -> figures/tables/*.tex
 ```
 
 `figures/runs.csv` holds one row per run (correct answers in 1 h, throughput, latency, KV-cache usage, energy); [`docs/PROGRESS.md`](docs/PROGRESS.md) explains the results.
@@ -45,6 +46,12 @@ uv run python scripts/runtime_table.py       # runtime and memory per model -> f
 ```bash
 uv run python scripts/fetch_math_extra.py
 uv run --group plots --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
+```
+
+**Error analysis** of the wrong and truncated answers of all runs (error types with counts, every failed problem with what went wrong, cost of the errors): [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb), also committed with its outputs. It reads only `results/` and `data/math500/` (under a minute):
+
+```bash
+uv run --group plots --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/error_analysis.ipynb
 ```
 
 **Windows.** `uv sync` refuses to run, because the lockfile covers Linux and macOS only. Use a throw-away environment with the versions pinned in `uv.lock` instead (Git Bash; the full list of commands is in [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md#development)), e.g.:
@@ -91,7 +98,7 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 ## Licence
 

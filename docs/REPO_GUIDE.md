@@ -168,12 +168,15 @@ efficient-llm-inference/
 │   ├── rescore.py            re-scores finished runs from their saved outputs (no GPU; dry run
 │   │                         by default, --write to apply)
 │   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
+│   ├── latex_tables.py       LaTeX tables for the report (B0, E3, runtime) -> figures/tables/
 │   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`)
 │
 ├── notebooks/
-│   └── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
-│                             duplicates and leakage, comparison with the rest of the MATH test
-│                             split, task order, generated length and KV-cache demand
+│   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
+│   │                         duplicates and leakage, comparison with the rest of the MATH test
+│   │                         split, task order, generated length and KV-cache demand
+│   └── error_analysis.ipynb  wrong and truncated answers of all runs: error types with counts,
+│                             every failed problem with what went wrong, cost of the errors
 │
 ├── cluster/
 │   ├── EDEN.md               how to connect to and use the Eden cluster
@@ -184,7 +187,7 @@ efficient-llm-inference/
 ├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server
 │
 ├── results/                  committed run results, one folder per run (see "Run outputs")
-├── figures/                  charts made by scripts/plot_results.py
+├── figures/                  charts made by scripts/plot_results.py; tables/ from scripts/latex_tables.py
 ├── logs/                     (gitignored) Slurm job logs
 └── outputs/                  (gitignored) local copies of raw outputs
 ```
