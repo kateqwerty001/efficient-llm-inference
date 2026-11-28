@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrrrrrrrrr@{}}
+\toprule
+$N$ & $S$ & $S(1800)$ & Fin. & All & Acc. & Thr. & Lat. & TTFT & TPOT & KV & Preempt. & Energy \\
+ &  &  &  & (min) & (\%) & (tok/s) & (s) & (s) & (ms) & (\%) &  & (Wh) \\
+\midrule
+\multicolumn{13}{@{}l}{\textit{Qwen3-8B}} \\
+$1$ & $54.0$ & $22.0$ & $55.0$ & -- & $98.2$ & $82$ & $43$ & $0.03$ & $11.9$ & $2$ & $0$ & $6.7$ \\
+$2$ & $85$ & $45$ & $89$ & -- & $95.5$ & $152$ & $48$ & $0.05$ & $12.6$ & $6$ & $0$ & $4.1$ \\
+$4$ & $185$ & $84$ & $191$ & -- & $96.9$ & $294$ & $49$ & $0.05$ & $13.2$ & $9$ & $0$ & $1.9$ \\
+$8$ & $313$ & $156$ & $323$ & -- & $96.9$ & $506$ & $61$ & $0.06$ & $15.4$ & $18$ & $0$ & $1.2$ \\
+$16$ & $466$ & $223$ & $483$ & -- & $96.5$ & $776$ & $76$ & $0.08$ & $20.0$ & $40$ & $0$ & $0.82$ \\
+$32$ & $482$ & $374$ & $500$ & $43$ & $96.4$ & $1{,}051$ & $105$ & $0.11$ & $27.8$ & $70$ & $59$ & $0.59$ \\
+$64$ & $482$ & $348$ & $500$ & $44$ & $96.4$ & $1{,}021$ & $254$ & $0.48$ & $53.7$ & $89$ & $1{,}731$ & $0.56$ \\
+$128$ & $481$ & $376$ & $500$ & $46$ & $96.2$ & $992$ & $560$ & $71$ & $89.3$ & $87$ & $2{,}806$ & $0.61$ \\
+\midrule
+\multicolumn{13}{@{}l}{\textit{Qwen3-14B}} \\
+$1$ & $30.0$ & $14.7$ & $30.3$ & -- & $98.9$ & $47$ & $81$ & $0.04$ & $20.9$ & $4$ & $0$ & $13.3$ \\
+$2$ & $58$ & $25$ & $60$ & -- & $96.7$ & $92$ & $72$ & $0.07$ & $21.1$ & $10$ & $0$ & $6.3$ \\
+$4$ & $132$ & $59$ & $135$ & -- & $97.8$ & $178$ & $69$ & $0.07$ & $22.0$ & $15$ & $0$ & $2.9$ \\
+$8$ & $222$ & $110$ & $228$ & -- & $97.4$ & $318$ & $88$ & $0.08$ & $24.7$ & $34$ & $0$ & $1.8$ \\
+$16$ & $378$ & $203$ & $387$ & -- & $97.7$ & $541$ & $98$ & $0.10$ & $28.3$ & $63$ & $43$ & $1.1$ \\
+$32$ & $487$ & $268$ & $500$ & $57$ & $97.4$ & $703$ & $165$ & $0.18$ & $36.9$ & $89$ & $985$ & $0.82$ \\
+$64$ & $484$ & $250$ & $498$ & -- & $97.2$ & $672$ & $410$ & $68$ & $76.2$ & $96$ & $2{,}408$ & $0.82$ \\
+$128$ & $485$ & $272$ & $496$ & -- & $97.8$ & $673$ & $837$ & $299$ & $132.7$ & $97$ & $2{,}568$ & $0.83$ \\
+\bottomrule
+\end{tabular}
+\caption{Concurrency sweep E3: each model served with $N$ requests in flight for one hour under the 48~GB memory budget, on a queue of the 500 MATH-500 problems in a fixed order (one run per setting; the row $N=1$ is the mean of the B0 repeats in Table~\ref{tab:b0}). $S$: problems answered correctly within the hour; $S(1800)$: within the first 30~minutes, comparable also for runs that use up the queue. Fin.: finished answers. All: minutes until all 500 problems were finished, when that happened within the hour. Acc.: accuracy on finished answers. Thr.: generated tokens per second. Lat., TTFT, TPOT: median latency per problem, time to first token and time per output token. KV: mean KV-cache usage. Preempt.: requests preempted because the KV cache was full. Energy: GPU energy per correct answer.}
+\label{tab:e3}
+\end{table*}

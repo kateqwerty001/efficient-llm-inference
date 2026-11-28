@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Qwen3-8B & Qwen3-14B \\
+\midrule
+Correct in 1~h, $S$ & $54.0 \pm 2.0$ & $30.0 \pm 1.0$ \\
+Correct in 30~min, $S(1800)$ & $22.0 \pm 1.0$ & $14.7 \pm 1.2$ \\
+Finished answers & $55.0 \pm 2.0$ & $30.3 \pm 1.2$ \\
+Accuracy on finished (\%) & $98.18 \pm 0.07$ & $98.9 \pm 1.9$ \\
+Throughput (tokens/s) & $82.1 \pm 0.4$ & $47.02 \pm 0.05$ \\
+Median TPOT (ms) & $11.85 \pm 0.04$ & $20.89 \pm 0.03$ \\
+Median latency (s) & $42.7 \pm 2.5$ & $81.2 \pm 2.7$ \\
+Mean answer (tokens) & $5{,}341 \pm 181$ & $5{,}550 \pm 181$ \\
+Energy per correct (Wh) & $6.7 \pm 0.3$ & $13.3 \pm 0.5$ \\
+\bottomrule
+\end{tabular}
+\caption{Baseline B0: one request at a time ($N=1$), BF16 weights, vLLM limited to 48~GB of GPU memory, one hour per run, MATH-500 problems in a fixed order. Mean $\pm$ sample standard deviation over 3 one-hour repeats per model. $S$ counts the problems answered correctly within the hour. TPOT: time per output token. Latency runs from sending a problem to the last token of its answer. Energy: GPU energy per correct answer.}
+\label{tab:b0}
+\end{table}
