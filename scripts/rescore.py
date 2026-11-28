@@ -57,7 +57,7 @@ def find_outputs(run_dir: Path) -> Path | None:
 def read_outputs(path: Path) -> dict[int, dict]:
     opener = gzip.open if path.suffix == ".gz" else open
     with opener(path, "rt", encoding="utf-8") as f:
-        return {o["pos"]: o for o in map(json.loads, f) if o}
+        return {o["pos"]: o for o in (json.loads(line) for line in f if line.strip())}
 
 
 def rescore_run(run_dir: Path, write: bool) -> tuple[int, int, list[str]]:
@@ -73,7 +73,9 @@ def rescore_run(run_dir: Path, write: bool) -> tuple[int, int, list[str]]:
     for rec in records:
         if rec.get("status") not in RESCORED:
             continue
-        out = outputs[rec["pos"]]
+        out = outputs.get(rec["pos"])
+        if out is None:
+            raise KeyError(f"{run_dir.name}: no saved output for task at pos {rec['pos']}")
         new = score(rec["gold"], out["content"], out["reasoning"], out["finish_reason"])
         if (new["status"], new["pred"]) != (rec["status"], rec["pred"]):
             changes.append(
@@ -106,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--exp", default=None, help="comma-separated experiments, e.g. B0,E3")
     ap.add_argument("--write", action="store_true", help="apply the changes (default: dry run)")
     a = ap.parse_args(argv)
+    # answers may contain characters a Windows console cannot encode (e.g. π, °): escape them
+    sys.stdout.reconfigure(errors="backslashreplace")
     exps = set(a.exp.split(",")) if a.exp else None
     runs = [
         p.parent
