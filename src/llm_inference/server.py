@@ -62,6 +62,7 @@ class VllmServer:
         self.port = port or free_port()
         self.log_path = log_path
         self.proc: subprocess.Popen | None = None
+        self._log = None
         self.cmd = vllm_command(cfg, self.port)
 
     @property
@@ -99,19 +100,21 @@ class VllmServer:
         raise TimeoutError(f"vLLM not healthy after {timeout_s:.0f} s; see {self.log_path}")
 
     def stop(self) -> None:
-        if self.proc is None or self.proc.poll() is not None:
-            return
-        for sig, wait in ((signal.SIGINT, 60), (signal.SIGTERM, 30), (signal.SIGKILL, 10)):
-            try:
-                os.killpg(self.proc.pid, sig)
-            except ProcessLookupError:
-                break
-            try:
-                self.proc.wait(timeout=wait)
-                break
-            except subprocess.TimeoutExpired:
-                continue
-        self._log.close()
+        try:
+            if self.proc is not None and self.proc.poll() is None:
+                for sig, wait in ((signal.SIGINT, 60), (signal.SIGTERM, 30), (signal.SIGKILL, 10)):
+                    try:
+                        os.killpg(self.proc.pid, sig)
+                    except ProcessLookupError:
+                        break
+                    try:
+                        self.proc.wait(timeout=wait)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+        finally:  # also when vLLM already exited (crash): close the log file
+            if self._log is not None:
+                self._log.close()
 
 
 def tail(path: Path, n: int = 40) -> str:
