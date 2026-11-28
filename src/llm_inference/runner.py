@@ -38,7 +38,7 @@ import yaml
 
 from . import config as cfgmod
 from .metrics import Nvml, Sampler
-from .scoring import score
+from .scoring import SCORER_VERSION, score
 from .server import VllmServer, tail
 
 REPO = Path(__file__).resolve().parents[2]
@@ -592,6 +592,7 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
     log = parse_server_log(log_path.read_text("utf-8", "replace")) if log_path.exists() else {}
     summary = summarize(cfg, records, elapsed, run_dir / "timeseries.csv", log)
     summary["run_id"] = run_id
+    summary["scorer_version"] = SCORER_VERSION
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     wb.finish(summary, run_dir)
     print(

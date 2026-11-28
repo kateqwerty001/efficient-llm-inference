@@ -121,6 +121,7 @@ def test_budget_run_end_to_end(tmp_path, monkeypatch):
     assert Fake.seen[0]["top_k"] == 20 and Fake.seen[0]["max_tokens"] == 32768
     s = json.loads((run_dir / "summary.json").read_text())
     assert s["S"] == sum(1 for t in tasks if t["status"] == "correct")
+    assert s["scorer_version"] == runner.SCORER_VERSION
     assert s["kv_usage"]["max"] == 0.25
     raw = (tmp_path / "outputs" / "TEST" / run_dir.name / "outputs.jsonl").read_text()
     assert "</think>" in raw
