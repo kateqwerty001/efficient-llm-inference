@@ -127,6 +127,28 @@ def test_budget_run_end_to_end(tmp_path, monkeypatch):
     assert "</think>" in raw
 
 
+def test_failed_run_stops_the_metrics_sampler(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_DIR", str(tmp_path / "results"))
+    monkeypatch.setenv("OUTPUT_DIR", str(tmp_path / "outputs"))
+    monkeypatch.setenv("WANDB_MODE", "disabled")
+
+    async def boom(self, repeat):
+        raise RuntimeError("server died")
+
+    monkeypatch.setattr(runner.BudgetRun, "run", boom)
+    cfg = cfgmod.apply_overrides(
+        cfgmod.load(ROOT / "configs/B0_qwen3-8b.yaml"), ["experiment=TEST", "run.limit_tasks=2"]
+    )
+    try:
+        runner.run_one(cfg, repeat=0, base_url="http://127.0.0.1:9")  # nothing listens there
+    except RuntimeError as e:
+        assert "server died" in str(e)
+    else:
+        raise AssertionError("run_one should re-raise the failure")
+    alive = [t for t in threading.enumerate() if isinstance(t, runner.Sampler) and t.is_alive()]
+    assert alive == []
+
+
 def test_parse_server_log():
     log = (
         "INFO GPU KV cache size: 204,800 tokens\n"

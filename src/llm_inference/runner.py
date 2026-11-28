@@ -539,6 +539,7 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
     tasks = load_tasks(cfg)
 
     server = None
+    sampler = None
     log_path = run_dir / "server.log"
     try:
         if base_url is None:
@@ -580,8 +581,11 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
         br = BudgetRun(cfg, tasks, base_url, raw_dir / "outputs.jsonl", wb, sampler)
         elapsed = asyncio.run(br.run(repeat))
         time.sleep(2)  # one more sample after the budget ends
-        sampler.stop()
     finally:
+        # also on failure: a sampler left running would keep writing into this run's
+        # timeseries.csv while the next --grid / --repeats run goes on
+        if sampler is not None and sampler.is_alive():
+            sampler.stop()
         if server is not None:
             server.stop()
 
