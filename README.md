@@ -10,15 +10,60 @@ Inference optimisations (quantisation, speculative decoding, CPU offloading, con
 
 | | |
 |---|---|
-| Hardware | 1× NVIDIA RTX 6000 Blackwell Server Edition (96 GB), Eden HPC cluster (Slurm) |
+| Hardware | 1× NVIDIA RTX PRO 6000 Blackwell Server Edition (96 GB), Eden HPC cluster (Slurm) |
 | Models | Qwen3-8B, Qwen3-14B (main targets), Qwen3.5-9B (native MTP) |
 | Benchmark | MATH-500 (`HuggingFaceH4/MATH-500`) |
 | Serving | vLLM |
-| Scoring | Final answer extracted from `\boxed{}`, checked for mathematical equivalence |
+| Scoring | Final answer extracted from `\boxed{}` (adjacent boxes count as one list answer, scorer version 2), checked for mathematical equivalence with Math-Verify |
 | Memory budget | 48 GB GPU memory cap for main experiments (sensitivity checks at 86 GB and 24 GB) |
 | Monitoring | Weights & Biases (live dashboards); local result files are the source of truth |
 
 Full experiment design: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md).
+
+## Quick start
+
+Everything below needs only a laptop; the committed results of all runs are in `results/`. Install [uv](https://docs.astral.sh/uv/) first.
+
+### Reproduce the reported numbers without a GPU
+
+```bash
+git clone <repository URL> && cd efficient-llm-inference
+uv sync --group plots                        # Linux x86_64 or macOS arm64; Windows: see below
+uv run pytest -q                             # all tests must pass
+
+uv run python scripts/rescore.py             # re-scores every run from its saved outputs;
+                                             # must print "would change 0 task(s)"
+uv run --group plots python scripts/plot_results.py   # rebuilds figures/ and figures/runs.csv
+git status --short figures/                  # figures/runs.csv must be unchanged
+uv run python scripts/runtime_table.py       # runtime and memory per model -> figures/runtime_memory.csv
+```
+
+`figures/runs.csv` holds one row per run (correct answers in 1 h, throughput, latency, KV-cache usage, energy); [`docs/PROGRESS.md`](docs/PROGRESS.md) explains the results.
+
+**Exploratory data analysis** of MATH-500, the extended task queue and the generated answers: [`notebooks/eda.ipynb`](notebooks/eda.ipynb) (committed with its outputs). To run it again (about 30 s; downloads 11 MB of MATH problems that are not redistributed here):
+
+```bash
+uv run python scripts/fetch_math_extra.py
+uv run --group plots --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
+```
+
+**Windows.** `uv sync` refuses to run, because the lockfile covers Linux and macOS only. Use a throw-away environment with the versions pinned in `uv.lock` instead (Git Bash; the full list of commands is in [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md#development)), e.g.:
+
+```bash
+uv run --no-project --with pyyaml==6.0.4 --with "math-verify[antlr4-13-2]==0.9.0" python scripts/rescore.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_results.py
+```
+
+### Run one experiment on a GPU
+
+On a Linux machine with an NVIDIA GPU, after `uv sync`, a short baseline run (20 problems, 15-minute budget; the runner starts and stops its own vLLM server and downloads the model at its pinned revision):
+
+```bash
+WANDB_MODE=disabled uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml \
+    --set experiment=smoke --set run.limit_tasks=20 --set run.budget_s=900
+```
+
+The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timeseries.csv`, ...; see [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md#run-outputs)). The protocol caps vLLM at `gpu_memory_utilization = 0.50` of a 96 GB GPU; on a GPU with less memory, change it with `--set server.gpu_memory_utilization=<fraction>`, and note that such results are not comparable with ours. The study's runs were submitted to a Slurm cluster with `cluster/submit.sh`; that workflow is described in [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md) and [`cluster/EDEN.md`](cluster/EDEN.md).
 
 ## Research questions
 
@@ -46,14 +91,15 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 ## Licence
 
 - **Code and documentation** of this project: [MIT](LICENSE).
 - **MATH-500 data** in `data/math500/`: MIT, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). See [`data/math500/LICENSE`](data/math500/LICENSE).
+- **The other 4,500 MATH test problems** (extended queue) and the MATH train split (used only in the EDA): MIT, downloaded from OpenAI PRM800K by `scripts/fetch_math_extra.py` and not redistributed, because the original MATH dataset was taken down from Hugging Face after a DMCA notice.
 - **Models** (Qwen3-8B, Qwen3-14B, Qwen3.5-9B and their FP8/AWQ variants, Qwen3-0.6B): Apache-2.0. They are downloaded at run time and not redistributed.
-- Full list of third-party data, models and software: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
+- **Software:** vLLM (Apache-2.0), PyTorch (BSD-3-Clause), Math-Verify (Apache-2.0) and the other dependencies pinned in `uv.lock`, each under its own licence.
 
 ## Team
 

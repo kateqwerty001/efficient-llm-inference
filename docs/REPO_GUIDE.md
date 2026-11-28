@@ -167,7 +167,13 @@ efficient-llm-inference/
 │   ├── make_order_5000.py    builds / checks data/math5000_order.json
 │   ├── rescore.py            re-scores finished runs from their saved outputs (no GPU; dry run
 │   │                         by default, --write to apply)
+│   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
 │   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`)
+│
+├── notebooks/
+│   └── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
+│                             duplicates and leakage, comparison with the rest of the MATH test
+│                             split, task order, generated length and KV-cache demand
 │
 ├── cluster/
 │   ├── EDEN.md               how to connect to and use the Eden cluster
