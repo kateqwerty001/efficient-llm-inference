@@ -1,7 +1,7 @@
 # Experiment Plan
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
-**Status:** v1.1 draft for team review (2026-11-26). Main GPU memory budget set to 48 GB.
+**Status:** v1.2 (2026-11-28). B0 (8B, 14B) and E3 are done; measured values are added below and marked *Measured*. Results so far: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 Markers used in this document:
@@ -114,13 +114,14 @@ PCIe is about **35× slower** than GPU memory. That is the main cost of offloadi
 |---|---|
 | GPU | 1× NVIDIA RTX 6000 Blackwell Server Edition, 96 GB, Eden node `stud-2` or `stud-3` |
 | **GPU memory budget** | **48 GB** (`--gpu-memory-utilization 0.50`) for every run except calibration (§9, Stage 1) and the sensitivity checks (§7.6) |
-| Slurm | `-p student --nodelist=<stud-2 or stud-3> --gres=gpu:1 --cpus-per-task=8 --mem=64G` (128G for offloading runs) |
+| Slurm | `-p student --gres=gpu:1 --cpus-per-task=8 --mem=64G` (128G for offloading runs), restricted to `stud-2`/`stud-3` by `cluster/submit.sh` (all other nodes excluded, so a job takes whichever of the two is free first) |
 | Serving engine | **vLLM 0.33.0** (PyTorch 2.14.0), pinned in `pyproject.toml` and `uv.lock`. Upgrading means re-running the baselines. |
 | Python | 3.12 (`.python-version`) |
 | Client | our own async runner talking to the OpenAI-compatible server (`/v1/chat/completions`) |
+| vLLM sampler | vLLM's own sampler: `VLLM_USE_FLASHINFER_SAMPLER=0` (set in `configs/base.yaml`, `server.env`). FlashInfer has no prebuilt kernels for this GPU on Eden and the server crashed at start-up (§13, 2026-11-27). Sampling parameters are unchanged. |
 | Recorded per run | node name, GPU name, driver, CUDA, vLLM version, git commit, Slurm job id |
 
-Both nodes must have identical GPUs and drivers. **VERIFY** this once. If they differ, always use the same node for comparisons.
+Both nodes must have identical GPUs and drivers. *Measured (from `meta.json` of all runs so far):* both nodes have the RTX PRO 6000 Blackwell Server Edition (97,887 MiB), driver 615.71.09, CUDA driver 13.4, PCIe Gen5 x16, so runs from either node are compared directly. (NVML sometimes reports PCIe Gen1 at run start: that is the idle power-saving link state, not a different slot.)
 
 ### 3.2 Models
 
@@ -143,7 +144,7 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 | Thinking mode | **ON** (`enable_thinking=True`) | Long chain-of-thought is the regime we study. |
 | Temperature / top_p / top_k / min_p | 0.6 / 0.95 / 20 / 0 | Qwen's recommendation for thinking mode. Greedy decoding causes repetition loops in Qwen3. |
 | Presence / repetition penalty | 0 / 1.0 (off) | Default. |
-| `max_tokens` (output) | **32768** | Qwen's recommendation for reasoning. Confirmed in Stage 1: under 2% of answers may hit it. |
+| `max_tokens` (output) | **32768** | Qwen's recommendation for reasoning. Under 2% of answers may hit it. *Measured (B0 + E3, 20 runs):* at most 3 of 500 per run (≤ 0.6 %). |
 | `max_model_len` | **40960** | Qwen3 native context (prompt plus output). **VERIFY** for Qwen3.5. |
 | Prompt | System prompt: none. User: `{problem}\n\nPlease reason step by step, and put your final answer within \boxed{}.` | Qwen's recommended math prompt. |
 | Chat template | the model's own, from the pinned revision | |
@@ -222,6 +223,18 @@ With this order, any prefix of length k contains each stratum in proportion n_s/
 
 **Check after generating:** for prefixes k = 25, 50, 100 and 200, the level and subject distribution should match the full set (print a table).
 
+### 4.4 Extended 5,000-task queue (proposed, §13 2026-11-27)
+
+*Measured:* principle 1 above did not hold. Qwen3-8B at N = 32 finishes all 500 tasks in 43 min, and Qwen3-14B at N = 32 in 57 min, so at N ≥ 32 S is capped at about accuracy × 500 and fast configurations become indistinguishable.
+
+Fix: `data/math5000_order.json`, built by `scripts/make_order_5000.py`.
+- **Positions 0–499:** the MATH-500 order of §4.2, unchanged.
+- **Positions 500–4999:** the other 4,500 problems of the MATH test split, ordered by the same algorithm with seed `"2026-extra"`.
+- **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so per-task seeds never collide with MATH-500.
+- **Not redistributed:** the problem texts are downloaded per machine by `scripts/fetch_math_extra.py`, SHA-256 checked. The original MATH dataset was taken down from Hugging Face after a DMCA notice, so `data/math_extra/` is gitignored; only the ids are committed.
+
+**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Only configurations that started all 500 tasks are re-run on the long queue, as experiment `E3x` (configs `E3x_*.yaml`). Every later technique sweep (E1–E6) should use the long queue at N ≥ 16.
+
 ### 4.3 Dev subset
 
 For debugging only: the **first 50 tasks** of the fixed order with a 15-minute budget. Never reported as a result.
@@ -261,6 +274,8 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
                          └─ speed (techniques) ┘   └─ quality (quantisation risk) ┘
 ```
 
+*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the saturated E3 runs (BF16, 48 GB, all 500 tasks finished) give accuracy ceilings of **95.6–96.0 %** for Qwen3-8B (N = 32, 64, 128) and **97.0 %** for Qwen3-14B (N = 32). Per-level numbers are in `results/E3/*/summary.json` (`by.level`).
+
 ---
 
 ## 6. Metrics
@@ -270,6 +285,8 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
 | Metric | Definition |
 |---|---|
 | **S(T)**: correct answers within budget | number of tasks with status `correct` and finish time ≤ T, for T = 3600 s. Also report S(900), S(1800) and the full curve S(t). |
+
+A run is **saturated** if no task is left `not_started`. Its S(3600) is then capped by the queue, not by speed. Saturated runs on the 500-task queue are compared by S(1800) and by the time needed to finish all 500 tasks until their E3x run on the 5,000-task queue (§4.4) is available (proposed, §13).
 
 ### 6.2 Decomposition metrics (explain *why* S changes)
 
@@ -298,7 +315,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
 | GPU utilisation, power | NVML, 1 s sampling | NVML |
 | Energy per correct answer (optional) | ∫ power dt ÷ S(T) | NVML |
 
-**VERIFY** the metric names against the pinned vLLM version. Older versions use `gpu_cache_usage_perc`.
+**VERIFY** the metric names against the pinned vLLM version. Older versions use `gpu_cache_usage_perc`. *Checked for vLLM 0.33.0:* `vllm:kv_cache_usage_perc`, `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:num_preemptions_total` and `vllm:generation_tokens_total` are all present and sampled in every run (`timeseries.csv`).
 
 ### 6.4 Technique-specific metrics
 
@@ -336,6 +353,18 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 | KV usage, preemptions | ↑; preemptions appear past the memory limit |
 | Accuracy on finished tasks | ≈ (outputs are not changed) |
 | **S(T)** | ↑ then flat or ↓ (**H2**: peak at intermediate N) |
+
+*Measured (E3, 1 repeat, 500-task queue; details in [`PROGRESS.md`](PROGRESS.md)):*
+
+| | Qwen3-8B | Qwen3-14B |
+|---|---|---|
+| S at N = 1 → 16 | 53 → 462 (8.7×) | 29 → 376 (12.8×) |
+| Peak throughput | 1,051 tok/s at N = 32 | 703 tok/s at N = 32 |
+| KV cache binding (mean usage ≥ 85 %, preemptions in the thousands) | from N = 64 | from N = 32 |
+| First N that starts all 500 tasks (saturated) | 32 (all done in 43 min) | 32 (57 min) |
+| Accuracy on finished tasks | 94–96 % at every N | 97–98 % at every N |
+
+The H2 peak cannot be located on the 500-task queue, because S is capped from N = 32 on. The E3x runs (§4.4) decide N\*. The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level).
 
 **Important.** Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
 
@@ -465,6 +494,15 @@ KV-cache offloading (via LMCache or vLLM's offloading connector) is an optional 
 | Qwen3-14B | FP8 | ~15 GB | ~30 GB | ~185k tokens | ~37 | ~75 |
 | Qwen3-14B | INT4 | ~9.5 GB | ~36 GB | ~220k tokens | ~44 | ~90 |
 
+*Measured (BF16, from the vLLM start-up log of every run; the value varies by about ±2 % between server starts):*
+
+| Model | Weight memory | KV cache | KV capacity | max. concurrency at full 40,960-token length |
+|---|---|---|---|---|
+| Qwen3-8B | 15.3 GiB | 30.3–30.9 GiB | 220,736–224,624 tokens | 5.4–5.5 |
+| Qwen3-14B | 27.5 GiB | 17.7–18.3 GiB | 115,904–119,664 tokens | 2.8–2.9 |
+
+These match the estimate above (~200k and ~100k tokens) within about 15 %.
+
 For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exactly the effect H1 predicts, and it would be invisible at 96 GB.
 
 **Honest limitation (state it in the report).** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an RTX 6000 Blackwell"*, not as a simulation of another GPU.
@@ -526,6 +564,15 @@ After the single-factor stages, take the best setting of each factor and run:
 ## 9. Experiment stages and run matrix
 
 One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so about **1.5 GPU-hours**. Calibration runs have no budget limit.
+
+**Status (2026-11-28):**
+
+| Stage | State |
+|---|---|
+| 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
+| 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3; and the accuracy ceiling from the saturated E3 runs (all 500 finished): about 96 % for 8B and 97 % for 14B. |
+| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 53.0 ± 2.0 and 29.3 ± 1.2); Qwen3.5-9B queued |
+| 3 Sweeps | E3 done (1 repeat, 500-task queue); E3x (5,000-task queue) queued; then N\* → B1, E1, E2, E4, E5 |
 
 ### Stage 0: infrastructure (no results yet)
 
@@ -626,7 +673,7 @@ results/<experiment>/<run_id>/            # run_id = <date>_<model>_<config-hash
 └── summary.json         # all §6 metrics computed from the above
 ```
 
-The raw model outputs (full reasoning text) go to scratch, `OUTPUT_DIR`, not to git. Everything above is small and is committed.
+The raw model outputs (full reasoning text) are written to `OUTPUT_DIR` on Eden. For finished runs they are also committed, gzipped, as `outputs.jsonl.gz` in the run folder, so the team can read them (§13, 2026-11-28). `server.log` stays on Eden (large, contains personal paths); its key numbers (KV capacity, weight memory) are copied into `summary.json`. Everything else above is small and is committed.
 
 ### 10.1 Live monitoring with Weights & Biases
 
@@ -667,7 +714,7 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 5. Status breakdown (catches parse or prompt bugs in the first minutes)
 6. Acceptance rate (E4 only)
 
-**Connectivity.** Compute nodes may have no internet. Stage 0 checks this once from inside a job: `curl -sI https://api.wandb.ai`.
+**Connectivity.** Compute nodes may have no internet. Stage 0 checks this once from inside a job: `curl -sI https://api.wandb.ai`. *Checked 2026-11-26: the stud nodes have internet access.*
 - Internet available: `WANDB_MODE=online`, live in the browser.
 - No internet: `WANDB_MODE=offline`, with the W&B directory on scratch, and `wandb sync <dir>` from the login node after the run (or periodically during it, from the login node). Live viewing then falls back to the vLLM server log (`tail -f`) and `nvitop` on the node.
 
@@ -725,3 +772,6 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-27 | FlashInfer sampler disabled (`VLLM_USE_FLASHINFER_SAMPLER=0`): its kernels are unavailable on Eden. Sampling parameters unchanged; same for all runs | Bokhan |
 | 2026-11-27 | Ceiling found: 8B at N = 32 finishes all 500 tasks in ~42 min. Added an extended 5,000-task queue (`data/math5000_order.json`: MATH-500 order unchanged in positions 0–499, then the other 4,500 MATH test problems, stratified). Runs that never pass task 500 are identical on both queues; saturated configurations re-run as `E3x`. Until decided, compare fast configs also by S(1800) and time to finish | proposed (team) |
 | 2026-11-28 | Generated CoTs of finished runs are committed gzipped next to the results (`results/<exp>/<run_id>/outputs.jsonl.gz`) so the whole team can read them; `server.log` stays on Eden. E3x CoTs only while the repo is private (they restate the non-redistributed extra problems) | Bokhan |
+| 2026-11-28 | Stage 1 calibration not run as a separate stage (time). KV capacity, truncation and parse-error rates and the accuracy ceiling are taken from the B0/E3 runs instead (§7.6, §9 status) | proposed (team) |
+| 2026-11-28 | Nodes verified identical (GPU, driver 615.71.09, CUDA 13.4, PCIe Gen5); jobs may run on either stud-2 or stud-3 (§3.1) | Bokhan |
+| 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | proposed (team) |

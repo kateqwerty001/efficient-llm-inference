@@ -36,7 +36,7 @@ Full experiment design: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md).
 |---|---|
 | Weight quantisation | 4-bit (AWQ / GPTQ) |
 | KV-cache quantisation | lower-precision KV cache |
-| Concurrency | N ∈ {1, 2, 4, 8, 16, 32} |
+| Concurrency | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} |
 | Speculative decoding | off / draft model / MTP, k ∈ {3, 5, 7} |
 | CPU offloading | off / on, under a GPU memory cap |
 
@@ -46,7 +46,7 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-Repository setup in progress. Next step: BF16 baselines for Qwen3-8B and Qwen3-14B.
+B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 ## Licence
 

@@ -1,0 +1,281 @@
+# Repository guide
+
+What is where in this repo, how to set everything up from scratch, how a run works, and what every output file contains. The research design is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); the current results are in [`PROGRESS.md`](PROGRESS.md).
+
+**Contents:**
+[Setup from scratch](#setup-from-scratch) ·
+[Layout](#layout) ·
+[Where things run](#where-things-run) ·
+[How one run works](#how-one-run-works) ·
+[Run outputs](#run-outputs) ·
+[Copying results](#copying-new-results-from-eden-and-committing-them-laptop) ·
+[Development](#development)
+
+## Setup from scratch
+
+Follow this once per person. You end up with the repo on your laptop and on Eden, and can submit your own runs. Details on the cluster are in [`cluster/EDEN.md`](../cluster/EDEN.md).
+
+### 0. What you need first
+
+- **Accounts.** An Eden account and a faculty bastion account (`ssh.mini.pw.edu.pl`), from the admin's welcome email. The two usernames can differ.
+- **Slurm account.** The name of our course Slurm account, also in the welcome email. Ask a teammate if unsure.
+- **GitHub access.** Ask the repo owner to add your GitHub account as a collaborator.
+- **On your laptop:** `git`, an SSH key (`~/.ssh/id_ed25519`), and [uv](https://docs.astral.sh/uv/):
+  `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+
+### 1. Laptop: get the code
+
+```bash
+git clone git@github.com:<owner>/efficient-llm-inference.git
+cd efficient-llm-inference
+uv sync                    # Python 3.12 environment in .venv (on macOS vLLM is skipped by design)
+uv run pytest -q           # all tests must pass
+```
+
+### 2. Laptop: SSH access to Eden
+
+Add the two hosts to your **own** `~/.ssh/config`, with your own usernames. The full block is in [`cluster/EDEN.md` §1](../cluster/EDEN.md#1-ssh-config-local-machine-never-committed): a host `mini-bastion` for `ssh.mini.pw.edu.pl`, and a host `eden` with `ProxyJump mini-bastion`. Then set up passwordless login:
+
+```bash
+ssh-copy-id mini-bastion   # bastion password, once
+ssh-copy-id eden           # Eden password, once
+ssh eden 'hostname'        # must work without a password
+```
+
+All our scripts refer to the cluster only by the alias `eden`.
+
+### 3. Eden: GitHub key, uv and the repo
+
+```bash
+ssh eden
+ssh-keygen -t ed25519 -C "eden-github"     # a separate key for Eden; don't forward your laptop's key
+cat ~/.ssh/id_ed25519.pub                  # add it on GitHub: Settings -> SSH and GPG keys
+ssh -T git@github.com                      # must greet you by your GitHub name
+
+curl -LsSf https://astral.sh/uv/install.sh | sh   # installs uv into ~/.local/bin
+exec bash                                          # reload PATH
+
+mkdir -p ~/projects && cd ~/projects
+git clone git@github.com:<owner>/efficient-llm-inference.git
+cd efficient-llm-inference
+```
+
+Keep `~/.bashrc` on Eden minimal: no conda "initialize" block and nothing interactive. Otherwise Slurm jobs fail with `user env retrieval failed`.
+
+### 4. Eden: personal settings (`.env`)
+
+```bash
+cp .env.example .env && chmod 600 .env
+nano .env
+```
+
+| Setting | What to do |
+|---|---|
+| `SBATCH_ACCOUNT`, `SLURM_ACCOUNT`, `SALLOC_ACCOUNT` | **required**: our course Slurm account, the same value in all three. `sacctmgr show assoc user=$USER format=account` lists the accounts you have. |
+| `MAIL_USER` | optional: your e-mail for job start / end / fail notifications |
+| `WANDB_*` | optional: live monitoring. Leave `WANDB_MODE=disabled` if you don't use W&B. |
+| `HF_TOKEN` | leave empty: our models are public, and the cluster has no privacy |
+
+`.env` is gitignored, so never commit it. A missing account is the usual reason for `AssocMaxSubmitJobLimit` when submitting.
+
+### 5. Eden: environment, data and models
+
+Run these on the login node, without a GPU. They download several GB, so expect 20–40 minutes in total.
+
+```bash
+cd ~/projects/efficient-llm-inference && source cluster/env.sh    # must print account=<our account>
+uv sync                                         # vLLM + PyTorch into .venv (slow on Lustre; be patient)
+uv run --no-sync pytest -q                      # all tests must pass
+
+uv run --no-sync python scripts/fetch_math_extra.py      # 4,500 extra MATH problems (for E3x)
+uv run --no-sync python scripts/make_order_5000.py --check   # must print "order file matches"
+
+# models at the exact pinned revisions (from configs/B0_*.yaml), into ~/.cache/huggingface
+uv run --no-sync hf download Qwen/Qwen3-8B    --revision b968826d9c46dd6066d109eabc6255188de91218
+uv run --no-sync hf download Qwen/Qwen3-14B   --revision 40c069824f4251a91eefaf281ebe4c544efd3e18
+uv run --no-sync hf download Qwen/Qwen3.5-9B  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
+```
+
+The models take about 16, 30 and 20 GB. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
+
+### 6. Eden: first test run
+
+A short run with only 20 tasks and a 15-minute budget, to check that everything works before using full hours:
+
+```bash
+cluster/submit.sh 01:15:00 configs/B0_qwen3-8b.yaml --set experiment=smoke \
+    --set run.limit_tasks=20 --set run.budget_s=900 --set run.concurrency=4
+squeue --me                          # PD = waiting, R = running
+tail -f logs/slurm-<jobid>-*.log     # Ctrl+C to stop watching (the job keeps running)
+```
+
+What to expect:
+- **Start-up.** The first start of a model on a node takes up to ~30 min: vLLM compiles and caches kernels in `~/.cache/vllm`. Later starts take 4–9 min.
+- **Success.** The log ends with `== done ...: S=... finished=...`, and `results/smoke/<run_id>/` contains `summary.json`.
+- **Clean up.** Delete smoke results afterwards; they are not part of the study:
+  `rm -rf results/smoke ~/runs/efficient-llm-inference/outputs/smoke`.
+
+### 7. Running real experiments
+
+Every run is defined by a config plus command-line overrides; see [How one run works](#how-one-run-works) below. Before submitting:
+- **Coordinate with the team.** Check what's already done in [`PROGRESS.md`](PROGRESS.md) and agree who runs what, so nobody duplicates a run.
+- **Set the time limit.** Allow about 70 min per run, plus 30 min if the model has not been started on that node before (cold compile cache). Jobs cannot be extended once submitted; a job that hits its limit is killed and its last run is lost.
+- **Count your jobs.** The limit is 20 submitted jobs per person; `--grid` and `--repeats` pack several runs into one job.
+- **Don't edit code on Eden.** Change it on your laptop, push, then `git pull` on Eden. The protocol settings in `configs/base.yaml` and the order files are fixed (plan §3); changes go through the team and the decision log (plan §13).
+
+## Layout
+
+```
+efficient-llm-inference/
+├── README.md                 project summary, research questions, licence
+├── LICENSE                   MIT (our code and docs)
+├── pyproject.toml, uv.lock   Python environment (uv); vLLM 0.33.0 pinned, Linux only
+├── .env.example              template for the personal, gitignored .env (Slurm account, e-mail, ...)
+│
+├── docs/
+│   ├── EXPERIMENT_PLAN.md    the protocol: fixed settings (§3), task order (§4), baselines (§5),
+│   │                         metrics (§6), techniques (§7), run matrix (§9), decision log (§13)
+│   ├── PROGRESS.md           what has been run and what it shows
+│   └── REPO_GUIDE.md         this file
+│
+├── src/llm_inference/        the benchmark code (installed as package `llm_inference`)
+│   ├── runner.py             entry point: one run = start vLLM, run the 1-hour budget, save everything
+│   ├── server.py             starts / stops the local vLLM OpenAI-compatible server
+│   ├── scoring.py            answer extraction (last \boxed{} after </think>) + math-verify equivalence
+│   ├── metrics.py            1-second sampler: vLLM /metrics, GPU (NVML), host RAM -> timeseries.csv
+│   └── config.py             YAML configs with inheritance (base:), --set overrides, config hash
+│
+├── configs/                  one YAML file per experiment family
+│   ├── base.yaml             the fixed protocol: server, generation and run settings shared by all runs
+│   ├── B0_qwen3-8b.yaml      model id + pinned revision, N = 1 (also the base for E3 via --set)
+│   ├── B0_qwen3-14b.yaml
+│   ├── B0_qwen3.5-9b.yaml
+│   ├── E3x_qwen3-8b.yaml     E3 on the 5,000-task queue
+│   └── E3x_qwen3-14b.yaml
+│
+├── data/
+│   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
+│   ├── math500_order.json    fixed stratified task order of the 500 tasks (seed 2026)
+│   ├── math5000_order.json   extended order: the same 500 first, then 4,500 more MATH test problems
+│   └── math_extra/           (gitignored) the 4,500 extra problems, downloaded per machine
+│
+├── scripts/
+│   ├── fetch_math500.py      downloads MATH-500 (already committed in data/math500/)
+│   ├── make_order.py         builds / checks data/math500_order.json, prints the balance table
+│   ├── fetch_math_extra.py   downloads the 4,500 extra problems (PRM800K, SHA-256 checked)
+│   ├── make_order_5000.py    builds / checks data/math5000_order.json
+│   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`)
+│
+├── cluster/
+│   ├── EDEN.md               how to connect to and use the Eden cluster
+│   ├── env.sh                per-shell environment (reads .env; storage paths; per-job TMPDIR)
+│   ├── submit.sh             submit a run to Slurm (partition student, only nodes stud-2/stud-3)
+│   └── slurm/run.sbatch      the Slurm job script (1 GPU, 8 CPUs, 64 GB RAM)
+│
+├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server
+│
+├── results/                  committed run results, one folder per run (see "Run outputs")
+├── figures/                  charts made by scripts/plot_results.py
+├── logs/                     (gitignored) Slurm job logs
+└── outputs/                  (gitignored) local copies of raw outputs
+```
+
+## Where things run
+
+| Where | What you do there |
+|---|---|
+| **Laptop** | edit code, run tests, commit and push; copy results from Eden; make charts |
+| **Eden** (Slurm cluster, 1× RTX 6000 Blackwell 96 GB per job) | `git pull`, then submit jobs. Never edit code there. Models live in the Hugging Face cache in your home; raw outputs in `~/runs/efficient-llm-inference/` |
+
+Setup and SSH: [`cluster/EDEN.md`](../cluster/EDEN.md). Personal settings (Slurm account, e-mail) go in `.env`, which is never committed.
+
+## How one run works
+
+```
+cluster/submit.sh 05:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2
+        │  sbatch on stud-2/stud-3, 1 GPU
+        ▼
+cluster/slurm/run.sbatch ──► python -m llm_inference.runner CONFIG [args]
+        │
+        ├─ load config (base.yaml + model file + --set/--grid overrides), compute config hash
+        ├─ start vLLM server (48 GB = gpu_memory_utilization 0.50), wait until healthy
+        ├─ start metrics sampler (1 sample/s)
+        ├─ 1-hour budget: N workers take tasks in the fixed order, stream answers, score them live
+        │    task finished after 1 h -> timeout; never sent -> not_started
+        ├─ stop server, write tasks.jsonl + summary.json
+        └─ next repeat / next grid value (fresh server each time)
+```
+
+Runner options:
+
+| Option | Example | Meaning |
+|---|---|---|
+| `--repeats` | `--repeats 0,1,2` | repeat ids; the per-task seed is `1000·repeat + index` |
+| `--set` | `--set run.concurrency=16 --set experiment=E3` | override any config value |
+| `--grid` | `--grid run.concurrency=16,32,64` | several values in one job, one after another |
+| `--base-url` | `--base-url http://127.0.0.1:8000` | use an already running server (for debugging) |
+
+On Eden:
+```bash
+cd ~/projects/efficient-llm-inference && git pull && source cluster/env.sh
+cluster/submit.sh 05:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2                        # B0, 3 runs
+cluster/submit.sh 01:45:00 configs/B0_qwen3-8b.yaml --set experiment=E3 --set run.concurrency=16  # one E3 point
+cluster/submit.sh 05:00:00 configs/E3x_qwen3-8b.yaml --grid run.concurrency=32,64,128      # E3x, 3 runs in one job
+squeue --me                                    # your jobs
+tail -f logs/slurm-<jobid>-*.log               # live log of a job
+```
+Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min of server start-up, and up to 30 min more for the first start of a model on a node. Limits: 20 submitted jobs per person.
+
+## Run outputs
+
+Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `20261128-012832_qwen3-14b_114e427e_r0`. The config hash covers all settings except the repeat, so repeats of the same configuration share it.
+
+### `results/<experiment>/<run_id>/` (committed)
+
+| File | Content |
+|---|---|
+| `config.yaml` | the full resolved config of the run |
+| `meta.json` | git commit, package versions (vLLM, torch, ...), GPU info, node, Slurm job id, server start-up time, vLLM command |
+| `summary.json` | all metrics: `S`, `S(900)`, `S(1800)`, `S(3600)`, `tasks_finished`, `accuracy_finished`, `status_counts`, `throughput_tok_s`, latency / TTFT / TPOT (median, p95), output length, KV usage, preemptions, energy (Wh, Wh per correct), KV capacity from the server log, breakdowns `by.level` and `by.subject` |
+| `tasks.jsonl` | one line per task: position, id, level, subject, seed, `t_start`/`t_first`/`t_end` (s since start), tokens, `finish_reason`, `status`, predicted and gold answer |
+| `timeseries.csv` | one row per second: KV usage, running / waiting requests, preemptions, generated tokens, GPU memory / utilisation / power / temperature, PCIe, host RAM |
+| `outputs.jsonl.gz` | the full generated text per task: `reasoning` (thinking) and `content` (final answer) |
+
+Statuses (plan §3.7): `correct`, `incorrect`, `parse_error`, `truncated` (hit `max_tokens`), `error`, `timeout` (started, not finished in 1 h), `not_started`.
+
+### Only on Eden (not committed)
+
+| Path | Content |
+|---|---|
+| `~/runs/efficient-llm-inference/outputs/<exp>/<run_id>/outputs.jsonl` | raw outputs (the source of `outputs.jsonl.gz`) |
+| `results/<exp>/<run_id>/server.log` | full vLLM log (large, contains personal paths) |
+| `logs/slurm-<jobid>-<name>.log` | Slurm job log |
+
+## Copying new results from Eden and committing them (laptop)
+
+```bash
+cd <repo on laptop>
+rsync -av --exclude server.log eden:projects/efficient-llm-inference/results/ results/
+rsync -avz eden:runs/efficient-llm-inference/outputs/ outputs/   # if TEAM_STORAGE is set: $TEAM_STORAGE/runs/<user>/outputs/
+for d in results/*/*/; do [ -f "$d/summary.json" ] || rm -rf "$d"; done        # drop unfinished runs
+grep -rl "<your Eden username>" results/ | xargs sed -i '' -E 's#/[A-Za-z0-9_./-]*/<your Eden username>#~#g'
+for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"
+  [ -f "$src" ] && gzip -9 -c "$src" > "${d}outputs.jsonl.gz"; done
+uv run --group plots python scripts/plot_results.py
+git add results/ figures/ && git commit -m "Results: ..." && git push
+```
+The `sed` line replaces personal home paths in `meta.json` with `~`. Check with `grep -r "<your Eden username>" results/`, which must print nothing.
+
+## Development
+
+```bash
+uv sync                                  # environment (on macOS vLLM is skipped by design)
+uv run pytest                            # tests
+uv run ruff check . && uv run ruff format .
+```
+
+Rules for changes:
+- **Configs:** every run is defined by a config, so there are no hard-coded hyperparameters.
+- **Protocol:** don't change `configs/base.yaml` or the order files. If the protocol must change, record it in the decision log (plan §13).
+- **Secrets:** no secrets, usernames or personal paths in the repo.
+- **Licences:** record every new dataset, model or library in `THIRD_PARTY_LICENSES.md`, and start our source files with `# SPDX-License-Identifier: MIT`.
