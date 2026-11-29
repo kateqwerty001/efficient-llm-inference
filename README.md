@@ -10,7 +10,7 @@ Inference optimisations (quantisation, speculative decoding, CPU offloading, con
 
 | | |
 |---|---|
-| Hardware | 1× NVIDIA RTX 6000 Blackwell Server Edition (96 GB), Eden HPC cluster (Slurm) |
+| Hardware | 1× NVIDIA RTX PRO 6000 Blackwell Server Edition (96 GB), Eden HPC cluster (Slurm) |
 | Models | Qwen3-8B, Qwen3-14B (main targets), Qwen3.5-9B (native MTP) |
 | Benchmark | MATH-500 (`HuggingFaceH4/MATH-500`), extended by the other 4,500 MATH test problems into a 5,000-task queue so that fast configurations do not run out of tasks within the hour |
 | Serving | vLLM |

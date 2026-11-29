@@ -185,7 +185,7 @@ efficient-llm-inference/
 | Where | What you do there |
 |---|---|
 | **Laptop** | edit code, run tests, commit and push; copy results from Eden; make charts |
-| **Eden** (Slurm cluster, 1× RTX 6000 Blackwell 96 GB per job) | `git pull`, then submit jobs. Never edit code there. Models live in the Hugging Face cache in your home; raw outputs in `~/runs/efficient-llm-inference/` |
+| **Eden** (Slurm cluster, 1× NVIDIA RTX PRO 6000 Blackwell Server Edition, 96 GB, per job) | `git pull`, then submit jobs. Never edit code there. Models live in the Hugging Face cache in your home; raw outputs in `~/runs/efficient-llm-inference/` |
 
 Setup and SSH: [`cluster/EDEN.md`](../cluster/EDEN.md). Personal settings (Slurm account, e-mail) go in `.env`, which is never committed.
 
