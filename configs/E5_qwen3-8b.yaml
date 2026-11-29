@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E5, CPU offloading (docs/EXPERIMENT_PLAN.md §7.5): 12 GB of the BF16 weights stay in host RAM
+# and are streamed over PCIe at every forward pass. 12 GB is about what 4-bit quantisation would
+# free; under the same 48 GB budget it goes to the KV cache (about 30.6 -> 42 GiB, 220k -> ~300k
+# tokens), so the best N may move above N* = 32.
+# Reference without offloading: B0_qwen3-8b.yaml (N = 1) and E3x_qwen3-8b.yaml (N > 1).
+# Plan §9: N ∈ {1, N*, 4·N*} = {1, 32, 128}; N = 64 proposed in addition (§13).
+# Needs more host RAM than the default 64 GB job (plan §3.1):
+#   SBATCH_MEM_PER_NODE=128G cluster/submit.sh 04:30:00 configs/E5_qwen3-8b.yaml --grid run.concurrency=1,32,128
+base: E3x_qwen3-8b.yaml
+experiment: E5
+
+server:
+  cpu_offload_gb: 12

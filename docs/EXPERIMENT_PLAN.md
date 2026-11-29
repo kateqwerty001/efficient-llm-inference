@@ -131,7 +131,7 @@ Both nodes must have identical GPUs and drivers. *Measured (from `meta.json` of 
 |---|---|---|---|
 | Qwen3-8B | primary target, all sweeps | `Qwen/Qwen3-8B` | Apache-2.0 |
 | Qwen3-14B | primary target, all sweeps (higher memory pressure) | `Qwen/Qwen3-14B` | Apache-2.0 |
-| Qwen3.5-9B | native MTP target for RQ3 | `Qwen/Qwen3.5-9B` (**VERIFY** MTP heads) | Apache-2.0 |
+| Qwen3.5-9B | native MTP target for RQ3 | `Qwen/Qwen3.5-9B` (one MTP layer, `mtp_num_hidden_layers = 1` in the pinned `config.json`) | Apache-2.0 |
 
 Pin the Hugging Face revision (commit hash) of every checkpoint in the config. Every model, quantised variant and draft model must be listed with its licence in `THIRD_PARTY_LICENSES.md` before use.
 
@@ -438,6 +438,17 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 **How we apply it.** `--speculative-config '{"method": ..., "model": ..., "num_speculative_tokens": k}'` with k ∈ {3, 5, 7}. **VERIFY** that the pinned vLLM version supports draft-model speculation in its V1 engine, the method name for Qwen3.5 MTP, and how many MTP heads exist (k larger than the number of heads reuses the heads recursively, so acceptance drops).
 
+**Implementation.** The config key `server.speculative` is passed unchanged to vLLM as `--speculative-config` (`technique_args` in `src/llm_inference/server.py`); a missing or `null` key turns speculation off. Runs with it get a `speculative` block in `summary.json`: acceptance rate (accepted ÷ drafted tokens) and mean acceptance length (tokens per target forward pass), from the growth of vLLM's spec-decode counters during the hour.
+
+| Model | Config | Drafter | k |
+|---|---|---|---|
+| Qwen3-8B | `configs/E4_qwen3-8b_draft.yaml` (inherits `E3x_qwen3-8b.yaml`) | `Qwen/Qwen3-0.6B`, pinned revision | 5; sweep {3, 5, 7} with `--grid` |
+| Qwen3.5-9B | `configs/E4_qwen3.5-9b_mtp.yaml` (inherits `B0_qwen3.5-9b.yaml`, adds the 5,000-task queue) | own MTP layer, `method: qwen3_next_mtp` | 2; sweep {1, 2, 3} (proposed, §13) |
+
+*Checked (2026-11-29):* the pinned Qwen3.5-9B has **one** MTP layer, and its model card gives `{"method": "qwen3_next_mtp", "num_speculative_tokens": 2}` for vLLM, so k ∈ {3, 5, 7} would mostly reuse one layer; we use k ∈ {1, 2, 3}. In vLLM 0.33 the rejection sampler applies presence/repetition penalties, so Qwen3.5's `presence_penalty: 1.5` does not switch speculation off. **VERIFY** in the GPU smoke test that vLLM 0.33 accepts `method: draft_model` with a `revision`, and that the spec-decode counters reach `timeseries.csv`.
+
+**Drafter memory.** Qwen3-0.6B has 28 layers against 36 in Qwen3-8B, with the same 8 KV heads × 128 dims, so its KV cache per token is 78 % of the target's. Both share the 48 GB budget, so with the drafter the KV cache holds about **55 %** of the tokens of a run without it (about 120k instead of 220k). The KV cache then fills at about N ≈ 18 instead of N\* = 32: at N = 32 a loss can come from memory, not only from compute. Report `kv_cache_tokens` and preemptions next to S for every N. MTP adds one layer to a model whose KV cache is already about 4× smaller per token (§2.3), so it costs little memory.
+
 **Why it works.** At low N the GPU is bandwidth-bound and has idle compute. Verifying k tokens costs about the same as generating 1. With acceptance rate α, one target pass yields on average 1 + α + α² + … + α^k tokens.
 
 **Why the gain shrinks with N.** At high N the GPU is already compute-busy, so verifying k extra tokens per sequence is no longer free. The drafter and its KV cache also take memory away from the batch.
@@ -456,6 +467,15 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 **What it is.** Keeping part of the model in CPU RAM instead of GPU memory.
 
 **How we apply it.** `--cpu-offload-gb X`: X GB of weights live in CPU RAM and are **streamed over PCIe at every forward pass**. Per the proposal, X = the memory 4-bit quantisation would free, about 75% of BF16 weights: **X ≈ 12 GB for 8B and ≈ 22 GB for 14B**. Slurm `--mem=128G`.
+
+**Implementation.** The config key `server.cpu_offload_gb` becomes `--cpu-offload-gb` (`technique_args` in `src/llm_inference/server.py`); a missing or `null` key turns offloading off. Runs with it get an `offload` block in `summary.json`: peak RAM of the vLLM process and mean PCIe RX/TX in GiB/s (NVML, sampled every second).
+
+| Model | Config | Offloaded | KV cache at 48 GB (from the B0 logs → expected) |
+|---|---|---|---|
+| Qwen3-8B | `configs/E5_qwen3-8b.yaml` (inherits `E3x_qwen3-8b.yaml`) | 12 GB | 30.6 GiB, 220k tokens → about 42 GiB, 300k tokens |
+| Qwen3-14B | `configs/E5_qwen3-14b.yaml` (inherits `E3x_qwen3-14b.yaml`) | 22 GB | 18 GiB, 118k tokens → about 38 GiB, 250k tokens |
+
+The jobs need 128 GB of host RAM instead of 64 GB: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...` (an environment variable overrides the `#SBATCH --mem` line of `run.sbatch`; **VERIFY** with `scontrol show job`). With more KV room the best N can move up, so N = 64 (8B) and N = 128 (14B) are proposed in addition to the §9 grid (§13). The §9 grid's N = 256 for 14B has no run without offloading yet; one E3x run at N = 256 is needed as its reference.
 
 KV-cache offloading (via LMCache or vLLM's offloading connector) is an optional extension. **VERIFY** availability.
 
@@ -619,7 +639,7 @@ The grid for N is chosen so that each technique is tested where it should matter
 | **E3** concurrency (`E3x` on the 5,000-task queue) | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} | n/a | 8B, 14B | 16 |
 | **E1** weight quant | FP8, AWQ, GPTQ | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 18 |
 | **E2** KV quant | FP8 KV | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
-| **E4** speculative | draft (Qwen3-0.6B) k ∈ {3, 5, 7}; MTP k ∈ {VERIFY} | N ∈ {1, 8, 32} | 8B (draft); 3.5-9B (MTP) | 18 |
+| **E4** speculative | draft (Qwen3-0.6B) k ∈ {3, 5, 7}; MTP k ∈ {1, 2, 3} (proposed, §13) | N ∈ {1, 8, 32} | 8B (draft); 3.5-9B (MTP) | 18 |
 | **E5** offloading | X per §7.5 | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
 
 N\* is the best N from E3, per model. E3 runs first.
@@ -784,3 +804,6 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-29 | Scorer version 2 merged into `main`; every reported run (B0, E3, E3x) re-scored with `scripts/rescore.py`: +33 correct answers against version 1 (B0 +0 to +1 per repeat, E3x +0 to +5 per run), none lost. N\* unchanged (8B: 725 → 729 at N = 32; 14B: 519 → 522 at N = 64). `scripts/latex_tables.py` follows the run selection of `scripts/plot_results.py` | Bokhan |
 | 2026-11-29 | The 5,000-task queue (`data/math5000_order.json`) is the queue for all scored runs from now on. All reported runs count as 5,000-task runs. The first 500 tasks of the 5,000-task queue are the 500-task queue with the same seeds, so a run on the 500-task queue that still had unstarted tasks when the hour ended is identical to a 5,000-task run. Reported: B0 (N = 1, never past ~60 tasks), E3x (N ≥ 2), and E3 where the 500-task queue was not used up within the hour and no E3x run exists at that N (8B N = 2, 4; 14B N = 2, 4, 8). E3 runs with an E3x run at the same model and N were removed from `results/`. Runs that used up the 500-task queue are never reported (`scripts/plot_results.py` drops them) | Bokhan |
 | 2026-11-29 | Sampling settings per model, from each model's card (thinking mode, general tasks). Qwen3.5-9B: temperature 1.0, presence_penalty 1.5 (Qwen3 values unchanged). Reason: first Qwen3.5 B0 run with the Qwen3 values (0.6 / 0) looped endlessly (S = 5, 7 of 12 finished answers truncated at 32,768 tokens, mostly level 1–2). That run is kept as a diagnostic, not reported | proposed (team) |
+| 2026-11-29 | E4/E5 configs: each technique is one optional key under `server:` (`speculative`, `cpu_offload_gb`), translated to its vLLM flag in `server.py`; configs without the key and their hashes are unchanged (§7.4, §7.5). E4 draft: Qwen3-0.6B at a pinned revision; E4 MTP for Qwen3.5-9B on the 5,000-task queue with the 3,000 s start-up timeout of its E3x config | Pergała |
+| 2026-11-29 | MTP k ∈ {1, 2, 3} instead of {3, 5, 7}: the pinned Qwen3.5-9B has one MTP layer and its model card uses k = 2 (§7.4) | proposed (Pergała) |
+| 2026-11-29 | E5 grid: N = 64 for 8B and N = 128 for 14B in addition to {1, N\*, 4·N\*}, because offloading enlarges the KV cache (8B about 1.4×, 14B about 2.1×) and can move the best N; 14B at N = 256 needs one E3x run as its reference (§7.5) | proposed (Pergała) |
