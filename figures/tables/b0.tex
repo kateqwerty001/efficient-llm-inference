@@ -17,6 +17,6 @@ Mean answer (tokens) & $5{,}341 \pm 181$ & $5{,}550 \pm 181$ \\
 Energy per correct (Wh) & $6.7 \pm 0.3$ & $13.3 \pm 0.5$ \\
 \bottomrule
 \end{tabular}
-\caption{Baseline B0: one request at a time ($N=1$), BF16 weights, vLLM limited to 48~GB of GPU memory, one hour per run, MATH-500 problems in a fixed order. Mean $\pm$ sample standard deviation over 3 one-hour repeats per model. $S$ counts the problems answered correctly within the hour. TPOT: time per output token. Latency runs from sending a problem to the last token of its answer. Energy: GPU energy per correct answer.}
+\caption{Baseline B0: one request at a time ($N=1$), BF16 weights, vLLM limited to 48~GB of GPU memory, one hour per run, MATH-500 problems (test split) in a fixed order. Mean $\pm$ sample standard deviation over 3 one-hour repeats per model. $S$ counts the problems answered correctly within the hour. TPOT: time per output token. Latency runs from sending a problem to the last token of its answer. Energy: GPU energy per correct answer.}
 \label{tab:b0}
 \end{table}

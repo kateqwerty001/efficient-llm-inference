@@ -172,8 +172,9 @@ def table_b0(runs: list[dict]) -> str:
         "\\bottomrule",
         "\\end{tabular}",
         "\\caption{Baseline B0: one request at a time ($N=1$), BF16 weights, vLLM limited to 48~GB "
-        "of GPU memory, one hour per run, MATH-500 problems in a fixed order. Mean $\\pm$ sample "
-        f"standard deviation over {reps_txt} one-hour repeats per model. $S$ counts the problems "
+        "of GPU memory, one hour per run, MATH-500 problems (test split) in a fixed order. "
+        f"Mean $\\pm$ sample standard deviation over {reps_txt} one-hour repeats per model. "
+        "$S$ counts the problems "
         "answered correctly within the hour. TPOT: time per output token. Latency runs from "
         "sending a problem to the last token of its answer. Energy: GPU energy per correct "
         "answer.}",
@@ -239,8 +240,8 @@ def table_e3(runs: list[dict]) -> str:
         "\\end{tabular}",
         "\\caption{Concurrency sweep: each model served with $N$ requests in flight for one "
         "hour under the 48~GB memory budget, on a fixed-order queue of 5,000 MATH test problems "
-        "that starts with the 500 MATH-500 problems, so that no setting runs out of problems "
-        "(one run per setting; the row $N=1$ is the mean of the B0 repeats in "
+        "(test split) that starts with the 500 MATH-500 problems, so that no setting runs out "
+        "of problems (one run per setting; the row $N=1$ is the mean of the B0 repeats in "
         "Table~\\ref{tab:b0}). $S$: problems answered correctly within the hour; $S(1800)$: within "
         "the first 30~minutes. Fin.: finished answers. Acc.: accuracy on finished answers. "
         "Thr.: generated tokens per second. Lat., "
@@ -304,8 +305,8 @@ def table_runtime(runs: list[dict]) -> str:
         "\\bottomrule",
         "\\end{tabular}",
         "\\caption{Runtime and GPU memory of every reported B0 and concurrency-sweep run "
-        "(ranges over the runs), each on "
-        "one NVIDIA RTX PRO 6000 Blackwell GPU with vLLM limited to 50\\% of its 96~GB. There is "
+        "(ranges over the runs), each on one NVIDIA RTX PRO 6000 Blackwell Server Edition GPU "
+        "with vLLM limited to 50\\% of its 96~GB. There is "
         "no training: all times are inference. $N$: requests in flight. TPOT: median time per "
         "output token. Energy: GPU energy, per one-hour run and per correct answer. "
         "$^{a}$Until the vLLM server answers; not part of the one-hour budget. $^{b}$Whole "

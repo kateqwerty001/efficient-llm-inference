@@ -98,7 +98,7 @@ When the KV cache is full during generation, vLLM **does not crash**. It stops a
 
 | Memory | Bandwidth (approximate) | Capacity on our node |
 |---|---|---|
-| GPU GDDR7 (RTX PRO 6000 Blackwell) | ~1.8 TB/s | 96 GB physical; **48 GB budget** for our runs |
+| GPU GDDR7 (NVIDIA RTX PRO 6000 Blackwell Server Edition) | ~1.8 TB/s | 96 GB physical; **48 GB budget** for our runs |
 | PCIe link GPU ↔ CPU | **Gen5**, ~50 GB/s in practice (verified on stud-2, 2026-11-26) | n/a |
 | CPU RAM | ~100+ GB/s | what Slurm `--mem` gives us |
 
@@ -121,7 +121,7 @@ PCIe is about **35× slower** than GPU memory. That is the main cost of offloadi
 | vLLM sampler | vLLM's own sampler: `VLLM_USE_FLASHINFER_SAMPLER=0` (set in `configs/base.yaml`, `server.env`). FlashInfer has no prebuilt kernels for this GPU on Eden and the server crashed at start-up (§13, 2026-11-27). Sampling parameters are unchanged. |
 | Recorded per run | node name, GPU name, driver, CUDA, vLLM version, git commit, Slurm job id |
 
-Both nodes must have identical GPUs and drivers. *Measured (from `meta.json` of all runs so far):* both nodes have the RTX PRO 6000 Blackwell Server Edition (97,887 MiB), driver 615.71.09, CUDA driver 13.4, PCIe Gen5 x16, so runs from either node are compared directly. (NVML sometimes reports PCIe Gen1 at run start: that is the idle power-saving link state, not a different slot.)
+Both nodes must have identical GPUs and drivers. *Measured (from `meta.json` of all runs so far):* both nodes have the NVIDIA RTX PRO 6000 Blackwell Server Edition (97,887 MiB), driver 615.71.09, CUDA driver 13.4, PCIe Gen5 x16, so runs from either node are compared directly. (NVML sometimes reports PCIe Gen1 at run start: that is the idle power-saving link state, not a different slot.)
 
 ### 3.2 Models
 
@@ -508,7 +508,7 @@ These match the estimate above (~200k and ~100k tokens) within about 15 %.
 
 For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exactly the effect H1 predicts, and it would be invisible at 96 GB.
 
-**Honest limitation (state it in the report).** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an RTX PRO 6000 Blackwell"*, not as a simulation of another GPU.
+**Honest limitation (state it in the report).** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an NVIDIA RTX PRO 6000 Blackwell Server Edition"*, not as a simulation of another GPU.
 
 **Sensitivity checks (E7).** These are small and show how the conclusions depend on memory:
 
