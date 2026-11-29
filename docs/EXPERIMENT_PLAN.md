@@ -385,6 +385,26 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 **How we apply it.** Load the quantised checkpoint. vLLM detects the format from its config.
 
+**Implementation.** E1 configurations inherit from the
+corresponding E3x configuration, preserving the 5,000-task
+queue, generation settings, time budget and GPU memory budget.
+
+| Model | FP8 | AWQ |
+|---|---|---|
+| Qwen3-8B | `configs/E1_qwen3-8b_fp8.yaml` | `configs/E1_qwen3-8b_awq.yaml` |
+| Qwen3-14B | `configs/E1_qwen3-14b_fp8.yaml` | `configs/E1_qwen3-14b_awq.yaml` |
+
+Each configuration specifies an official quantised checkpoint
+at a pinned Hugging Face revision. KV-cache precision remains
+unchanged (`kv_cache_dtype: auto`, with BF16 model dtype).
+
+GPTQ remains planned, pending checkpoint selection and
+verification of its calibration data.
+
+The GPU smoke tests must confirm the actual quantisation
+method, selected kernels and effective KV-cache precision
+before the full benchmark runs.
+
 **Weight sizes (approximate):**
 
 | | BF16 | FP8 | INT4 |
@@ -409,6 +429,26 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 **What it is.** Storing the cached keys and values in fewer bits.
 
 **How we apply it in vLLM.** `--kv-cache-dtype fp8` (FP8 E4M3). Without calibrated scales vLLM uses a scale of 1.0, which can cost accuracy. **VERIFY** whether the pinned version and checkpoint provide calibrated KV scales, and which attention backend supports FP8 KV on Blackwell.
+
+**Implementation.** E2 is implemented through the existing
+`server.kv_cache_dtype` configuration parameter.
+
+| Model | Configuration |
+|---|---|
+| Qwen3-8B | `configs/E2_qwen3-8b_fp8.yaml` |
+| Qwen3-14B | `configs/E2_qwen3-14b_fp8.yaml` |
+
+The configurations inherit from E3x and change only the
+experiment identifier and KV-cache dtype. The original
+BF16 checkpoint, generation settings, benchmark and
+resource budgets remain unchanged.
+
+FP8 scale handling and attention backend compatibility
+must be verified on Eden before collecting final results.
+
+KIVI and KVQuant remain related work. An additional
+2/4-bit experiment using Hugging Face Transformers
+may be considered separately.
 
 **Deviation from the proposal.** The proposal mentions 2-bit and 4-bit KV (KIVI, KVQuant). These are **not available in mainline vLLM**. Options, a **DECISION**:
 
@@ -807,3 +847,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-29 | E4/E5 configs: each technique is one optional key under `server:` (`speculative`, `cpu_offload_gb`), translated to its vLLM flag in `server.py`; configs without the key and their hashes are unchanged (§7.4, §7.5). E4 draft: Qwen3-0.6B at a pinned revision; E4 MTP for Qwen3.5-9B on the 5,000-task queue with a 3,000 s start-up timeout | Pergała |
 | 2026-11-29 | MTP k ∈ {1, 2, 3} instead of {3, 5, 7}: the pinned Qwen3.5-9B has one MTP layer and its model card uses k = 2 (§7.4) | proposed (Pergała) |
 | 2026-11-29 | E5 grid: N = 64 for 8B and N = 128 for 14B in addition to {1, N\*, 4·N\*}, because offloading enlarges the KV cache (8B about 1.4×, 14B about 2.1×) and can move the best N; 14B at N = 256 needs one E3x run as its reference (§7.5) | proposed (Pergała) |
+| 2026-11-29 | E1 FP8/AWQ and E2 FP8 KV-cache configurations prepared for Qwen3-8B and Qwen3-14B. All inherit the existing E3x protocol. Added configuration and server-command unit tests. GPTQ remains pending checkpoint verification; GPU validation and FP8 scale selection are pending. | Frydrysiak |
