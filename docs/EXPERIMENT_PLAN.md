@@ -1,7 +1,7 @@
 # Experiment Plan
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
-**Status:** v1.3 (2026-11-29). B0 (8B, 14B) and the concurrency sweep on the 5,000-task queue are done; Qwen3.5-9B B0 is running. Measured values are added below and marked *Measured*. Results so far: [`PROGRESS.md`](PROGRESS.md).
+**Status:** v1.3 (2026-11-29). B0 (8B, 14B, Qwen3.5-9B) and the concurrency sweep (8B, 14B) on the 5,000-task queue are done. Measured values are added below and marked *Measured*. Results so far: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 Markers used in this document:
@@ -79,6 +79,8 @@ KV bytes per token = 2 (K and V) × layers × KV heads × head dim × bytes per 
 
 **VERIFY Qwen3.5-9B architecture.** If it uses hybrid linear attention (like Qwen3-Next), most layers keep no growing KV cache, so its KV footprint is much smaller and KV-cache results are not directly comparable to Qwen3.
 
+*Measured (B0 start-up logs, 48 GB budget):* vLLM fits **785k tokens in 27.3 GiB** of KV cache for Qwen3.5-9B, about 36 KiB per token, against 144 KiB for Qwen3-8B (220k tokens in 30.6 GiB). So it is about 4× smaller per token, as expected for hybrid attention, and up to 19 sequences of 40,960 tokens fit at once.
+
 **Total KV demand = tokens per sequence × concurrent sequences × KV per token.**
 The KV cache is the memory that grows. Weights are fixed.
 
@@ -145,7 +147,7 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 | Temperature / top_p / top_k / min_p | 0.6 / 0.95 / 20 / 0 (Qwen3) · **1.0** / 0.95 / 20 / 0 (Qwen3.5) | Each model uses its own card's recommendation for thinking mode. Greedy decoding causes repetition loops in Qwen3. |
 | Presence / repetition penalty | 0 / 1.0 (Qwen3) · **1.5** / 1.0 (Qwen3.5) | Qwen3: default. Qwen3.5: its card recommends `presence_penalty` 1.5 against endless repetition; with 0 it looped in 7 of 12 answers (§13, 2026-11-29). Set in `configs/B0_qwen3.5-9b.yaml`. |
 | `max_tokens` (output) | **32768** | Qwen's recommendation for reasoning. Under 2% of answers may hit it. *Measured (B0 + E3, 20 runs):* at most 3 of 500 per run (≤ 0.6 %). |
-| `max_model_len` | **40960** | Qwen3 native context (prompt plus output). **VERIFY** for Qwen3.5. |
+| `max_model_len` | **40960** | Qwen3 native context (prompt plus output). Qwen3.5-9B runs with it without problems (B0, 2026-11-29). |
 | Prompt | System prompt: none. User: `{problem}\n\nPlease reason step by step, and put your final answer within \boxed{}.` | Qwen's recommended math prompt. |
 | Chat template | the model's own, from the pinned revision | |
 | Per-request seed | `seed = 1000 × repeat_id + task_index` | Reproducible sampling per task. Batching still adds small numerical non-determinism. |
@@ -574,7 +576,7 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 |---|---|
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3/E3x; and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
-| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 54.0 ± 2.0 and 30.0 ± 1.0, scorer version 2). Qwen3.5-9B: first run looped with the Qwen3 sampling settings (§13 2026-11-29); rerun with its own settings is running |
+| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 54.0 ± 2.0 and 30.0 ± 1.0, scorer version 2). Qwen3.5-9B: first run looped with the Qwen3 sampling settings (§13 2026-11-29); with its own settings S = 24.3 ± 1.5 (3 repeats, 0 wrong answers, 2 truncated per run) |
 | 3 Sweeps | concurrency sweep done on the 5,000-task queue (1 repeat; provisional N\* = 32 for 8B, 64 for 14B). Next: repeats at N = 32, 64; then B1, E1, E2, E4, E5 |
 
 ### Stage 0: infrastructure (no results yet)

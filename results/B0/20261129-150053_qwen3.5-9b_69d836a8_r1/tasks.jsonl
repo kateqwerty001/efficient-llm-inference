@@ -1,0 +1,500 @@
+{"pos": 0, "unique_id": "test/prealgebra/1622.json", "level": 2, "subject": "Prealgebra", "seed": 1005, "t_start": 0.0, "t_first": 1.508, "t_end": 27.904, "finish_reason": "stop", "prompt_tokens": 67, "completion_tokens": 2178, "stream_chunks": 2176, "status": "correct", "pred": "42", "gold": "42", "error": null}
+{"pos": 1, "unique_id": "test/intermediate_algebra/1407.json", "level": 4, "subject": "Intermediate Algebra", "seed": 1359, "t_start": 27.923, "t_first": 27.967, "t_end": 271.054, "finish_reason": "stop", "prompt_tokens": 126, "completion_tokens": 19786, "stream_chunks": 19785, "status": "correct", "pred": "6", "gold": "6", "error": null}
+{"pos": 2, "unique_id": "test/prealgebra/260.json", "level": 4, "subject": "Prealgebra", "seed": 1281, "t_start": 271.061, "t_first": 271.12, "t_end": 685.35, "finish_reason": "length", "prompt_tokens": 383, "completion_tokens": 32768, "stream_chunks": 32752, "status": "truncated", "pred": null, "gold": "36^\\circ", "error": null}
+{"pos": 3, "unique_id": "test/algebra/2157.json", "level": 2, "subject": "Algebra", "seed": 1116, "t_start": 685.359, "t_first": 689.197, "t_end": 739.095, "finish_reason": "stop", "prompt_tokens": 51, "completion_tokens": 3971, "stream_chunks": 3970, "status": "correct", "pred": "2", "gold": "2", "error": null}
+{"pos": 4, "unique_id": "test/intermediate_algebra/1300.json", "level": 3, "subject": "Intermediate Algebra", "seed": 1289, "t_start": 739.098, "t_first": 739.866, "t_end": 814.641, "finish_reason": "stop", "prompt_tokens": 99, "completion_tokens": 6162, "stream_chunks": 6120, "status": "correct", "pred": "16", "gold": "16", "error": null}
+{"pos": 5, "unique_id": "test/algebra/2584.json", "level": 3, "subject": "Algebra", "seed": 1002, "t_start": 814.645, "t_first": 815.183, "t_end": 840.932, "finish_reason": "stop", "prompt_tokens": 73, "completion_tokens": 2129, "stream_chunks": 2128, "status": "correct", "pred": "\\frac{14}{3}", "gold": "\\frac{14}{3}", "error": null}
+{"pos": 6, "unique_id": "test/algebra/1214.json", "level": 1, "subject": "Algebra", "seed": 1185, "t_start": 840.935, "t_first": 840.973, "t_end": 857.461, "finish_reason": "stop", "prompt_tokens": 43, "completion_tokens": 1364, "stream_chunks": 1363, "status": "correct", "pred": "1", "gold": "1", "error": null}
+{"pos": 7, "unique_id": "test/algebra/2043.json", "level": 5, "subject": "Algebra", "seed": 1435, "t_start": 857.464, "t_first": 857.497, "t_end": 895.143, "finish_reason": "stop", "prompt_tokens": 61, "completion_tokens": 3108, "stream_chunks": 3107, "status": "correct", "pred": "(-\\infty, 2) \\cup (3, \\infty)", "gold": "(-\\infty, 2) \\cup (3, \\infty)", "error": null}
+{"pos": 8, "unique_id": "test/intermediate_algebra/860.json", "level": 2, "subject": "Intermediate Algebra", "seed": 1358, "t_start": 895.146, "t_first": 895.181, "t_end": 969.176, "finish_reason": "stop", "prompt_tokens": 80, "completion_tokens": 6092, "stream_chunks": 6091, "status": "correct", "pred": "ellipse", "gold": "\\text{ellipse}", "error": null}
+{"pos": 9, "unique_id": "test/intermediate_algebra/1510.json", "level": 5, "subject": "Intermediate Algebra", "seed": 1204, "t_start": 969.179, "t_first": 969.215, "t_end": 1381.689, "finish_reason": "length", "prompt_tokens": 113, "completion_tokens": 32768, "stream_chunks": 32712, "status": "truncated", "pred": null, "gold": "0", "error": null}
+{"pos": 10, "unique_id": "test/geometry/434.json", "level": 1, "subject": "Geometry", "seed": 1018, "t_start": 1381.705, "t_first": 1384.815, "t_end": 1702.909, "finish_reason": "stop", "prompt_tokens": 187, "completion_tokens": 25725, "stream_chunks": 25724, "status": "correct", "pred": "28", "gold": "28", "error": null}
+{"pos": 11, "unique_id": "test/algebra/529.json", "level": 4, "subject": "Algebra", "seed": 1354, "t_start": 1702.915, "t_first": 1702.951, "t_end": 1737.155, "finish_reason": "stop", "prompt_tokens": 46, "completion_tokens": 2104, "stream_chunks": 2097, "status": "correct", "pred": "81", "gold": "81", "error": null}
+{"pos": 12, "unique_id": "test/number_theory/459.json", "level": 3, "subject": "Number Theory", "seed": 1451, "t_start": 1737.157, "t_first": 1739.975, "t_end": 1776.93, "finish_reason": "stop", "prompt_tokens": 95, "completion_tokens": 3052, "stream_chunks": 3051, "status": "correct", "pred": "\\frac{639}{40}", "gold": "\\frac{639}{40}", "error": null}
+{"pos": 13, "unique_id": "test/precalculus/742.json", "level": 2, "subject": "Precalculus", "seed": 1326, "t_start": 1776.933, "t_first": 1776.968, "t_end": 1855.213, "finish_reason": "stop", "prompt_tokens": 72, "completion_tokens": 6441, "stream_chunks": 6440, "status": "correct", "pred": "0.09", "gold": "\\frac{9}{100}", "error": null}
+{"pos": 14, "unique_id": "test/number_theory/72.json", "level": 4, "subject": "Number Theory", "seed": 1465, "t_start": 1855.217, "t_first": 1855.253, "t_end": 1925.873, "finish_reason": "stop", "prompt_tokens": 49, "completion_tokens": 5817, "stream_chunks": 5816, "status": "correct", "pred": "121", "gold": "121", "error": null}
+{"pos": 15, "unique_id": "test/geometry/229.json", "level": 5, "subject": "Geometry", "seed": 1239, "t_start": 1925.887, "t_first": 1925.923, "t_end": 2198.615, "finish_reason": "stop", "prompt_tokens": 133, "completion_tokens": 21896, "stream_chunks": 21791, "status": "correct", "pred": "16", "gold": "16", "error": null}
+{"pos": 16, "unique_id": "test/intermediate_algebra/1102.json", "level": 1, "subject": "Intermediate Algebra", "seed": 1456, "t_start": 2198.624, "t_first": 2200.868, "t_end": 2259.038, "finish_reason": "stop", "prompt_tokens": 70, "completion_tokens": 4796, "stream_chunks": 4795, "status": "correct", "pred": "-2, 1", "gold": "-2,1", "error": null}
+{"pos": 17, "unique_id": "test/counting_and_probability/1003.json", "level": 5, "subject": "Counting & Probability", "seed": 1475, "t_start": 2259.042, "t_first": 2259.078, "t_end": 2412.084, "finish_reason": "stop", "prompt_tokens": 185, "completion_tokens": 12264, "stream_chunks": 12231, "status": "correct", "pred": "29", "gold": "29", "error": null}
+{"pos": 18, "unique_id": "test/prealgebra/1317.json", "level": 1, "subject": "Prealgebra", "seed": 1262, "t_start": 2412.088, "t_first": 2413.868, "t_end": 2444.919, "finish_reason": "stop", "prompt_tokens": 51, "completion_tokens": 2566, "stream_chunks": 2565, "status": "correct", "pred": "4", "gold": "4", "error": null}
+{"pos": 19, "unique_id": "test/number_theory/820.json", "level": 5, "subject": "Number Theory", "seed": 1365, "t_start": 2444.922, "t_first": 2444.961, "t_end": 2593.982, "finish_reason": "stop", "prompt_tokens": 82, "completion_tokens": 12201, "stream_chunks": 12200, "status": "correct", "pred": "8", "gold": "8", "error": null}
+{"pos": 20, "unique_id": "test/precalculus/986.json", "level": 5, "subject": "Precalculus", "seed": 1151, "t_start": 2593.988, "t_first": 2594.029, "t_end": 2688.449, "finish_reason": "stop", "prompt_tokens": 204, "completion_tokens": 7756, "stream_chunks": 7755, "status": "correct", "pred": "144", "gold": "144", "error": null}
+{"pos": 21, "unique_id": "test/prealgebra/1995.json", "level": 3, "subject": "Prealgebra", "seed": 1256, "t_start": 2688.453, "t_first": 2688.486, "t_end": 2722.693, "finish_reason": "stop", "prompt_tokens": 54, "completion_tokens": 2826, "stream_chunks": 2825, "status": "correct", "pred": "\\frac{8}{21}", "gold": "\\frac{8}{21}", "error": null}
+{"pos": 22, "unique_id": "test/counting_and_probability/238.json", "level": 4, "subject": "Counting & Probability", "seed": 1349, "t_start": 2722.696, "t_first": 2722.728, "t_end": 3114.517, "finish_reason": "stop", "prompt_tokens": 63, "completion_tokens": 30816, "stream_chunks": 30798, "status": "correct", "pred": "10080", "gold": "10080", "error": null}
+{"pos": 23, "unique_id": "test/number_theory/914.json", "level": 2, "subject": "Number Theory", "seed": 1107, "t_start": 3114.532, "t_first": 3118.78, "t_end": 3161.349, "finish_reason": "stop", "prompt_tokens": 58, "completion_tokens": 3514, "stream_chunks": 3513, "status": "correct", "pred": "9", "gold": "9", "error": null}
+{"pos": 24, "unique_id": "test/precalculus/681.json", "level": 3, "subject": "Precalculus", "seed": 1416, "t_start": 3161.362, "t_first": 3161.395, "t_end": 3259.554, "finish_reason": "stop", "prompt_tokens": 47, "completion_tokens": 8068, "stream_chunks": 8067, "status": "correct", "pred": "\\frac{1}{8}", "gold": "\\frac{1}{8}", "error": null}
+{"pos": 25, "unique_id": "test/intermediate_algebra/591.json", "level": 4, "subject": "Intermediate Algebra", "seed": 1195, "t_start": 3259.557, "t_first": 3259.598, "t_end": 3344.059, "finish_reason": "stop", "prompt_tokens": 75, "completion_tokens": 6948, "stream_chunks": 6947, "status": "correct", "pred": "24", "gold": "24", "error": null}
+{"pos": 26, "unique_id": "test/prealgebra/1128.json", "level": 5, "subject": "Prealgebra", "seed": 1491, "t_start": 3344.062, "t_first": 3344.101, "t_end": 3421.169, "finish_reason": "stop", "prompt_tokens": 161, "completion_tokens": 6276, "stream_chunks": 6244, "status": "correct", "pred": "64", "gold": "64", "error": null}
+{"pos": 27, "unique_id": "test/precalculus/920.json", "level": 4, "subject": "Precalculus", "seed": 1248, "t_start": 3421.173, "t_first": 3421.211, "t_end": 3560.719, "finish_reason": "stop", "prompt_tokens": 95, "completion_tokens": 11359, "stream_chunks": 11338, "status": "correct", "pred": "\\begin{pmatrix} -1 & 0 \\\\ 0 & -1 \\end{pmatrix}", "gold": "\\begin{pmatrix} -1 & 0 \\\\ 0 & -1 \\end{pmatrix}", "error": null}
+{"pos": 28, "unique_id": "test/intermediate_algebra/232.json", "level": 5, "subject": "Intermediate Algebra", "seed": 1118, "t_start": 3560.722, "t_first": 3560.762, "t_end": null, "finish_reason": null, "prompt_tokens": null, "completion_tokens": 3240, "stream_chunks": 3240, "status": "timeout", "pred": null, "gold": "81", "error": null}
+{"pos": 29, "unique_id": "test/algebra/297.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "1736"}
+{"pos": 30, "unique_id": "test/algebra/1457.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "-120"}
+{"pos": 31, "unique_id": "test/prealgebra/572.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "0.15"}
+{"pos": 32, "unique_id": "test/prealgebra/993.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "1250"}
+{"pos": 33, "unique_id": "test/geometry/538.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "(8,-2)"}
+{"pos": 34, "unique_id": "test/algebra/2680.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "5r^5"}
+{"pos": 35, "unique_id": "test/geometry/65.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "30^\\circ"}
+{"pos": 36, "unique_id": "test/algebra/972.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "\\frac{11}{2}"}
+{"pos": 37, "unique_id": "test/intermediate_algebra/1555.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "12"}
+{"pos": 38, "unique_id": "test/algebra/2470.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "137 \\frac{1}{2}"}
+{"pos": 39, "unique_id": "test/intermediate_algebra/1806.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{13}{4}"}
+{"pos": 40, "unique_id": "test/algebra/2779.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "20"}
+{"pos": 41, "unique_id": "test/number_theory/149.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "66"}
+{"pos": 42, "unique_id": "test/intermediate_algebra/1126.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "16"}
+{"pos": 43, "unique_id": "test/algebra/1547.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "6r^2-4r-24"}
+{"pos": 44, "unique_id": "test/number_theory/368.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "4343_6"}
+{"pos": 45, "unique_id": "test/algebra/187.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "3"}
+{"pos": 46, "unique_id": "test/prealgebra/846.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "84"}
+{"pos": 47, "unique_id": "test/prealgebra/1044.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "5.4 \\text{ cents}"}
+{"pos": 48, "unique_id": "test/counting_and_probability/116.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "4495"}
+{"pos": 49, "unique_id": "test/intermediate_algebra/128.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\text{even}"}
+{"pos": 50, "unique_id": "test/prealgebra/1991.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "\\text{Navin}"}
+{"pos": 51, "unique_id": "test/intermediate_algebra/1508.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-1"}
+{"pos": 52, "unique_id": "test/prealgebra/1113.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "60"}
+{"pos": 53, "unique_id": "test/number_theory/612.json", "level": 1, "subject": "Number Theory", "status": "not_started", "gold": "2"}
+{"pos": 54, "unique_id": "test/algebra/1814.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "143"}
+{"pos": 55, "unique_id": "test/precalculus/1105.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "-\\frac{\\pi}{6}"}
+{"pos": 56, "unique_id": "test/precalculus/1289.json", "level": 1, "subject": "Precalculus", "status": "not_started", "gold": "-41"}
+{"pos": 57, "unique_id": "test/precalculus/625.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} 16/49 \\\\ 48/49 \\\\ 24/49 \\end{pmatrix}"}
+{"pos": 58, "unique_id": "test/geometry/826.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "1\\frac{4}{5}"}
+{"pos": 59, "unique_id": "test/intermediate_algebra/607.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "13535"}
+{"pos": 60, "unique_id": "test/counting_and_probability/134.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "720"}
+{"pos": 61, "unique_id": "test/counting_and_probability/731.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{2}"}
+{"pos": 62, "unique_id": "test/algebra/2427.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "10"}
+{"pos": 63, "unique_id": "test/number_theory/1002.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "1440"}
+{"pos": 64, "unique_id": "test/geometry/248.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "5"}
+{"pos": 65, "unique_id": "test/precalculus/675.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "4"}
+{"pos": 66, "unique_id": "test/precalculus/1313.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "46"}
+{"pos": 67, "unique_id": "test/algebra/1934.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "13"}
+{"pos": 68, "unique_id": "test/algebra/425.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "-128"}
+{"pos": 69, "unique_id": "test/intermediate_algebra/690.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(1,-16,-4,43)"}
+{"pos": 70, "unique_id": "test/intermediate_algebra/183.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(2,\\infty)"}
+{"pos": 71, "unique_id": "test/algebra/2592.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "26000"}
+{"pos": 72, "unique_id": "test/number_theory/533.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "1030"}
+{"pos": 73, "unique_id": "test/number_theory/627.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "3"}
+{"pos": 74, "unique_id": "test/algebra/2700.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\frac{3}{2}"}
+{"pos": 75, "unique_id": "test/prealgebra/1297.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "9"}
+{"pos": 76, "unique_id": "test/algebra/1349.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "\\text{Evelyn}"}
+{"pos": 77, "unique_id": "test/number_theory/864.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "52_8"}
+{"pos": 78, "unique_id": "test/prealgebra/153.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac 59"}
+{"pos": 79, "unique_id": "test/prealgebra/1227.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "60"}
+{"pos": 80, "unique_id": "test/geometry/473.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "864 \\mbox{ inches}^2"}
+{"pos": 81, "unique_id": "test/prealgebra/1840.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "78"}
+{"pos": 82, "unique_id": "test/algebra/2257.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "\\frac9{19}"}
+{"pos": 83, "unique_id": "test/intermediate_algebra/279.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "10"}
+{"pos": 84, "unique_id": "test/algebra/435.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "25"}
+{"pos": 85, "unique_id": "test/intermediate_algebra/1123.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{10}{11}"}
+{"pos": 86, "unique_id": "test/intermediate_algebra/1063.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "1+274i"}
+{"pos": 87, "unique_id": "test/precalculus/1082.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\frac{8}{15}"}
+{"pos": 88, "unique_id": "test/intermediate_algebra/1714.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(5,\\infty)"}
+{"pos": 89, "unique_id": "test/prealgebra/192.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "2"}
+{"pos": 90, "unique_id": "test/geometry/477.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "216"}
+{"pos": 91, "unique_id": "test/algebra/975.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "-4"}
+{"pos": 92, "unique_id": "test/precalculus/541.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "\\left( \\frac{3}{2}, -13 \\right)"}
+{"pos": 93, "unique_id": "test/geometry/880.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "2\\sqrt{113}"}
+{"pos": 94, "unique_id": "test/intermediate_algebra/1572.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "5"}
+{"pos": 95, "unique_id": "test/intermediate_algebra/1994.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "p - q"}
+{"pos": 96, "unique_id": "test/number_theory/1065.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "17"}
+{"pos": 97, "unique_id": "test/algebra/824.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "12"}
+{"pos": 98, "unique_id": "test/algebra/841.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "350"}
+{"pos": 99, "unique_id": "test/counting_and_probability/25149.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "63"}
+{"pos": 100, "unique_id": "test/counting_and_probability/761.json", "level": 1, "subject": "Counting & Probability", "status": "not_started", "gold": "3"}
+{"pos": 101, "unique_id": "test/counting_and_probability/1009.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "28"}
+{"pos": 102, "unique_id": "test/algebra/1265.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "\\frac{3}{2}"}
+{"pos": 103, "unique_id": "test/number_theory/1055.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "203"}
+{"pos": 104, "unique_id": "test/precalculus/145.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} -7 \\\\ 16 \\\\ 5 \\end{pmatrix}"}
+{"pos": 105, "unique_id": "test/precalculus/44.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "120^\\circ"}
+{"pos": 106, "unique_id": "test/prealgebra/1388.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "83"}
+{"pos": 107, "unique_id": "test/prealgebra/1251.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "8"}
+{"pos": 108, "unique_id": "test/algebra/634.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 109, "unique_id": "test/counting_and_probability/508.json", "level": 3, "subject": "Counting & Probability", "status": "not_started", "gold": "10,\\!080"}
+{"pos": 110, "unique_id": "test/prealgebra/1187.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "21"}
+{"pos": 111, "unique_id": "test/prealgebra/1807.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "120"}
+{"pos": 112, "unique_id": "test/intermediate_algebra/1197.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{3}{56}"}
+{"pos": 113, "unique_id": "test/number_theory/598.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": ".0000672"}
+{"pos": 114, "unique_id": "test/algebra/2626.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\$32,\\!348"}
+{"pos": 115, "unique_id": "test/intermediate_algebra/986.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{16}{5}"}
+{"pos": 116, "unique_id": "test/intermediate_algebra/834.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "9"}
+{"pos": 117, "unique_id": "test/algebra/2391.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "10"}
+{"pos": 118, "unique_id": "test/number_theory/679.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "59"}
+{"pos": 119, "unique_id": "test/precalculus/96.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\frac{7}{4}"}
+{"pos": 120, "unique_id": "test/number_theory/928.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "3"}
+{"pos": 121, "unique_id": "test/counting_and_probability/199.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "13"}
+{"pos": 122, "unique_id": "test/intermediate_algebra/1544.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "6"}
+{"pos": 123, "unique_id": "test/geometry/1108.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "(2,4)"}
+{"pos": 124, "unique_id": "test/algebra/2080.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "14"}
+{"pos": 125, "unique_id": "test/algebra/109.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "0"}
+{"pos": 126, "unique_id": "test/algebra/509.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\frac{13}{6}"}
+{"pos": 127, "unique_id": "test/algebra/1004.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 128, "unique_id": "test/prealgebra/1572.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "60"}
+{"pos": 129, "unique_id": "test/geometry/615.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "106^\\circ"}
+{"pos": 130, "unique_id": "test/prealgebra/1961.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{16}{27}"}
+{"pos": 131, "unique_id": "test/algebra/1578.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "10"}
+{"pos": 132, "unique_id": "test/precalculus/24313.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "\\cot x"}
+{"pos": 133, "unique_id": "test/intermediate_algebra/1992.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(0,9) \\cup (9,36)"}
+{"pos": 134, "unique_id": "test/geometry/183.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "145^\\circ"}
+{"pos": 135, "unique_id": "test/prealgebra/1922.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "1251"}
+{"pos": 136, "unique_id": "test/counting_and_probability/339.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "12"}
+{"pos": 137, "unique_id": "test/intermediate_algebra/991.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "3"}
+{"pos": 138, "unique_id": "test/intermediate_algebra/964.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "1"}
+{"pos": 139, "unique_id": "test/prealgebra/1458.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{1}{8}"}
+{"pos": 140, "unique_id": "test/intermediate_algebra/446.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "9"}
+{"pos": 141, "unique_id": "test/precalculus/499.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\left[ \\frac{\\pi^2}{8}, \\frac{5 \\pi^2}{4} \\right]"}
+{"pos": 142, "unique_id": "test/number_theory/572.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "9"}
+{"pos": 143, "unique_id": "test/algebra/661.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "36"}
+{"pos": 144, "unique_id": "test/counting_and_probability/765.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "110"}
+{"pos": 145, "unique_id": "test/algebra/2486.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\left(\\frac{3}{5},\\frac{8}{3}\\right]"}
+{"pos": 146, "unique_id": "test/number_theory/13.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "64"}
+{"pos": 147, "unique_id": "test/precalculus/323.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "y = 2x + 3"}
+{"pos": 148, "unique_id": "test/algebra/858.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "-2"}
+{"pos": 149, "unique_id": "test/number_theory/483.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "3"}
+{"pos": 150, "unique_id": "test/algebra/864.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "(-1,6)"}
+{"pos": 151, "unique_id": "test/intermediate_algebra/955.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "17"}
+{"pos": 152, "unique_id": "test/prealgebra/465.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "5"}
+{"pos": 153, "unique_id": "test/intermediate_algebra/1797.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2 \\sqrt{5}"}
+{"pos": 154, "unique_id": "test/number_theory/132.json", "level": 1, "subject": "Number Theory", "status": "not_started", "gold": "0"}
+{"pos": 155, "unique_id": "test/geometry/967.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "72"}
+{"pos": 156, "unique_id": "test/precalculus/580.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "120^\\circ"}
+{"pos": 157, "unique_id": "test/prealgebra/1203.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "\\$36"}
+{"pos": 158, "unique_id": "test/algebra/24.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "2000"}
+{"pos": 159, "unique_id": "test/prealgebra/65.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "6"}
+{"pos": 160, "unique_id": "test/algebra/2264.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "1+2i"}
+{"pos": 161, "unique_id": "test/intermediate_algebra/134.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-50"}
+{"pos": 162, "unique_id": "test/prealgebra/1747.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "1"}
+{"pos": 163, "unique_id": "test/algebra/1275.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "\\frac{\\sqrt{3}}{3}"}
+{"pos": 164, "unique_id": "test/algebra/1184.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "129"}
+{"pos": 165, "unique_id": "test/intermediate_algebra/1000.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "3"}
+{"pos": 166, "unique_id": "test/intermediate_algebra/966.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "16"}
+{"pos": 167, "unique_id": "test/prealgebra/1787.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "1"}
+{"pos": 168, "unique_id": "test/precalculus/441.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "30^\\circ"}
+{"pos": 169, "unique_id": "test/geometry/561.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "\\frac{7}{2}"}
+{"pos": 170, "unique_id": "test/number_theory/234.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "16"}
+{"pos": 171, "unique_id": "test/number_theory/1185.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "6"}
+{"pos": 172, "unique_id": "test/algebra/2251.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "3"}
+{"pos": 173, "unique_id": "test/counting_and_probability/377.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{448}{15625}"}
+{"pos": 174, "unique_id": "test/number_theory/488.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "58"}
+{"pos": 175, "unique_id": "test/intermediate_algebra/121.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "64"}
+{"pos": 176, "unique_id": "test/algebra/1796.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "2\\sqrt{5}"}
+{"pos": 177, "unique_id": "test/intermediate_algebra/754.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\text{(B)}"}
+{"pos": 178, "unique_id": "test/prealgebra/1233.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "10"}
+{"pos": 179, "unique_id": "test/intermediate_algebra/2015.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\{1\\pm\\sqrt{5},-2\\}"}
+{"pos": 180, "unique_id": "test/geometry/1097.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "63"}
+{"pos": 181, "unique_id": "test/precalculus/659.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "5x - 7y + 11z + 4 = 0"}
+{"pos": 182, "unique_id": "test/algebra/769.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "11"}
+{"pos": 183, "unique_id": "test/algebra/791.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "41"}
+{"pos": 184, "unique_id": "test/prealgebra/1655.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "\\dfrac{17}{50}"}
+{"pos": 185, "unique_id": "test/counting_and_probability/188.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{2}"}
+{"pos": 186, "unique_id": "test/number_theory/737.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "284"}
+{"pos": 187, "unique_id": "test/prealgebra/977.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "23"}
+{"pos": 188, "unique_id": "test/geometry/846.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "90^\\circ"}
+{"pos": 189, "unique_id": "test/precalculus/990.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "6 - 5i"}
+{"pos": 190, "unique_id": "test/algebra/478.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "65"}
+{"pos": 191, "unique_id": "test/precalculus/1201.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "11"}
+{"pos": 192, "unique_id": "test/intermediate_algebra/894.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2"}
+{"pos": 193, "unique_id": "test/intermediate_algebra/1467.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "8n^2 + 4n + 1"}
+{"pos": 194, "unique_id": "test/algebra/686.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 195, "unique_id": "test/counting_and_probability/190.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "6"}
+{"pos": 196, "unique_id": "test/prealgebra/1743.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "3"}
+{"pos": 197, "unique_id": "test/algebra/2593.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "8000"}
+{"pos": 198, "unique_id": "test/intermediate_algebra/776.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "3"}
+{"pos": 199, "unique_id": "test/algebra/2430.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "8"}
+{"pos": 200, "unique_id": "test/algebra/2159.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "11"}
+{"pos": 201, "unique_id": "test/number_theory/156.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "13"}
+{"pos": 202, "unique_id": "test/number_theory/22.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "2"}
+{"pos": 203, "unique_id": "test/prealgebra/1973.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "4"}
+{"pos": 204, "unique_id": "test/intermediate_algebra/1454.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "70 \\sqrt{2}"}
+{"pos": 205, "unique_id": "test/precalculus/285.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "6"}
+{"pos": 206, "unique_id": "test/prealgebra/1003.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{270}7\\text{ degrees}"}
+{"pos": 207, "unique_id": "test/geometry/965.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "28"}
+{"pos": 208, "unique_id": "test/algebra/853.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "12"}
+{"pos": 209, "unique_id": "test/prealgebra/1907.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "17"}
+{"pos": 210, "unique_id": "test/counting_and_probability/1014.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "480"}
+{"pos": 211, "unique_id": "test/algebra/893.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "-1"}
+{"pos": 212, "unique_id": "test/algebra/849.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "18"}
+{"pos": 213, "unique_id": "test/intermediate_algebra/101.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "10"}
+{"pos": 214, "unique_id": "test/precalculus/989.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "12"}
+{"pos": 215, "unique_id": "test/geometry/347.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "76^\\circ"}
+{"pos": 216, "unique_id": "test/intermediate_algebra/1405.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "16 \\sqrt{3}"}
+{"pos": 217, "unique_id": "test/algebra/2023.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "1"}
+{"pos": 218, "unique_id": "test/intermediate_algebra/623.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "0"}
+{"pos": 219, "unique_id": "test/intermediate_algebra/1930.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{1}{4}"}
+{"pos": 220, "unique_id": "test/algebra/1787.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "8"}
+{"pos": 221, "unique_id": "test/number_theory/410.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": ".35625"}
+{"pos": 222, "unique_id": "test/precalculus/1303.json", "level": 1, "subject": "Precalculus", "status": "not_started", "gold": "\\sqrt{51}"}
+{"pos": 223, "unique_id": "test/precalculus/356.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "y = -2x"}
+{"pos": 224, "unique_id": "test/prealgebra/1686.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "4"}
+{"pos": 225, "unique_id": "test/counting_and_probability/159.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "28800"}
+{"pos": 226, "unique_id": "test/algebra/1143.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "17"}
+{"pos": 227, "unique_id": "test/number_theory/838.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "6"}
+{"pos": 228, "unique_id": "test/precalculus/1172.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "7"}
+{"pos": 229, "unique_id": "test/number_theory/1257.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "204_5"}
+{"pos": 230, "unique_id": "test/prealgebra/874.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "116"}
+{"pos": 231, "unique_id": "test/geometry/353.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "\\sqrt{5}"}
+{"pos": 232, "unique_id": "test/algebra/2232.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "-3"}
+{"pos": 233, "unique_id": "test/counting_and_probability/23957.json", "level": 3, "subject": "Counting & Probability", "status": "not_started", "gold": "210"}
+{"pos": 234, "unique_id": "test/intermediate_algebra/752.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "3"}
+{"pos": 235, "unique_id": "test/prealgebra/1272.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{13}{15}"}
+{"pos": 236, "unique_id": "test/intermediate_algebra/1849.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "501"}
+{"pos": 237, "unique_id": "test/number_theory/89.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "900"}
+{"pos": 238, "unique_id": "test/prealgebra/1353.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "4"}
+{"pos": 239, "unique_id": "test/prealgebra/1114.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "15\\mbox{ cm}^2"}
+{"pos": 240, "unique_id": "test/algebra/2036.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "3\\sqrt{13}"}
+{"pos": 241, "unique_id": "test/intermediate_algebra/1981.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(2,12) \\cup (12,102)"}
+{"pos": 242, "unique_id": "test/algebra/733.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "6"}
+{"pos": 243, "unique_id": "test/intermediate_algebra/1232.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{5}{13}"}
+{"pos": 244, "unique_id": "test/algebra/346.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "7"}
+{"pos": 245, "unique_id": "test/algebra/1937.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "1600"}
+{"pos": 246, "unique_id": "test/precalculus/779.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "-2 + 7i"}
+{"pos": 247, "unique_id": "test/algebra/2570.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "2107"}
+{"pos": 248, "unique_id": "test/geometry/1140.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "\\frac{3840}{289}"}
+{"pos": 249, "unique_id": "test/intermediate_algebra/2152.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "0"}
+{"pos": 250, "unique_id": "test/geometry/106.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "31"}
+{"pos": 251, "unique_id": "test/counting_and_probability/803.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{4}"}
+{"pos": 252, "unique_id": "test/prealgebra/2086.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "40"}
+{"pos": 253, "unique_id": "test/number_theory/911.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "3"}
+{"pos": 254, "unique_id": "test/number_theory/466.json", "level": 1, "subject": "Number Theory", "status": "not_started", "gold": "1"}
+{"pos": 255, "unique_id": "test/prealgebra/1804.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "29"}
+{"pos": 256, "unique_id": "test/precalculus/477.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "3 \\sqrt{5}"}
+{"pos": 257, "unique_id": "test/precalculus/881.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} -18 \\\\ -49 \\\\ 96 \\end{pmatrix}"}
+{"pos": 258, "unique_id": "test/algebra/1332.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "9"}
+{"pos": 259, "unique_id": "test/algebra/1031.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\frac{11}{2}"}
+{"pos": 260, "unique_id": "test/intermediate_algebra/1217.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "x^5 - x^4 + x^3 - x^2 + x - 1"}
+{"pos": 261, "unique_id": "test/prealgebra/951.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "12"}
+{"pos": 262, "unique_id": "test/intermediate_algebra/558.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(3,4]"}
+{"pos": 263, "unique_id": "test/intermediate_algebra/1779.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "15"}
+{"pos": 264, "unique_id": "test/geometry/226.json", "level": 1, "subject": "Geometry", "status": "not_started", "gold": "180^\\circ"}
+{"pos": 265, "unique_id": "test/algebra/1082.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "23"}
+{"pos": 266, "unique_id": "test/prealgebra/2019.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "4.5"}
+{"pos": 267, "unique_id": "test/counting_and_probability/666.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "225"}
+{"pos": 268, "unique_id": "test/number_theory/183.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "14"}
+{"pos": 269, "unique_id": "test/counting_and_probability/870.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{3}"}
+{"pos": 270, "unique_id": "test/algebra/2743.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "29"}
+{"pos": 271, "unique_id": "test/number_theory/427.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "25"}
+{"pos": 272, "unique_id": "test/precalculus/1202.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "27"}
+{"pos": 273, "unique_id": "test/intermediate_algebra/1247.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-256"}
+{"pos": 274, "unique_id": "test/number_theory/46.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "40_9"}
+{"pos": 275, "unique_id": "test/algebra/2789.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "47"}
+{"pos": 276, "unique_id": "test/intermediate_algebra/1388.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "1,-2"}
+{"pos": 277, "unique_id": "test/algebra/291.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\frac{2}{3}"}
+{"pos": 278, "unique_id": "test/algebra/1936.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "-1"}
+{"pos": 279, "unique_id": "test/prealgebra/1436.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "6"}
+{"pos": 280, "unique_id": "test/geometry/547.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "54"}
+{"pos": 281, "unique_id": "test/number_theory/516.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "2516_8"}
+{"pos": 282, "unique_id": "test/geometry/843.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "6\\sqrt{2}"}
+{"pos": 283, "unique_id": "test/algebra/873.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "33"}
+{"pos": 284, "unique_id": "test/intermediate_algebra/1210.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-13x+3"}
+{"pos": 285, "unique_id": "test/prealgebra/1733.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "-9"}
+{"pos": 286, "unique_id": "test/precalculus/697.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "-\\sqrt{3}"}
+{"pos": 287, "unique_id": "test/geometry/702.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "160"}
+{"pos": 288, "unique_id": "test/prealgebra/1930.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "7"}
+{"pos": 289, "unique_id": "test/precalculus/801.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "55^\\circ"}
+{"pos": 290, "unique_id": "test/intermediate_algebra/1111.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{20000}{\\pi}"}
+{"pos": 291, "unique_id": "test/counting_and_probability/230.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{2}{21}"}
+{"pos": 292, "unique_id": "test/prealgebra/1555.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "5"}
+{"pos": 293, "unique_id": "test/algebra/1842.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "49"}
+{"pos": 294, "unique_id": "test/algebra/776.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "-2"}
+{"pos": 295, "unique_id": "test/precalculus/1146.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\frac{35}{64}"}
+{"pos": 296, "unique_id": "test/intermediate_algebra/1014.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "50"}
+{"pos": 297, "unique_id": "test/algebra/1553.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "3"}
+{"pos": 298, "unique_id": "test/number_theory/847.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "4210_{5}"}
+{"pos": 299, "unique_id": "test/algebra/621.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "3.21"}
+{"pos": 300, "unique_id": "test/intermediate_algebra/2046.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2"}
+{"pos": 301, "unique_id": "test/intermediate_algebra/337.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "22"}
+{"pos": 302, "unique_id": "test/algebra/114.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 303, "unique_id": "test/prealgebra/378.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "10"}
+{"pos": 304, "unique_id": "test/intermediate_algebra/582.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "850"}
+{"pos": 305, "unique_id": "test/prealgebra/307.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "240"}
+{"pos": 306, "unique_id": "test/intermediate_algebra/345.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "504"}
+{"pos": 307, "unique_id": "test/number_theory/1172.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "103"}
+{"pos": 308, "unique_id": "test/counting_and_probability/525.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "144"}
+{"pos": 309, "unique_id": "test/algebra/2193.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "x=5"}
+{"pos": 310, "unique_id": "test/number_theory/1000.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "44"}
+{"pos": 311, "unique_id": "test/geometry/802.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "12"}
+{"pos": 312, "unique_id": "test/precalculus/902.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "\\sqrt{66}"}
+{"pos": 313, "unique_id": "test/prealgebra/1730.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "6"}
+{"pos": 314, "unique_id": "test/prealgebra/1646.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "80"}
+{"pos": 315, "unique_id": "test/algebra/101.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "x \\in [-2,7]"}
+{"pos": 316, "unique_id": "test/algebra/1529.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "1"}
+{"pos": 317, "unique_id": "test/algebra/1425.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "2"}
+{"pos": 318, "unique_id": "test/prealgebra/1784.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "326.5"}
+{"pos": 319, "unique_id": "test/intermediate_algebra/662.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "1 \\pm \\sqrt{19}"}
+{"pos": 320, "unique_id": "test/number_theory/255.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "4"}
+{"pos": 321, "unique_id": "test/precalculus/819.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\text{(C)}"}
+{"pos": 322, "unique_id": "test/intermediate_algebra/199.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "x^8 + x^7 + x^6 + x^5 + x^4 + x^3 + x^2 + x + 1"}
+{"pos": 323, "unique_id": "test/precalculus/34.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "-4"}
+{"pos": 324, "unique_id": "test/geometry/711.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "1+2\\sqrt{3}"}
+{"pos": 325, "unique_id": "test/algebra/2176.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "3"}
+{"pos": 326, "unique_id": "test/intermediate_algebra/2146.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "406"}
+{"pos": 327, "unique_id": "test/number_theory/515.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "27"}
+{"pos": 328, "unique_id": "test/prealgebra/1834.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "\\sqrt{53}"}
+{"pos": 329, "unique_id": "test/counting_and_probability/282.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{2}"}
+{"pos": 330, "unique_id": "test/geometry/627.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "17"}
+{"pos": 331, "unique_id": "test/algebra/2253.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "\\frac{3\\sqrt{3}}{4}"}
+{"pos": 332, "unique_id": "test/intermediate_algebra/1791.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-\\frac{3}{8}"}
+{"pos": 333, "unique_id": "test/precalculus/1056.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "288 \\pi"}
+{"pos": 334, "unique_id": "test/number_theory/978.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "7"}
+{"pos": 335, "unique_id": "test/algebra/722.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "9901"}
+{"pos": 336, "unique_id": "test/algebra/2102.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "56"}
+{"pos": 337, "unique_id": "test/counting_and_probability/737.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "58,500"}
+{"pos": 338, "unique_id": "test/algebra/2214.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 339, "unique_id": "test/prealgebra/2066.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "22"}
+{"pos": 340, "unique_id": "test/geometry/178.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "2"}
+{"pos": 341, "unique_id": "test/algebra/1837.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "5"}
+{"pos": 342, "unique_id": "test/prealgebra/1761.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{3}{2}"}
+{"pos": 343, "unique_id": "test/prealgebra/1924.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "2k+2"}
+{"pos": 344, "unique_id": "test/intermediate_algebra/515.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac43"}
+{"pos": 345, "unique_id": "test/intermediate_algebra/1279.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{2}{1005}"}
+{"pos": 346, "unique_id": "test/algebra/1338.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "66"}
+{"pos": 347, "unique_id": "test/intermediate_algebra/1566.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2k"}
+{"pos": 348, "unique_id": "test/intermediate_algebra/207.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-1"}
+{"pos": 349, "unique_id": "test/counting_and_probability/14.json", "level": 1, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac14"}
+{"pos": 350, "unique_id": "test/counting_and_probability/181.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "19"}
+{"pos": 351, "unique_id": "test/number_theory/1090.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "202"}
+{"pos": 352, "unique_id": "test/precalculus/398.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} 1/5 \\\\ -18/5 \\end{pmatrix}"}
+{"pos": 353, "unique_id": "test/prealgebra/914.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "75^\\circ"}
+{"pos": 354, "unique_id": "test/algebra/351.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "2"}
+{"pos": 355, "unique_id": "test/number_theory/239.json", "level": 1, "subject": "Number Theory", "status": "not_started", "gold": "2"}
+{"pos": 356, "unique_id": "test/precalculus/826.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\frac{1}{16}"}
+{"pos": 357, "unique_id": "test/counting_and_probability/913.json", "level": 3, "subject": "Counting & Probability", "status": "not_started", "gold": "6"}
+{"pos": 358, "unique_id": "test/intermediate_algebra/2022.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "64"}
+{"pos": 359, "unique_id": "test/number_theory/634.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "333"}
+{"pos": 360, "unique_id": "test/number_theory/1201.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "1"}
+{"pos": 361, "unique_id": "test/algebra/1282.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "11"}
+{"pos": 362, "unique_id": "test/algebra/2199.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "7"}
+{"pos": 363, "unique_id": "test/precalculus/1252.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "1"}
+{"pos": 364, "unique_id": "test/geometry/817.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "\\frac{14}{3}"}
+{"pos": 365, "unique_id": "test/algebra/524.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "4005"}
+{"pos": 366, "unique_id": "test/algebra/224.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "8"}
+{"pos": 367, "unique_id": "test/prealgebra/1558.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "1.25"}
+{"pos": 368, "unique_id": "test/counting_and_probability/1114.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{11}{36}"}
+{"pos": 369, "unique_id": "test/prealgebra/1247.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "5"}
+{"pos": 370, "unique_id": "test/intermediate_algebra/47.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(-2,1)"}
+{"pos": 371, "unique_id": "test/precalculus/1199.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\pi"}
+{"pos": 372, "unique_id": "test/number_theory/931.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "49"}
+{"pos": 373, "unique_id": "test/prealgebra/1742.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "\\dfrac{33}{100}"}
+{"pos": 374, "unique_id": "test/intermediate_algebra/960.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{17}{21}"}
+{"pos": 375, "unique_id": "test/geometry/456.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "3"}
+{"pos": 376, "unique_id": "test/algebra/170.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "11"}
+{"pos": 377, "unique_id": "test/intermediate_algebra/149.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "22"}
+{"pos": 378, "unique_id": "test/intermediate_algebra/1898.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-5"}
+{"pos": 379, "unique_id": "test/prealgebra/996.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "9"}
+{"pos": 380, "unique_id": "test/algebra/2277.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "0"}
+{"pos": 381, "unique_id": "test/prealgebra/1302.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "11\\sqrt2"}
+{"pos": 382, "unique_id": "test/geometry/283.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "8"}
+{"pos": 383, "unique_id": "test/algebra/1199.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "1"}
+{"pos": 384, "unique_id": "test/number_theory/417.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "11,\\! 111,\\! 111,\\! 100"}
+{"pos": 385, "unique_id": "test/intermediate_algebra/1410.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac65"}
+{"pos": 386, "unique_id": "test/intermediate_algebra/1462.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "331"}
+{"pos": 387, "unique_id": "test/algebra/2476.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "10"}
+{"pos": 388, "unique_id": "test/precalculus/43.json", "level": 1, "subject": "Precalculus", "status": "not_started", "gold": "(15,-29)"}
+{"pos": 389, "unique_id": "test/precalculus/117.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "30^\\circ"}
+{"pos": 390, "unique_id": "test/number_theory/45.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "23"}
+{"pos": 391, "unique_id": "test/algebra/988.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "11"}
+{"pos": 392, "unique_id": "test/algebra/1519.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "\\frac{\\sqrt{3}}{3}"}
+{"pos": 393, "unique_id": "test/counting_and_probability/51.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{13}{18}"}
+{"pos": 394, "unique_id": "test/intermediate_algebra/90.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "898"}
+{"pos": 395, "unique_id": "test/algebra/2517.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "-\\frac{35}{9}"}
+{"pos": 396, "unique_id": "test/prealgebra/1640.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "32"}
+{"pos": 397, "unique_id": "test/number_theory/631.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "36"}
+{"pos": 398, "unique_id": "test/precalculus/768.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "3 \\pm 2 \\sqrt{2}"}
+{"pos": 399, "unique_id": "test/prealgebra/1252.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "200"}
+{"pos": 400, "unique_id": "test/algebra/907.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "2"}
+{"pos": 401, "unique_id": "test/intermediate_algebra/158.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "27648"}
+{"pos": 402, "unique_id": "test/precalculus/452.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "\\text{(E)}"}
+{"pos": 403, "unique_id": "test/intermediate_algebra/1151.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "1"}
+{"pos": 404, "unique_id": "test/geometry/686.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "18+2\\pi"}
+{"pos": 405, "unique_id": "test/prealgebra/805.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "41"}
+{"pos": 406, "unique_id": "test/prealgebra/2057.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "90"}
+{"pos": 407, "unique_id": "test/geometry/221.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "30"}
+{"pos": 408, "unique_id": "test/counting_and_probability/119.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "-125"}
+{"pos": 409, "unique_id": "test/counting_and_probability/389.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "28"}
+{"pos": 410, "unique_id": "test/precalculus/190.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "\\frac{9}{256}"}
+{"pos": 411, "unique_id": "test/algebra/1339.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "600"}
+{"pos": 412, "unique_id": "test/algebra/251.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "2"}
+{"pos": 413, "unique_id": "test/algebra/518.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "\\frac 34"}
+{"pos": 414, "unique_id": "test/number_theory/357.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "21"}
+{"pos": 415, "unique_id": "test/algebra/2058.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "13"}
+{"pos": 416, "unique_id": "test/intermediate_algebra/190.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2"}
+{"pos": 417, "unique_id": "test/intermediate_algebra/956.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(6,31,-1)"}
+{"pos": 418, "unique_id": "test/prealgebra/1139.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "4"}
+{"pos": 419, "unique_id": "test/algebra/1303.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "4"}
+{"pos": 420, "unique_id": "test/number_theory/521.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "18"}
+{"pos": 421, "unique_id": "test/precalculus/1300.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} -1/3 \\\\ 2/3 \\\\ 5/3 \\end{pmatrix}"}
+{"pos": 422, "unique_id": "test/number_theory/203.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "14"}
+{"pos": 423, "unique_id": "test/prealgebra/930.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "12"}
+{"pos": 424, "unique_id": "test/algebra/1078.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "(-\\sqrt{3}, \\sqrt{3})"}
+{"pos": 425, "unique_id": "test/intermediate_algebra/1365.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "15"}
+{"pos": 426, "unique_id": "test/intermediate_algebra/428.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "3, 5, 7"}
+{"pos": 427, "unique_id": "test/prealgebra/1865.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "12"}
+{"pos": 428, "unique_id": "test/intermediate_algebra/1350.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "14"}
+{"pos": 429, "unique_id": "test/geometry/483.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "15"}
+{"pos": 430, "unique_id": "test/algebra/1035.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "3"}
+{"pos": 431, "unique_id": "test/algebra/1072.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "\\frac{243}{625}"}
+{"pos": 432, "unique_id": "test/prealgebra/1238.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "2"}
+{"pos": 433, "unique_id": "test/counting_and_probability/216.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "1940"}
+{"pos": 434, "unique_id": "test/algebra/1255.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "6"}
+{"pos": 435, "unique_id": "test/number_theory/769.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "9"}
+{"pos": 436, "unique_id": "test/geometry/254.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "3"}
+{"pos": 437, "unique_id": "test/precalculus/703.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "8 \\pi"}
+{"pos": 438, "unique_id": "test/intermediate_algebra/362.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "40"}
+{"pos": 439, "unique_id": "test/number_theory/1287.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "8"}
+{"pos": 440, "unique_id": "test/precalculus/807.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "\\left( 3, \\frac{\\pi}{2} \\right)"}
+{"pos": 441, "unique_id": "test/geometry/947.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "-\\frac{24}{25}"}
+{"pos": 442, "unique_id": "test/intermediate_algebra/1166.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "100"}
+{"pos": 443, "unique_id": "test/algebra/305.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "5"}
+{"pos": 444, "unique_id": "test/counting_and_probability/10.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "4"}
+{"pos": 445, "unique_id": "test/prealgebra/1423.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "12\\pi"}
+{"pos": 446, "unique_id": "test/intermediate_algebra/431.json", "level": 1, "subject": "Intermediate Algebra", "status": "not_started", "gold": "(a+5)(b+2)"}
+{"pos": 447, "unique_id": "test/prealgebra/105.json", "level": 1, "subject": "Prealgebra", "status": "not_started", "gold": "\\text{east}"}
+{"pos": 448, "unique_id": "test/algebra/1343.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "256"}
+{"pos": 449, "unique_id": "test/precalculus/1281.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "11 \\sqrt{5} + 11"}
+{"pos": 450, "unique_id": "test/prealgebra/505.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "6"}
+{"pos": 451, "unique_id": "test/algebra/2046.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "x^3+3x-6"}
+{"pos": 452, "unique_id": "test/algebra/2551.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "10"}
+{"pos": 453, "unique_id": "test/number_theory/691.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "255"}
+{"pos": 454, "unique_id": "test/prealgebra/2037.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "550"}
+{"pos": 455, "unique_id": "test/number_theory/342.json", "level": 1, "subject": "Number Theory", "status": "not_started", "gold": "0"}
+{"pos": 456, "unique_id": "test/intermediate_algebra/1837.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "34"}
+{"pos": 457, "unique_id": "test/precalculus/1291.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "1 - 12i"}
+{"pos": 458, "unique_id": "test/intermediate_algebra/117.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "15"}
+{"pos": 459, "unique_id": "test/intermediate_algebra/102.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "2"}
+{"pos": 460, "unique_id": "test/algebra/2735.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "\\frac{11+9a}{20}"}
+{"pos": 461, "unique_id": "test/algebra/892.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "2"}
+{"pos": 462, "unique_id": "test/prealgebra/631.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "2"}
+{"pos": 463, "unique_id": "test/algebra/1960.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "9"}
+{"pos": 464, "unique_id": "test/number_theory/753.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "13"}
+{"pos": 465, "unique_id": "test/geometry/795.json", "level": 3, "subject": "Geometry", "status": "not_started", "gold": "\\frac{\\sqrt{21}}{5}"}
+{"pos": 466, "unique_id": "test/algebra/694.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "16"}
+{"pos": 467, "unique_id": "test/intermediate_algebra/1168.json", "level": 2, "subject": "Intermediate Algebra", "status": "not_started", "gold": "16"}
+{"pos": 468, "unique_id": "test/intermediate_algebra/2196.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{1}{4}"}
+{"pos": 469, "unique_id": "test/number_theory/686.json", "level": 2, "subject": "Number Theory", "status": "not_started", "gold": "4"}
+{"pos": 470, "unique_id": "test/prealgebra/954.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "10"}
+{"pos": 471, "unique_id": "test/prealgebra/1298.json", "level": 2, "subject": "Prealgebra", "status": "not_started", "gold": "15x - 80"}
+{"pos": 472, "unique_id": "test/counting_and_probability/894.json", "level": 5, "subject": "Counting & Probability", "status": "not_started", "gold": "540"}
+{"pos": 473, "unique_id": "test/algebra/2780.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "\\$18.90"}
+{"pos": 474, "unique_id": "test/number_theory/1128.json", "level": 5, "subject": "Number Theory", "status": "not_started", "gold": "2"}
+{"pos": 475, "unique_id": "test/precalculus/1133.json", "level": 5, "subject": "Precalculus", "status": "not_started", "gold": "3R^2"}
+{"pos": 476, "unique_id": "test/precalculus/695.json", "level": 2, "subject": "Precalculus", "status": "not_started", "gold": "(-\\infty, 0]"}
+{"pos": 477, "unique_id": "test/prealgebra/1356.json", "level": 4, "subject": "Prealgebra", "status": "not_started", "gold": "\\frac{4}{9}"}
+{"pos": 478, "unique_id": "test/geometry/172.json", "level": 5, "subject": "Geometry", "status": "not_started", "gold": "8"}
+{"pos": 479, "unique_id": "test/geometry/465.json", "level": 4, "subject": "Geometry", "status": "not_started", "gold": "120"}
+{"pos": 480, "unique_id": "test/counting_and_probability/1060.json", "level": 2, "subject": "Counting & Probability", "status": "not_started", "gold": "1260"}
+{"pos": 481, "unique_id": "test/intermediate_algebra/1411.json", "level": 4, "subject": "Intermediate Algebra", "status": "not_started", "gold": "440"}
+{"pos": 482, "unique_id": "test/algebra/567.json", "level": 1, "subject": "Algebra", "status": "not_started", "gold": "1"}
+{"pos": 483, "unique_id": "test/intermediate_algebra/1422.json", "level": 3, "subject": "Intermediate Algebra", "status": "not_started", "gold": "4"}
+{"pos": 484, "unique_id": "test/algebra/668.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "45"}
+{"pos": 485, "unique_id": "test/counting_and_probability/71.json", "level": 3, "subject": "Counting & Probability", "status": "not_started", "gold": "3"}
+{"pos": 486, "unique_id": "test/counting_and_probability/430.json", "level": 4, "subject": "Counting & Probability", "status": "not_started", "gold": "\\frac{1}{3}"}
+{"pos": 487, "unique_id": "test/algebra/276.json", "level": 2, "subject": "Algebra", "status": "not_started", "gold": "12"}
+{"pos": 488, "unique_id": "test/intermediate_algebra/1354.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "\\frac{1997}{2}"}
+{"pos": 489, "unique_id": "test/number_theory/1032.json", "level": 3, "subject": "Number Theory", "status": "not_started", "gold": "2220"}
+{"pos": 490, "unique_id": "test/precalculus/927.json", "level": 4, "subject": "Precalculus", "status": "not_started", "gold": "90^\\circ"}
+{"pos": 491, "unique_id": "test/algebra/1098.json", "level": 3, "subject": "Algebra", "status": "not_started", "gold": "6+9i"}
+{"pos": 492, "unique_id": "test/precalculus/263.json", "level": 3, "subject": "Precalculus", "status": "not_started", "gold": "\\begin{pmatrix} -2 \\\\ -14 \\\\ -7 \\end{pmatrix}"}
+{"pos": 493, "unique_id": "test/prealgebra/1908.json", "level": 3, "subject": "Prealgebra", "status": "not_started", "gold": "3"}
+{"pos": 494, "unique_id": "test/number_theory/109.json", "level": 4, "subject": "Number Theory", "status": "not_started", "gold": "4"}
+{"pos": 495, "unique_id": "test/algebra/2064.json", "level": 5, "subject": "Algebra", "status": "not_started", "gold": "81"}
+{"pos": 496, "unique_id": "test/algebra/246.json", "level": 4, "subject": "Algebra", "status": "not_started", "gold": "8"}
+{"pos": 497, "unique_id": "test/intermediate_algebra/1408.json", "level": 5, "subject": "Intermediate Algebra", "status": "not_started", "gold": "-2"}
+{"pos": 498, "unique_id": "test/geometry/73.json", "level": 2, "subject": "Geometry", "status": "not_started", "gold": "4"}
+{"pos": 499, "unique_id": "test/prealgebra/1512.json", "level": 5, "subject": "Prealgebra", "status": "not_started", "gold": "7\\pi"}

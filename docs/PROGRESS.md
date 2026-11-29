@@ -10,14 +10,14 @@ Status as of **2026-11-29**. This page summarises what has been run so far, what
 - **Concurrency is the biggest lever.** The best N so far is **N = 32 for 8B (S = 729, 13.5× B0)** and **N = 64 for 14B (S = 522, 17.4× B0)**. Beyond that the KV cache is full and S drops again (hypothesis H2 holds).
 - Accuracy on finished tasks is **95–99 %** in every run; concurrency changes how fast answers come, not the answers.
 - All numbers use **scorer version 2** (plan §3.6, by Michał Kukla): answers written as several adjacent boxes, e.g. `\boxed{-2}, \boxed{1}`, count as one list answer. Version 1 scored only the last box; re-scoring all 20 runs gave +33 correct answers and lost none.
-- **Qwen3.5-9B** looped endlessly with the Qwen3 sampling settings (S = 5). It now uses its own model card's settings; the rerun is in progress.
+- **Qwen3.5-9B B0** solves **24.3 ± 1.5** tasks per hour. With the Qwen3 sampling settings it looped endlessly (S = 5); with its own model card's settings (temperature 1.0, presence penalty 1.5) it gives no wrong answer at all, but it thinks about twice as long as Qwen3 (10.8k vs 5.3–5.6k tokens per answer) and 2 answers per run hit the 32,768-token limit.
 
 ## 1. What has been run
 
 | Exp | What | Models | Settings | Repeats | Status |
 |---|---|---|---|---|---|
 | B0 | naive baseline (plan §5.1) | Qwen3-8B, Qwen3-14B | BF16, N = 1, 48 GB | 3 | ✅ done |
-| B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | ⏳ running (first attempt with the Qwen3 settings looped, section 5) |
+| B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | ✅ done (the first attempt with the Qwen3 settings looped and is not reported, section 5) |
 | E3x | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | 8B: N ∈ {8, …, 128}; 14B: N ∈ {16, …, 128} | 1 | ✅ done (9 runs) |
 | E3 | the earlier sweep on the 500-task queue | Qwen3-8B, Qwen3-14B | only N where the 500 tasks were not used up: 8B N ∈ {2, 4}; 14B N ∈ {2, 4, 8} | 1 | ✅ kept (5 runs), identical to 5,000-task runs |
 
@@ -61,6 +61,14 @@ Numbers come from `figures/runs.csv`, which `scripts/plot_results.py` builds fro
 
 Every point except N = 1 is a single repeat. A difference of a few percent between neighbouring N can be noise; the repeats in section 6 will tell.
 
+### Qwen3.5-9B, B0 only (KV cache at 48 GB: 785k tokens in 27.3 GiB)
+
+| N | source | S | S(1800) | finished | accuracy on finished | tok/s | median latency, s | mean answer, tokens | truncated | Wh / correct |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | B0, 3 rep. | **24.3 ± 1.5** | 10 | 26 | 92 % (0 wrong, 2 truncated per run) | 80 | 82 | 10,769 | 2 | 15.3 |
+
+Qwen3.5-9B stores about 4× more tokens per GiB of KV cache than Qwen3-8B (≈ 36 vs 144 KiB per token). That fits a hybrid architecture in which only some layers keep a growing KV cache (plan §2.3).
+
 ### Charts
 
 To make the charts, run `uv run --group plots python scripts/plot_results.py`, which writes them to `figures/`:
@@ -91,7 +99,8 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 5. **Quality does not depend on N.** Accuracy on finished tasks is 95–98 % at every N > 1 (98–99 % for B0, which finishes only the first 30–55 tasks of the order), and truncation (hitting `max_tokens`) is at most 5 tasks per run. No run had a parse error or a server error.
 6. **Bigger is not better under a time budget.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every N (729 vs 522 at each model's best N).
 7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.7 → 0.55 Wh) and 17× for 14B (13.3 → 0.76 Wh).
-8. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B and ±1.0 for 14B (SD).
+8. **Qwen3.5-9B: same speed, twice the thinking.** It decodes as fast as Qwen3-8B (80 vs 82 tok/s at N = 1) but writes answers about twice as long, so it finishes half as many tasks (26 vs 55) and S is 24 instead of 54. It never answers wrongly: everything it loses is 2 answers per run that hit `max_tokens` (32,768, the card's recommendation; its 81,920 for hard math does not fit the 40,960 context). Because its KV cache per token is about 4× smaller, it may gain more from concurrency than Qwen3; that needs a sweep.
+9. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B, ±1.0 for 14B and ±1.5 for Qwen3.5-9B (SD).
 
 ## 4. Why every result counts as a 5,000-task run
 
@@ -117,9 +126,9 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 
 | Step | Who / when |
 |---|---|
-| Qwen3.5-9B B0 (3 repeats, own sampling settings) | running; the job started before scorer version 2, so run `scripts/rescore.py --write` after copying |
 | Update the two notebooks for the 5,000-task runs: they were made for the earlier B0/E3 runs (section 7) and stop on the current `results/` | open |
 | 2 more repeats (r1, r2) of E3x at N = 32 and 64 for both models, to confirm **N\*** (now 32 for 8B, 64 for 14B) | next |
+| Concurrency sweep for Qwen3.5-9B (E3x config for it, N ∈ {8, …, 128}): its small KV cache per token makes it the model most likely to profit from large N | to decide |
 | Optional: E3x at the N still taken from E3 (8B N = 2, 4; 14B N = 2, 4, 8), only if a fully uniform sweep is wanted; the results would be identical | low priority |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
 | E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*}, all on the 5,000-task queue | per plan §9, Stage 3 |

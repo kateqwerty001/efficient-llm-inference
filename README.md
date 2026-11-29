@@ -100,7 +100,7 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines (Qwen3-8B, Qwen3-14B) and the concurrency sweep on the 5,000-task queue are done (best N: 32 for 8B, 64 for 14B); Qwen3.5-9B B0 is running with its own sampling settings. All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+B0 baselines (Qwen3-8B, Qwen3-14B, Qwen3.5-9B) and the concurrency sweep for Qwen3-8B and Qwen3-14B on the 5,000-task queue are done (best N: 32 for 8B, 64 for 14B). All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 ## Licence
 
