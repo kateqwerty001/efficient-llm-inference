@@ -6,8 +6,8 @@ Reads summary.json, config.yaml, tasks.jsonl and timeseries.csv of every finishe
 PNG figures plus one CSV table (one row per run) to the output folder.
 
 Usage (laptop):
-  uv run --group plots python scripts/plot_results.py                # all runs -> figures/
-  uv run --group plots python scripts/plot_results.py --out figs/ --exp B0,E3
+  uv run --group plots python scripts/plot_results.py                # B0 + E3x + E3 -> figures/
+  uv run --group plots python scripts/plot_results.py --out figs/ --exp B0,E3x,B1
 
 Figures:
   00_repeats_mean_sd       configurations with >= 2 repeats: mean, +-1 SD and every repeat,
@@ -19,12 +19,15 @@ Figures:
   03_throughput_vs_N       output tokens/s vs N
   04_latency_vs_N          per-task latency (median, p95) vs N
   05_kv_usage_over_time    KV-cache usage over the hour, one line per N
-  06_status_breakdown      task outcomes per run (correct, incorrect, truncated, timeout, ...)
+  06_status_breakdown      outcomes of the tasks each run started (correct, incorrect, ...)
   07_accuracy_by_level     accuracy on finished tasks by difficulty level, per model at its best N
   08_energy_per_correct    GPU energy per correct answer vs N
   09_output_len_by_level   median generated tokens by level (all runs), per model
-Hollow markers: the run used up the whole task queue (no task left unstarted), so S is capped
-by the queue, not by speed (see the E3x 5,000-task runs).
+Runs: by default B0 (N = 1) and the concurrency sweep (N >= 2), all counted as 5,000-task runs
+(docs/EXPERIMENT_PLAN.md §13). The first 500 tasks of the 5,000-task queue are the 500-task queue,
+with the same seeds, so a run on the 500-task queue that still had unstarted tasks at the end of
+the hour is identical to a 5,000-task run. Such runs are used (B0, E3 at N without an E3x run);
+runs that used up the 500-task queue before the hour ended are left out.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import yaml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_EXPERIMENTS = "B0,E3,E3x"  # all counted as 5,000-task runs (plan §13)
 
 # Colours: the team's model colours (identity = model) and one validated ordinal blue ramp
 # (magnitude = N). Fixed order, never cycled: a model keeps its colour in every figure.
@@ -65,6 +69,7 @@ STATUS = [  # (status, label, colour); reserved status colours, plus neutral gre
     ("error", "error / unparsable", "#6a4ce2"),
     ("not_started", "not started", "#c8c8c8"),
 ]
+STATUS_STARTED = [x for x in STATUS if x[0] != "not_started"]
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update(
@@ -101,6 +106,9 @@ def load_runs(results: Path, experiments: set[str] | None) -> list[dict]:
         if experiments and cfg["experiment"] not in experiments:
             continue
         s = json.loads(sp.read_text("utf-8"))
+        short = "5000" not in str(cfg["run"]["order_file"])
+        if short and s["status_counts"].get("not_started", 0) == 0:
+            continue  # used up the 500-task queue: S is capped by the queue, not comparable
         runs.append(
             {
                 "dir": d,
@@ -108,9 +116,8 @@ def load_runs(results: Path, experiments: set[str] | None) -> list[dict]:
                 "model": cfg["model"]["served_name"],
                 "N": int(cfg["run"]["concurrency"]),
                 "repeat": int(cfg["run"].get("repeat", 0)),
-                "queue": 5000 if "5000" in str(cfg["run"]["order_file"]) else 500,
                 "s": s,
-                "saturated": s["status_counts"].get("not_started", 0) == 0,
+                "short_queue": short,
             }
         )
     return runs
@@ -140,19 +147,15 @@ def model_color(model: str, order: list[str]) -> str:
 
 
 def sweep(runs: list[dict], model: str, key):
-    """Per N: mean and SD of `key(summary)` over repeats, repeat count, queue-capped flag.
-
-    B0 is N = 1, E3/E3x the other N; runs on the 5,000-task queue (E3x) replace E3 at that N.
-    """
+    """Per N: mean and SD of `key(summary)` over repeats, and the repeat count."""
     by_n: dict[int, list[dict]] = defaultdict(list)
     for r in runs:
         if r["model"] == model:
             by_n[r["N"]].append(r)
-    ns, ys, sds, cnt, sat = [], [], [], [], []
+    ns, ys, sds, cnt = [], [], [], []
     for n in sorted(by_n):
         group = by_n[n]
-        big = [r for r in group if r["queue"] == 5000]
-        group = big or group  # a run on the long queue is never capped by the queue
+        group = [r for r in group if not r["short_queue"]] or group  # prefer 5,000-task runs
         vals = [key(r["s"]) for r in group if key(r["s"]) is not None]
         if not vals:
             continue
@@ -160,17 +163,16 @@ def sweep(runs: list[dict], model: str, key):
         ys.append(st.mean(vals))
         sds.append(st.stdev(vals) if len(vals) > 1 else 0.0)
         cnt.append(len(vals))
-        sat.append(all(r["saturated"] for r in group) and not big)
-    return ns, ys, sds, cnt, sat
+    return ns, ys, sds, cnt
 
 
 def plot_sweep(ax, runs, models, key, label=None, ls="-", sd_labels=False):
     for m in models:
-        ns, ys, sds, cnt, sat = sweep(runs, m, key)
+        ns, ys, sds, cnt = sweep(runs, m, key)
         if not ns:
             continue
         c = model_color(m, models)
-        ax.plot(ns, ys, ls, color=c, label=label or m, zorder=2)
+        ax.plot(ns, ys, ls, color=c, marker="o", label=label or m, zorder=3)
         # error bars: +-1 SD over repeats, only where there are at least 2 repeats
         rep_n = [(n, y, sd) for n, y, sd, k in zip(ns, ys, sds, cnt, strict=True) if k > 1]
         if rep_n:
@@ -182,8 +184,6 @@ def plot_sweep(ax, runs, models, key, label=None, ls="-", sd_labels=False):
                     ax.annotate(f"\u00b1{sd:.1f}", (n, y), xytext=(9, -3),
                                 textcoords="offset points", fontsize=8, color=INK2,
                                 va="top")  # fmt: skip
-        for n, y, s in zip(ns, ys, sat, strict=True):
-            ax.plot(n, y, "o", color=c, mfc="white" if s else c, mec=c, mew=2, zorder=3, ls="none")
     ax.set_xscale("log", base=2)
     ax.set_xlabel("concurrency N (parallel requests)")
 
@@ -206,7 +206,7 @@ def fig_score(runs, models, out, written):
     axes[0].set_ylabel("correct answers")
     sd_txt = []  # SDs are often smaller than the marker, so also list them in the note
     for m in models:
-        ns, _, sds, cnt, _ = sweep(runs, m, lambda s: s.get("S"))
+        ns, _, sds, cnt = sweep(runs, m, lambda s: s.get("S"))
         sd_txt += [f"{m} N={n}: {sd:.1f} ({k} rep.)" for n, sd, k in zip(ns, sds, cnt, strict=True)
                    if k > 1]  # fmt: skip
     reps = sorted({len({r["repeat"] for r in runs if r["model"] == m and r["N"] == n})
@@ -218,7 +218,8 @@ def fig_score(runs, models, out, written):
         "Points: mean over repeats; error bars: \u00b11 SD over repeats (drawn only where a point"
         f" has \u2265 2 repeats; repeats per point: {', '.join(map(str, reps))})."
         "\nSD of S: " + ("; ".join(sd_txt) or "none yet") + "."
-        "\nHollow marker: all queued tasks were started (S capped by the 500-task queue).",
+        "\nN = 1: baseline B0; N \u2265 2: concurrency sweep (E3x; E3 where the 500-task queue"
+        " was not used up within the hour, which is identical to a 5,000-task run).",
         color=INK2,
         fontsize=8.5,
     )
@@ -241,15 +242,15 @@ def fig_repeats(runs, models, out, written):
     """Every configuration with >= 2 repeats: mean, +-1 SD and each repeat, on its own scale."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for r in runs:
-        groups[(r["exp"], r["model"], r["N"], r["queue"])].append(r)
+        groups[(r["exp"], r["model"], r["N"])].append(r)
     groups = {k: v for k, v in groups.items() if len({r["repeat"] for r in v}) > 1}
     if not groups:
         return
-    keys = sorted(groups, key=lambda k: (k[0], models.index(k[1]), k[2], k[3]))
+    keys = sorted(groups, key=lambda k: (k[0], models.index(k[1]), k[2]))
     ncol = 4
     nrow = -(-len(REPEAT_METRICS) // ncol)
     fig, axes = plt.subplots(nrow, ncol, figsize=(3.3 * ncol, 3.0 * nrow), squeeze=False)
-    labels = [f"{k[1]}\n{k[0]} N={k[2]}" + (" 5k" if k[3] == 5000 else "") for k in keys]
+    labels = [f"{k[1]}\n{k[0]} N={k[2]}" for k in keys]
     for ax, (_, title, fn) in zip(axes.flat, REPEAT_METRICS, strict=False):
         for i, k in enumerate(keys):
             vals = [v for v in (fn(r["s"]) for r in groups[k]) if v is not None]
@@ -292,9 +293,9 @@ def fig_repeat_curves(runs, models, out, written):
     """S(t) for each configuration with >= 2 repeats, on its own scale: mean, +-1 SD, repeats."""
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for r in runs:
-        groups[(r["exp"], r["model"], r["N"], r["queue"])].append(r)
+        groups[(r["exp"], r["model"], r["N"])].append(r)
     keys = [k for k in groups if len({r["repeat"] for r in groups[k]}) > 1]
-    keys.sort(key=lambda k: (k[0], models.index(k[1]), k[2], k[3]))
+    keys.sort(key=lambda k: (k[0], models.index(k[1]), k[2]))
     if not keys:
         return
     fig, axes = plt.subplots(1, len(keys), figsize=(5 * len(keys), 3.8), squeeze=False)
@@ -327,12 +328,12 @@ def fig_over_time(runs, models, out, written):
     fig, axes = plt.subplots(1, len(models), figsize=(5.5 * len(models), 4.2), sharey=True)
     axes = [axes] if len(models) == 1 else list(axes)
     for ax, m in zip(axes, models, strict=True):
-        groups: dict[tuple, list[dict]] = defaultdict(list)
+        groups: dict[int, list[dict]] = defaultdict(list)
         for r in runs:
             if r["model"] == m:
-                groups[(r["N"], r["queue"])].append(r)
+                groups[r["N"]].append(r)
         ends_at = []
-        for (n, queue), rs in sorted(groups.items()):
+        for n, rs in sorted(groups.items()):
             grid = [i / 6 for i in range(0, 361)]  # every 10 s, in minutes
             curves = []
             for r in rs:
@@ -353,7 +354,7 @@ def fig_over_time(runs, models, out, written):
                 hi.append(mu + sd)
             c = n_color(n)
             k = len(rs)
-            lab = f"N={n}" + (" (5k)" if queue == 5000 else "") + (f" ({k} rep.)" if k > 1 else "")
+            lab = f"N={n}" + (f" ({k} rep.)" if k > 1 else "")
             ax.plot(xs, mean, color=c, lw=1.6, label=lab)
             if k > 1:
                 ax.fill_between(xs, lo, hi, color=c, alpha=0.25, lw=0)
@@ -437,30 +438,68 @@ def fig_kv(runs, models, out, written):
 
 
 def fig_status(runs, models, out, written):
-    rows = sorted(runs, key=lambda r: (models.index(r["model"]), r["N"], r["queue"], r["repeat"]))
-    rows = [r for r in rows if r["queue"] == 500]  # 5k runs have 4,500+ not-started tasks
-    if not rows:
+    """Outcomes of the started tasks: one panel per model, baseline rows apart from the sweep."""
+    panels = []
+    for m in models:
+        rs = sorted((r for r in runs if r["model"] == m), key=lambda r: (r["N"], r["repeat"]))
+        base = [r for r in rs if r["N"] == 1]
+        sweep_rs = [r for r in rs if r["N"] > 1]
+        if rs:
+            panels.append((m, base, sweep_rs))
+    if not panels:
         return
-    fig, ax = plt.subplots(figsize=(9, 0.32 * len(rows) + 1.4))
-    labels = []
-    for i, r in enumerate(rows):
-        sc = dict(r["s"]["status_counts"])
-        sc["error"] = sc.get("error", 0) + sc.get("parse_error", 0)
-        left = 0
-        for key, _, color in STATUS:
-            v = sc.get(key, 0)
-            if v:
-                ax.barh(i, v, left=left, color=color, height=0.78, edgecolor="white", lw=1)
-            left += v
-        labels.append(f"{r['model']}  N={r['N']}  r{r['repeat']}")
-    ax.set_yticks(range(len(rows)), labels, fontsize=8.5)
-    ax.invert_yaxis()
-    ax.set_xlabel("tasks (500-task queue)")
-    ax.grid(axis="y", visible=False)
-    ax.set_title("Task outcomes per run", loc="left")
-    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in STATUS]
-    ax.legend(handles, [lab for _, lab, _ in STATUS], loc="upper center",
-              bbox_to_anchor=(0.5, -0.04 - 0.6 / len(rows)), ncol=3, fontsize=8.5)  # fmt: skip
+    gap = 0.9  # vertical space between the baseline block and the sweep block
+    height = max(len(b) + len(sw) + (gap if b and sw else 0) for _, b, sw in panels)
+    xmax = max(r["s"]["tasks_finished"] + r["s"]["status_counts"].get("timeout", 0) for r in runs)
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.6 * len(panels), 0.42 * height + 2.0),
+                             sharex=True, squeeze=False)  # fmt: skip
+    for ax, (m, base, sweep_rs) in zip(axes[0], panels, strict=True):
+        c = model_color(m, models)
+        ys, labels, y = [], [], 0.0
+        blocks = []
+        for name, rs in (("Baseline B0 (N = 1)", base), ("Concurrency sweep", sweep_rs)):
+            if not rs:
+                continue
+            if blocks:
+                y += gap
+            top = y
+            for r in rs:
+                sc = dict(r["s"]["status_counts"])
+                sc["error"] = sc.get("error", 0) + sc.get("parse_error", 0)
+                left = 0
+                for key, _, color in STATUS_STARTED:
+                    v = sc.get(key, 0)
+                    if v:
+                        ax.barh(y, v, left=left, color=color, height=0.74, edgecolor="white",
+                                lw=1)  # fmt: skip
+                    left += v
+                ax.annotate(f"S = {sc.get('correct', 0)}", (left, y), xytext=(4, 0),
+                            textcoords="offset points", va="center", fontsize=8,
+                            color=INK)  # fmt: skip
+                ys.append(y)
+                labels.append(f"repeat {r['repeat']}" if r["N"] == 1 else f"N = {r['N']}")
+                y += 1
+            blocks.append((name, top, y - 1))
+        for name, top, _bottom in blocks:
+            ax.annotate(name, (0, top - 0.62), xycoords=("axes fraction", "data"), xytext=(8, 0),
+                        textcoords="offset points", fontsize=9, color=INK2, fontweight="bold",
+                        va="bottom", annotation_clip=False)  # fmt: skip
+        if len(blocks) == 2:
+            ax.axhline(blocks[0][2] + 0.5 + gap / 2, color=GRID, lw=1.2)
+        ax.set_yticks(ys, labels, fontsize=8.5)
+        ax.set_ylim(height - 0.4, -1.1)
+        ax.set_xlim(0, xmax * 1.13)
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("tasks started in 1 h")
+        ax.spines["left"].set_color(c)
+        ax.spines["left"].set_linewidth(3)
+        ax.set_title(m, loc="left", color=INK, fontweight="bold", pad=14)
+    fig.suptitle("Outcomes of the started tasks, per run (S = correct answers in 1 h)", x=0.01,
+                 ha="left", color=INK, fontsize=11)  # fmt: skip
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c) for _, _, c in STATUS_STARTED]
+    fig.legend(handles, [lab for _, lab, _ in STATUS_STARTED], loc="lower center",
+               bbox_to_anchor=(0.5, -0.02), ncol=len(STATUS_STARTED), fontsize=8.5)  # fmt: skip
+    fig.tight_layout(rect=(0, 0.06, 1, 0.97))
     finish(fig, out, "06_status_breakdown", written)
 
 
@@ -525,8 +564,8 @@ def fig_len(runs, models, out, written):
 
 
 def write_table(runs, out: Path) -> None:
-    cols = ["experiment", "model", "N", "repeat", "queue", "S", "S(900)", "S(1800)",
-            "tasks_finished", "saturated", "accuracy_finished", "throughput_tok_s",
+    cols = ["experiment", "model", "N", "repeat", "S", "S(900)", "S(1800)",
+            "tasks_finished", "accuracy_finished", "throughput_tok_s",
             "latency_median_s", "latency_p95_s", "ttft_median_s", "kv_usage_mean", "preemptions",
             "energy_wh", "energy_wh_per_correct", "run_id"]  # fmt: skip
     with (out / "runs.csv").open("w", newline="", encoding="utf-8") as f:
@@ -534,8 +573,8 @@ def write_table(runs, out: Path) -> None:
         w.writerow(cols)
         for r in sorted(runs, key=lambda r: (r["model"], r["exp"], r["N"], r["repeat"])):
             s = r["s"]
-            w.writerow([r["exp"], r["model"], r["N"], r["repeat"], r["queue"], s["S"],
-                        s.get("S(900)"), s.get("S(1800)"), s["tasks_finished"], r["saturated"],
+            w.writerow([r["exp"], r["model"], r["N"], r["repeat"], s["S"],
+                        s.get("S(900)"), s.get("S(1800)"), s["tasks_finished"],
                         s.get("accuracy_finished"), s.get("throughput_tok_s"),
                         (s.get("latency_s") or {}).get("median"),
                         (s.get("latency_s") or {}).get("p95"),
@@ -549,9 +588,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--results", default=str(ROOT / "results"))
     ap.add_argument("--out", default=str(ROOT / "figures"))
-    ap.add_argument("--exp", default=None, help="comma-separated experiments, e.g. B0,E3,E3x")
+    ap.add_argument("--exp", default=DEFAULT_EXPERIMENTS,
+                    help=f"comma-separated experiments (default {DEFAULT_EXPERIMENTS};"
+                    " 'all' = every experiment found)")  # fmt: skip
     a = ap.parse_args(argv)
-    exps = set(a.exp.split(",")) if a.exp else None
+    exps = None if a.exp == "all" else set(a.exp.split(","))
     runs = load_runs(Path(a.results), exps)
     if not runs:
         print(f"no finished runs (summary.json) under {a.results}", file=sys.stderr)
