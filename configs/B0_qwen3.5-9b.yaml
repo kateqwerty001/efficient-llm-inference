@@ -12,5 +12,13 @@ model:
   served_name: qwen3.5-9b
   licence: Apache-2.0  # see THIRD_PARTY_LICENSES.md
 
+# Qwen3.5 model card (pinned revision), "Best Practices", thinking mode for general tasks.
+# With the Qwen3 values from base.yaml (temperature 0.6, presence_penalty 0) Qwen3.5 falls into
+# endless repetition: 7 of 12 answers hit max_tokens in the first B0 run. docs/EXPERIMENT_PLAN.md
+# §3.3 and §13 (2026-11-29). top_p, top_k, min_p, repetition_penalty, max_tokens: as in base.yaml.
+generation:
+  temperature: 1.0
+  presence_penalty: 1.5
+
 run:
   concurrency: 1

@@ -142,8 +142,8 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 | Setting | Value | Reason |
 |---|---|---|
 | Thinking mode | **ON** (`enable_thinking=True`) | Long chain-of-thought is the regime we study. |
-| Temperature / top_p / top_k / min_p | 0.6 / 0.95 / 20 / 0 | Qwen's recommendation for thinking mode. Greedy decoding causes repetition loops in Qwen3. |
-| Presence / repetition penalty | 0 / 1.0 (off) | Default. |
+| Temperature / top_p / top_k / min_p | 0.6 / 0.95 / 20 / 0 (Qwen3) · **1.0** / 0.95 / 20 / 0 (Qwen3.5) | Each model uses its own card's recommendation for thinking mode. Greedy decoding causes repetition loops in Qwen3. |
+| Presence / repetition penalty | 0 / 1.0 (Qwen3) · **1.5** / 1.0 (Qwen3.5) | Qwen3: default. Qwen3.5: its card recommends `presence_penalty` 1.5 against endless repetition; with 0 it looped in 7 of 12 answers (§13, 2026-11-29). Set in `configs/B0_qwen3.5-9b.yaml`. |
 | `max_tokens` (output) | **32768** | Qwen's recommendation for reasoning. Under 2% of answers may hit it. *Measured (B0 + E3, 20 runs):* at most 3 of 500 per run (≤ 0.6 %). |
 | `max_model_len` | **40960** | Qwen3 native context (prompt plus output). **VERIFY** for Qwen3.5. |
 | Prompt | System prompt: none. User: `{problem}\n\nPlease reason step by step, and put your final answer within \boxed{}.` | Qwen's recommended math prompt. |
@@ -775,3 +775,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-28 | Stage 1 calibration not run as a separate stage (time). KV capacity, truncation and parse-error rates and the accuracy ceiling are taken from the B0/E3 runs instead (§7.6, §9 status) | proposed (team) |
 | 2026-11-28 | Nodes verified identical (GPU, driver 615.71.09, CUDA 13.4, PCIe Gen5); jobs may run on either stud-2 or stud-3 (§3.1) | Bokhan |
 | 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | proposed (team) |
+| 2026-11-29 | Sampling settings per model, from each model's card (thinking mode, general tasks). Qwen3.5-9B: temperature 1.0, presence_penalty 1.5 (Qwen3 values unchanged). Reason: first Qwen3.5 B0 run with the Qwen3 values (0.6 / 0) looped endlessly (S = 5, 7 of 12 finished answers truncated at 32,768 tokens, mostly level 1–2). That run is kept as a diagnostic, not reported | proposed (team) |
