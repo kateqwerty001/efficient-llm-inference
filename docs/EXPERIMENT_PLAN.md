@@ -177,9 +177,11 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 ### 3.6 Answer extraction and scoring
 
 1. Split the output at the last `</think>`. If `</think>` is missing, the answer was truncated in its thinking (`finish_reason = length`), so the status is `truncated`.
-2. From the text after `</think>`, take the **last** `\boxed{...}` (with balanced-brace parsing). If there is none, the status is `parse_error`.
-3. Compare with the reference using **`math-verify`** (Hugging Face), pinned version: `verify(parse(gold), parse(pred))`.
+2. From the text after `</think>`, take the **last** `\boxed{...}` (with balanced-brace parsing), together with the boxes directly before it that form one list with it: only separators (spaces, commas, `$`, `\quad`, "and", "or") stand between them. `\boxed{-2}, \boxed{1}` gives `-2, 1`; `first \boxed{1} then \boxed{2}` still gives `2`. If there is no box, the status is `parse_error`.
+3. Compare with the reference using **`math-verify`** (Hugging Face), pinned version: `verify(parse(gold), parse(pred))`. It compares lists as sets, so `-2, 1` matches `1, -2`, and `1 + \sqrt{19}, 1 - \sqrt{19}` matches `1 \pm \sqrt{19}`. Timeout 5 s on Linux; none on Windows, where math-verify's timeout does not work (offline rescoring only).
 4. Status is `correct` or `incorrect`.
+
+This is **scorer version 2** (§13, 2026-11-28), recorded as `scorer_version` in every `summary.json`. Version 1 used only the last box. `scripts/rescore.py` re-scores finished runs from their saved outputs; it changes only answer-dependent fields.
 
 Unit-test the extractor on edge cases: nested braces, `\boxed` inside thinking, multiple boxes, `\dfrac` vs `\frac`, intervals, units, degrees.
 
@@ -274,7 +276,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
                          └─ speed (techniques) ┘   └─ quality (quantisation risk) ┘
 ```
 
-*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the early E3 runs that finished all 500 tasks (BF16, 48 GB) gave accuracy ceilings on MATH-500 of **95.6–96.0 %** for Qwen3-8B (N = 32, 64, 128) and **97.0 %** for Qwen3-14B (N = 32). Those runs are no longer reported as results (§13 2026-11-29); they remain in git history (commit `0784915`, `results/E3/`). On the 5,000-task queue, accuracy on finished tasks is 96.2–97.2 % (8B) and 96.7–97.7 % (14B) in every run, consistent with these ceilings.
+*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the early E3 runs that finished all 500 tasks (BF16, 48 GB) gave accuracy ceilings on MATH-500 of **96.2–96.4 %** for Qwen3-8B (N = 32, 64, 128) and **97.4 %** for Qwen3-14B (N = 32) (scorer version 2, §3.6). Those runs are no longer reported as results (§13 2026-11-29); they remain in git history (commit `0784915`, `results/E3/`). On the 5,000-task queue, accuracy on finished tasks is 96.8–97.8 % (8B) and 97.1–98.3 % (14B) in every run, consistent with these ceilings.
 
 ---
 
@@ -354,16 +356,16 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 | Accuracy on finished tasks | ≈ (outputs are not changed) |
 | **S(T)** | ↑ then flat or ↓ (**H2**: peak at intermediate N) |
 
-*Measured (5,000-task queue; N = 1 is B0 with 3 repeats, every other N 1 repeat; details in [`PROGRESS.md`](PROGRESS.md)):*
+*Measured (5,000-task queue, scorer version 2; N = 1 is B0 with 3 repeats, every other N 1 repeat; details in [`PROGRESS.md`](PROGRESS.md)):*
 
 | | Qwen3-8B | Qwen3-14B |
 |---|---|---|
-| S at N = 1 → 16 | 53 → 503 (9.5×) | 29 → 390 (13.3×) |
-| **Best N (N\*, provisional)** | **32: S = 725** | **64: S = 519** |
-| S beyond N\* | 610 (N = 64), 659 (N = 128) | 493 (N = 128) |
+| S at N = 1 → 16 | 54 → 507 (9.4×) | 30 → 390 (13.0×) |
+| **Best N (N\*, provisional)** | **32: S = 729** | **64: S = 522** |
+| S beyond N\* | 613 (N = 64), 664 (N = 128) | 495 (N = 128) |
 | Peak throughput | 1,154 tok/s at N = 32 | 708 tok/s at N = 64 |
 | KV cache binding (mean usage ≥ 90 %, preemptions in the thousands) | from N = 64 | from N = 32 |
-| Accuracy on finished tasks | 94–97 % at every N | 97–98 % at every N |
+| Accuracy on finished tasks | 95–98 % at every N | 97–99 % at every N |
 
 **H2 holds:** S peaks at an intermediate N, just below the point where the KV cache fills up (8B: no preemptions at N = 32, 2,583 at N = 64). The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level). N\* is provisional until the points around the peak (N = 32, 64) have 3 repeats.
 
@@ -572,7 +574,7 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 |---|---|
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3/E3x; and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
-| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 53.0 ± 2.0 and 29.3 ± 1.2). Qwen3.5-9B: first run looped with the Qwen3 sampling settings (§13 2026-11-29); rerun with its own settings is running |
+| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 54.0 ± 2.0 and 30.0 ± 1.0, scorer version 2). Qwen3.5-9B: first run looped with the Qwen3 sampling settings (§13 2026-11-29); rerun with its own settings is running |
 | 3 Sweeps | concurrency sweep done on the 5,000-task queue (1 repeat; provisional N\* = 32 for 8B, 64 for 14B). Next: repeats at N = 32, 64; then B1, E1, E2, E4, E5 |
 
 ### Stage 0: infrastructure (no results yet)
@@ -776,5 +778,7 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-28 | Stage 1 calibration not run as a separate stage (time). KV capacity, truncation and parse-error rates and the accuracy ceiling are taken from the B0/E3 runs instead (§7.6, §9 status) | proposed (team) |
 | 2026-11-28 | Nodes verified identical (GPU, driver 615.71.09, CUDA 13.4, PCIe Gen5); jobs may run on either stud-2 or stud-3 (§3.1) | Bokhan |
 | 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | superseded 2026-11-29 (E3x results exist) |
+| 2026-11-28 | Scorer version 2 (§3.6): adjacent `\boxed{}` form one list answer; math-verify without timeout on Windows. All 20 B0/E3 runs re-scored from their saved outputs with `scripts/rescore.py`: +34 correct answers in total (+0 to +4 per run), none lost, no other status changed. Queued runs are re-scored the same way after copying | proposed (Kukla) |
+| 2026-11-29 | Scorer version 2 merged into `main`; every reported run (B0, E3, E3x) re-scored with `scripts/rescore.py`: +33 correct answers against version 1 (B0 +0 to +1 per repeat, E3x +0 to +5 per run), none lost. N\* unchanged (8B: 725 → 729 at N = 32; 14B: 519 → 522 at N = 64). `scripts/latex_tables.py` follows the run selection of `scripts/plot_results.py` | Bokhan |
 | 2026-11-29 | The 5,000-task queue (`data/math5000_order.json`) is the queue for all scored runs from now on. All reported runs count as 5,000-task runs. The first 500 tasks of the 5,000-task queue are the 500-task queue with the same seeds, so a run on the 500-task queue that still had unstarted tasks when the hour ended is identical to a 5,000-task run. Reported: B0 (N = 1, never past ~60 tasks), E3x (N ≥ 2), and E3 where the 500-task queue was not used up within the hour and no E3x run exists at that N (8B N = 2, 4; 14B N = 2, 4, 8). E3 runs with an E3x run at the same model and N were removed from `results/`. Runs that used up the 500-task queue are never reported (`scripts/plot_results.py` drops them) | Bokhan |
 | 2026-11-29 | Sampling settings per model, from each model's card (thinking mode, general tasks). Qwen3.5-9B: temperature 1.0, presence_penalty 1.5 (Qwen3 values unchanged). Reason: first Qwen3.5 B0 run with the Qwen3 values (0.6 / 0) looped endlessly (S = 5, 7 of 12 finished answers truncated at 32,768 tokens, mostly level 1–2). That run is kept as a diagnostic, not reported | proposed (team) |

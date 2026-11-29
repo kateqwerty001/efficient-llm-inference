@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The efficient-llm-inference authors
 import pytest
 
-from llm_inference.scoring import answer_region, is_equivalent, last_boxed, score
+from llm_inference.scoring import answer_region, final_answer, is_equivalent, last_boxed, score
 
 
 @pytest.mark.parametrize(
@@ -22,6 +22,30 @@ from llm_inference.scoring import answer_region, is_equivalent, last_boxed, scor
 )
 def test_last_boxed(text, expected):
     assert last_boxed(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # one list answer written as several boxes (seen in B0/E3 outputs)
+        (r"\boxed{-2}, \boxed{1}", "-2, 1"),
+        (r"$$\boxed{3}, \quad \boxed{5}, \quad \boxed{7}.$$", "3, 5, 7"),
+        (r"$\boxed{3}$, $\boxed{5}$, and $\boxed{7}$.", "3, 5, 7"),
+        (
+            r"\boxed{1 + \sqrt{19}} \text{ and } \boxed{1 - \sqrt{19}}",
+            r"1 + \sqrt{19}, 1 - \sqrt{19}",
+        ),
+        # a single box, or boxes separated by real text: only the last one counts (as before)
+        (r"so \boxed{5}", "5"),
+        (r"first \boxed{1} then \boxed{2}", "2"),
+        (r"\boxed{1} is wrong, so \boxed{2}", "2"),
+        (r"\boxed{\boxed{5}}", "5"),
+        (r"\boxed{a} and \boxed{b", "a"),
+        ("no box here", None),
+    ],
+)
+def test_final_answer(text, expected):
+    assert final_answer(text) == expected
 
 
 def test_answer_region_ignores_box_in_thinking():
@@ -59,3 +83,17 @@ def test_score_statuses():
     assert score("5", "<think>x</think>five")["status"] == "parse_error"
     assert score("5", "<think>x")["status"] == "truncated"
     assert score("5", r"<think>x</think>\boxed{5}", finish_reason="length")["status"] == "truncated"
+
+
+@pytest.mark.parametrize(
+    ("gold", "answer", "status"),
+    [  # real answer endings from the B0/E3 runs (scored incorrect by scorer version 1)
+        ("-2,1", r"The only integer roots are: $$\boxed{-2}, \boxed{1}$$", "correct"),
+        ("1,-2", r"$$\boxed{-2}, \boxed{1}$$", "correct"),
+        ("3, 5, 7", r"$$\boxed{3}, \quad \boxed{5}, \quad \boxed{7}.$$", "correct"),
+        (r"1 \pm \sqrt{19}", r"$$\boxed{1 + \sqrt{19}}, \boxed{1 - \sqrt{19}}$$", "correct"),
+        ("-2,1", r"$$\boxed{1}$$", "incorrect"),  # one root missing stays wrong
+    ],
+)
+def test_score_list_answer_in_several_boxes(gold, answer, status):
+    assert score(gold, "<think>x</think>" + answer)["status"] == status

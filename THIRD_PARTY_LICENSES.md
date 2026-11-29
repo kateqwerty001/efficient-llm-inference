@@ -17,7 +17,7 @@ Status column:
 
 | Asset | Where | Licence | Copyright | Source | Status |
 |---|---|---|---|---|---|
-| Other 4,500 MATH test problems (from PRM800K `prm800k/math_splits/train.jsonl`, `test/` ids, commit `7ecc794`) | `data/math_extra/` (gitignored), built by `scripts/fetch_math_extra.py` | MIT | © 2021 Dan Hendrycks (MATH); © 2023 OpenAI (PRM800K) | [PRM800K](https://github.com/openai/prm800k) | verified (2026-11-27) |
+| Other 4,500 MATH test problems (from PRM800K `prm800k/math_splits/train.jsonl`, `test/` ids, commit `7ecc794`) | `data/math_extra/` (gitignored), built by `scripts/fetch_math_extra.py`; the `train/` problems of the same file are read only by `notebooks/eda.ipynb` (cached in `data/math_extra/`) | MIT | © 2021 Dan Hendrycks (MATH); © 2023 OpenAI (PRM800K) | [PRM800K](https://github.com/openai/prm800k) | verified (2026-11-27) |
 
 Not committed: the original MATH dataset was taken down from Hugging Face after a DMCA notice (the problems come from AoPS competitions), so we only download it where needed. Only the task ids are committed (`data/math5000_order.json`).
 
@@ -58,6 +58,7 @@ Versions are the ones pinned in `uv.lock` (2026-11-26). Licences were read from 
 | `kiwisolver` | 1.5.1 | BSD-3-Clause | dependency of matplotlib | verified (2026-11-28) |
 | `pyparsing` | 3.3.3 | MIT | dependency of matplotlib | verified (2026-11-28) |
 | `python-dateutil` | 4.0.0 | Apache-2.0 OR BSD-3-Clause | dependency of matplotlib | verified (2026-11-28) |
+| `jupyter` / `ipython` / `nbconvert` | 1.1.1 / 9.19.1 / 7.17.2 | BSD-3-Clause | running the notebooks (`notebooks/*.ipynb`; not in `uv.lock`, added with `uv run --with jupyter`) | verified (2026-11-29) |
 | `math-verify` | 0.9.0 | Apache-2.0 | answer equivalence | verified (2026-11-26) |
 | `wandb` (client SDK) | 0.31.2 | MIT | live monitoring | verified (2026-11-26) |
 | PyYAML | 6.0.x | MIT | configs | verified (2026-11-26) |

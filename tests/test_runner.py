@@ -121,9 +121,32 @@ def test_budget_run_end_to_end(tmp_path, monkeypatch):
     assert Fake.seen[0]["top_k"] == 20 and Fake.seen[0]["max_tokens"] == 32768
     s = json.loads((run_dir / "summary.json").read_text())
     assert s["S"] == sum(1 for t in tasks if t["status"] == "correct")
+    assert s["scorer_version"] == runner.SCORER_VERSION
     assert s["kv_usage"]["max"] == 0.25
     raw = (tmp_path / "outputs" / "TEST" / run_dir.name / "outputs.jsonl").read_text()
     assert "</think>" in raw
+
+
+def test_failed_run_stops_the_metrics_sampler(tmp_path, monkeypatch):
+    monkeypatch.setenv("RESULTS_DIR", str(tmp_path / "results"))
+    monkeypatch.setenv("OUTPUT_DIR", str(tmp_path / "outputs"))
+    monkeypatch.setenv("WANDB_MODE", "disabled")
+
+    async def boom(self, repeat):
+        raise RuntimeError("server died")
+
+    monkeypatch.setattr(runner.BudgetRun, "run", boom)
+    cfg = cfgmod.apply_overrides(
+        cfgmod.load(ROOT / "configs/B0_qwen3-8b.yaml"), ["experiment=TEST", "run.limit_tasks=2"]
+    )
+    try:
+        runner.run_one(cfg, repeat=0, base_url="http://127.0.0.1:9")  # nothing listens there
+    except RuntimeError as e:
+        assert "server died" in str(e)
+    else:
+        raise AssertionError("run_one should re-raise the failure")
+    alive = [t for t in threading.enumerate() if isinstance(t, runner.Sampler) and t.is_alive()]
+    assert alive == []
 
 
 def test_parse_server_log():

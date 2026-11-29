@@ -38,7 +38,7 @@ import yaml
 
 from . import config as cfgmod
 from .metrics import Nvml, Sampler
-from .scoring import score
+from .scoring import SCORER_VERSION, score
 from .server import VllmServer, tail
 
 REPO = Path(__file__).resolve().parents[2]
@@ -539,6 +539,7 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
     tasks = load_tasks(cfg)
 
     server = None
+    sampler = None
     log_path = run_dir / "server.log"
     try:
         if base_url is None:
@@ -580,8 +581,11 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
         br = BudgetRun(cfg, tasks, base_url, raw_dir / "outputs.jsonl", wb, sampler)
         elapsed = asyncio.run(br.run(repeat))
         time.sleep(2)  # one more sample after the budget ends
-        sampler.stop()
     finally:
+        # also on failure: a sampler left running would keep writing into this run's
+        # timeseries.csv while the next --grid / --repeats run goes on
+        if sampler is not None and sampler.is_alive():
+            sampler.stop()
         if server is not None:
             server.stop()
 
@@ -592,6 +596,7 @@ def run_one(cfg: dict, repeat: int, base_url: str | None) -> Path:
     log = parse_server_log(log_path.read_text("utf-8", "replace")) if log_path.exists() else {}
     summary = summarize(cfg, records, elapsed, run_dir / "timeseries.csv", log)
     summary["run_id"] = run_id
+    summary["scorer_version"] = SCORER_VERSION
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=1))
     wb.finish(summary, run_dir)
     print(

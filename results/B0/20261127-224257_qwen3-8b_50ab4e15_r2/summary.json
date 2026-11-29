@@ -1,15 +1,15 @@
 {
- "S": 51,
+ "S": 52,
  "S(900)": 9,
- "S(1800)": 20,
- "S(3600)": 51,
+ "S(1800)": 21,
+ "S(3600)": 52,
  "elapsed_s": 3600.0,
  "tasks_finished": 53,
- "accuracy_finished": 0.9622641509433962,
+ "accuracy_finished": 0.9811320754716981,
  "tasks_per_hour": 52.999933238366715,
  "status_counts": {
-  "correct": 51,
-  "incorrect": 1,
+  "correct": 52,
+  "incorrect": 0,
   "parse_error": 0,
   "truncated": 1,
   "error": 0,
@@ -41,7 +41,7 @@
  "preemptions": 0.0,
  "gpu_mem_used_mib_max": 49440.0625,
  "energy_wh": 361.99799918611114,
- "energy_wh_per_correct": 7.097999984041395,
+ "energy_wh_per_correct": 6.961499984348292,
  "server_log": {
   "kv_cache_tokens": 224624,
   "max_concurrency_at_max_len": 5.48,
@@ -51,8 +51,8 @@
  "by": {
   "level": {
    "1": {
-    "correct": 4,
-    "incorrect": 1,
+    "correct": 5,
+    "incorrect": 0,
     "parse_error": 0,
     "truncated": 0,
     "error": 0,
@@ -125,8 +125,8 @@
     "not_started": 37
    },
    "Intermediate Algebra": {
-    "correct": 10,
-    "incorrect": 1,
+    "correct": 11,
+    "incorrect": 0,
     "parse_error": 0,
     "truncated": 1,
     "error": 0,
@@ -162,5 +162,6 @@
    }
   }
  },
- "run_id": "20261127-224257_qwen3-8b_50ab4e15_r2"
+ "run_id": "20261127-224257_qwen3-8b_50ab4e15_r2",
+ "scorer_version": 2
 }

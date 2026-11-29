@@ -202,7 +202,7 @@ Field meanings:
 
 - `unique_id`: stable id (`test/<subject>/<n>.json`), used as the task key everywhere (task order, results).
 - `level`: difficulty 1 (easiest) to 5 (hardest), from the original MATH annotation.
-- `answer`: reference final answer (LaTeX), compared with the model's last `\\boxed{{}}` using `math-verify`.
+- `answer`: reference final answer (LaTeX), compared with the model's final `\\boxed{{}}` answer using `math-verify` (extraction rule: `src/llm_inference/scoring.py`).
 - `solution`: human-written reference solution. **Never shown to the model.**
 - `index`: position in the original file (0–499). This is *not* our run order (see `data/math500_order.json`).
 

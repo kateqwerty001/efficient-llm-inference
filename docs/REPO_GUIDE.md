@@ -141,7 +141,8 @@ efficient-llm-inference/
 ├── src/llm_inference/        the benchmark code (installed as package `llm_inference`)
 │   ├── runner.py             entry point: one run = start vLLM, run the 1-hour budget, save everything
 │   ├── server.py             starts / stops the local vLLM OpenAI-compatible server
-│   ├── scoring.py            answer extraction (last \boxed{} after </think>) + math-verify equivalence
+│   ├── scoring.py            answer extraction (last \boxed{} after </think>, or a list of
+│   │                         adjacent ones) + math-verify equivalence; SCORER_VERSION
 │   ├── metrics.py            1-second sampler: vLLM /metrics, GPU (NVML), host RAM -> timeseries.csv
 │   └── config.py             YAML configs with inheritance (base:), --set overrides, config hash
 │
@@ -164,7 +165,18 @@ efficient-llm-inference/
 │   ├── make_order.py         builds / checks data/math500_order.json, prints the balance table
 │   ├── fetch_math_extra.py   downloads the 4,500 extra problems (PRM800K, SHA-256 checked)
 │   ├── make_order_5000.py    builds / checks data/math5000_order.json
+│   ├── rescore.py            re-scores finished runs from their saved outputs (no GPU; dry run
+│   │                         by default, --write to apply)
+│   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
+│   ├── latex_tables.py       LaTeX tables for the report (B0, concurrency sweep, runtime) -> figures/tables/
 │   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│
+├── notebooks/                (outputs from the earlier B0/E3 runs, commit 07b05ce; see PROGRESS.md §7)
+│   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
+│   │                         duplicates and leakage, comparison with the rest of the MATH test
+│   │                         split, task order, generated length and KV-cache demand
+│   └── error_analysis.ipynb  wrong and truncated answers of all runs: error types with counts,
+│                             every failed problem with what went wrong, cost of the errors
 │
 ├── cluster/
 │   ├── EDEN.md               how to connect to and use the Eden cluster
@@ -175,7 +187,7 @@ efficient-llm-inference/
 ├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server
 │
 ├── results/                  committed run results, one folder per run (see "Run outputs")
-├── figures/                  charts made by scripts/plot_results.py
+├── figures/                  charts made by scripts/plot_results.py; tables/ from scripts/latex_tables.py
 ├── logs/                     (gitignored) Slurm job logs
 └── outputs/                  (gitignored) local copies of raw outputs
 ```
@@ -239,7 +251,7 @@ Experiments in `results/`: `B0` (baseline, N = 1), `E3x` (concurrency sweep on t
 |---|---|
 | `config.yaml` | the full resolved config of the run |
 | `meta.json` | git commit, package versions (vLLM, torch, ...), GPU info, node, Slurm job id, server start-up time, vLLM command |
-| `summary.json` | all metrics: `S`, `S(900)`, `S(1800)`, `S(3600)`, `tasks_finished`, `accuracy_finished`, `status_counts`, `throughput_tok_s`, latency / TTFT / TPOT (median, p95), output length, KV usage, preemptions, energy (Wh, Wh per correct), KV capacity from the server log, breakdowns `by.level` and `by.subject` |
+| `summary.json` | all metrics: `S`, `S(900)`, `S(1800)`, `S(3600)`, `tasks_finished`, `accuracy_finished`, `status_counts`, `throughput_tok_s`, latency / TTFT / TPOT (median, p95), output length, KV usage, preemptions, energy (Wh, Wh per correct), KV capacity from the server log, breakdowns `by.level` and `by.subject`, `scorer_version` (plan §3.6; missing = version 1) |
 | `tasks.jsonl` | one line per task: position, id, level, subject, seed, `t_start`/`t_first`/`t_end` (s since start), tokens, `finish_reason`, `status`, predicted and gold answer |
 | `timeseries.csv` | one row per second: KV usage, running / waiting requests, preemptions, generated tokens, GPU memory / utilisation / power / temperature, PCIe, host RAM |
 | `outputs.jsonl.gz` | the full generated text per task: `reasoning` (thinking) and `content` (final answer) |
@@ -264,6 +276,7 @@ for d in results/*/*/; do [ -f "$d/summary.json" ] || rm -rf "$d"; done        #
 grep -rl "<your Eden username>" results/ | xargs sed -i '' -E 's#/[A-Za-z0-9_./-]*/<your Eden username>#~#g'
 for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"     # gzip CoTs of new runs only
   [ -f "$src" ] && [ ! -f "${d}outputs.jsonl.gz" ] && gzip -9 -c "$src" > "${d}outputs.jsonl.gz"; done
+uv run python scripts/rescore.py --write    # current scorer version; a no-op for up-to-date runs
 uv run --group plots python scripts/plot_results.py
 git add results/ figures/ && git commit -m "Results: ..." && git push
 ```
@@ -277,6 +290,16 @@ git add results/ figures/ && git commit -m "Results: ..." && git push
 uv sync                                  # environment (on macOS vLLM is skipped by design)
 uv run pytest                            # tests
 uv run ruff check . && uv run ruff format .
+```
+
+**Windows.** `uv sync` refuses to run there, because the lockfile covers only Linux x86_64 and macOS arm64. Tests and the CPU-only scripts (`rescore.py`, `plot_results.py`) still run with the pinned versions in a throw-away environment (Git Bash):
+
+```bash
+PYTHONPATH=src uv run --no-project --with pytest==9.2.0 --with pyyaml==6.0.4 --with openai==3.60.0 \
+    --with psutil==7.2.2 --with "math-verify[antlr4-13-2]==0.9.0" python -m pytest -q
+uv run --no-project --with pyyaml==6.0.4 --with "math-verify[antlr4-13-2]==0.9.0" \
+    python scripts/rescore.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_results.py
 ```
 
 Rules for changes:
