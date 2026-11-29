@@ -383,6 +383,26 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 **How we apply it.** Load the quantised checkpoint. vLLM detects the format from its config.
 
+**Implementation.** E1 configurations inherit from the
+corresponding E3x configuration, preserving the 5,000-task
+queue, generation settings, time budget and GPU memory budget.
+
+| Model | FP8 | AWQ |
+|---|---|---|
+| Qwen3-8B | `configs/E1_qwen3-8b_fp8.yaml` | `configs/E1_qwen3-8b_awq.yaml` |
+| Qwen3-14B | `configs/E1_qwen3-14b_fp8.yaml` | `configs/E1_qwen3-14b_awq.yaml` |
+
+Each configuration specifies an official quantised checkpoint
+at a pinned Hugging Face revision. KV-cache precision remains
+unchanged (`kv_cache_dtype: auto`, with BF16 model dtype).
+
+GPTQ remains planned, pending checkpoint selection and
+verification of its calibration data.
+
+The GPU smoke tests must confirm the actual quantisation
+method, selected kernels and effective KV-cache precision
+before the full benchmark runs.
+
 **Weight sizes (approximate):**
 
 | | BF16 | FP8 | INT4 |
@@ -407,6 +427,26 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 **What it is.** Storing the cached keys and values in fewer bits.
 
 **How we apply it in vLLM.** `--kv-cache-dtype fp8` (FP8 E4M3). Without calibrated scales vLLM uses a scale of 1.0, which can cost accuracy. **VERIFY** whether the pinned version and checkpoint provide calibrated KV scales, and which attention backend supports FP8 KV on Blackwell.
+
+**Implementation.** E2 is implemented through the existing
+`server.kv_cache_dtype` configuration parameter.
+
+| Model | Configuration |
+|---|---|
+| Qwen3-8B | `configs/E2_qwen3-8b_fp8.yaml` |
+| Qwen3-14B | `configs/E2_qwen3-14b_fp8.yaml` |
+
+The configurations inherit from E3x and change only the
+experiment identifier and KV-cache dtype. The original
+BF16 checkpoint, generation settings, benchmark and
+resource budgets remain unchanged.
+
+FP8 scale handling and attention backend compatibility
+must be verified on Eden before collecting final results.
+
+KIVI and KVQuant remain related work. An additional
+2/4-bit experiment using Hugging Face Transformers
+may be considered separately.
 
 **Deviation from the proposal.** The proposal mentions 2-bit and 4-bit KV (KIVI, KVQuant). These are **not available in mainline vLLM**. Options, a **DECISION**:
 
@@ -782,3 +822,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-29 | Scorer version 2 merged into `main`; every reported run (B0, E3, E3x) re-scored with `scripts/rescore.py`: +33 correct answers against version 1 (B0 +0 to +1 per repeat, E3x +0 to +5 per run), none lost. N\* unchanged (8B: 725 → 729 at N = 32; 14B: 519 → 522 at N = 64). `scripts/latex_tables.py` follows the run selection of `scripts/plot_results.py` | Bokhan |
 | 2026-11-29 | The 5,000-task queue (`data/math5000_order.json`) is the queue for all scored runs from now on. All reported runs count as 5,000-task runs. The first 500 tasks of the 5,000-task queue are the 500-task queue with the same seeds, so a run on the 500-task queue that still had unstarted tasks when the hour ended is identical to a 5,000-task run. Reported: B0 (N = 1, never past ~60 tasks), E3x (N ≥ 2), and E3 where the 500-task queue was not used up within the hour and no E3x run exists at that N (8B N = 2, 4; 14B N = 2, 4, 8). E3 runs with an E3x run at the same model and N were removed from `results/`. Runs that used up the 500-task queue are never reported (`scripts/plot_results.py` drops them) | Bokhan |
 | 2026-11-29 | Sampling settings per model, from each model's card (thinking mode, general tasks). Qwen3.5-9B: temperature 1.0, presence_penalty 1.5 (Qwen3 values unchanged). Reason: first Qwen3.5 B0 run with the Qwen3 values (0.6 / 0) looped endlessly (S = 5, 7 of 12 finished answers truncated at 32,768 tokens, mostly level 1–2). That run is kept as a diagnostic, not reported | proposed (team) |
+| 2026-11-29 | E1 FP8/AWQ and E2 FP8 KV-cache configurations prepared for Qwen3-8B and Qwen3-14B. All inherit the existing E3x protocol. Added configuration and server-command unit tests. GPTQ remains pending checkpoint verification; GPU validation and FP8 scale selection are pending. | Frydrysiak |
