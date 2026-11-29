@@ -132,7 +132,7 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | Optional: E3x at the N still taken from E3 (8B N = 2, 4; 14B N = 2, 4, 8), only if a fully uniform sweep is wanted; the results would be identical | low priority |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
 | E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*}, all on the 5,000-task queue | per plan §9, Stage 3 |
-| E4/E5: configs and summary metrics ready (`configs/E4_*.yaml`, `configs/E5_*.yaml`; plan §7.4, §7.5). Next: GPU smoke test of each (draft model, MTP, offloading with 128 GB host RAM), then E4 at N ∈ {1, 8, 32} and E5 at N ∈ {1, N\*, 4·N\*} | Pergała |
+| E4/E5: configs, summary metrics and charts ready (`configs/E4_*.yaml`, `configs/E5_*.yaml`, `scripts/plot_speculative_offloading.py`; plan §7.4, §7.5). Next: GPU smoke test of each (draft model, MTP, offloading with 128 GB host RAM), then E4 at N ∈ {1, 8, 32} and E5 at N ∈ {1, N\*, 4·N\*} | Pergała |
 | E3x run of Qwen3-14B at N = 256, as the reference for E5 at 4·N\* | to decide |
 | Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1, committing E3x CoTs (marked *proposed* in plan §13) | next team meeting |
 

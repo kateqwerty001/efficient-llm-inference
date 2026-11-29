@@ -1,14 +1,11 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The efficient-llm-inference authors
 #
-# E5, CPU offloading (docs/EXPERIMENT_PLAN.md §7.5): 22 GB of the BF16 weights stay in host RAM
-# and are streamed over PCIe at every forward pass. 22 GB is about what 4-bit quantisation would
-# free; under the same 48 GB budget it goes to the KV cache (about 18 -> 38 GiB, 118k -> ~250k
-# tokens), about as much room as the AWQ model has (plan §7.5, J3 in §8.2).
+# E5, CPU offloading (docs/EXPERIMENT_PLAN.md §7.5): 22 GB of the BF16 weights, about what 4-bit
+# quantisation would free, stay in host RAM and are streamed over PCIe at every forward pass.
+# The freed GPU memory goes to the KV cache.
 # Reference without offloading: B0_qwen3-14b.yaml (N = 1) and E3x_qwen3-14b.yaml (N > 1).
-# Plan §9: N ∈ {1, N*, 4·N*} = {1, 64, 256}. There is no E3x run at N = 256 yet (one is needed as
-# the reference); N = 128, where an E3x run exists, proposed in addition (§13).
-# Needs more host RAM than the default 64 GB job (plan §3.1):
+# Needs 128 GB of host RAM instead of the default 64 GB:
 #   SBATCH_MEM_PER_NODE=128G cluster/submit.sh 04:30:00 configs/E5_qwen3-14b.yaml --grid run.concurrency=1,64,256
 base: E3x_qwen3-14b.yaml
 experiment: E5

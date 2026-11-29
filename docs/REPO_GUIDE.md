@@ -175,7 +175,9 @@ efficient-llm-inference/
 │   │                         by default, --write to apply)
 │   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
 │   ├── latex_tables.py       LaTeX tables for the report (B0, concurrency sweep, runtime) -> figures/tables/
-│   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│   ├── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│   └── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
+│                             -> figures/speculative_offloading/ (one figure per experiment and model)
 │
 ├── notebooks/                (outputs from the earlier B0/E3 runs, commit 07b05ce; see PROGRESS.md §7)
 │   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
@@ -250,7 +252,7 @@ tail -f logs/slurm-<jobid>-*.log               # live log of a job
 | `server.speculative` (dict) | `--speculative-config <json>` | `--grid server.speculative.num_speculative_tokens=3,5,7` |
 | `server.cpu_offload_gb` | `--cpu-offload-gb` | `--set server.cpu_offload_gb=12` |
 
-For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`.
+For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`. Charts of E4/E5 against the runs without the technique at the same model and N (B0 at N = 1, E3x above): `uv run --group plots python scripts/plot_speculative_offloading.py`, which writes `figures/speculative_offloading/` (`runs.csv`, `e4_<model>.png`, `e5_<model>.png`); before the first E4/E5 run it only says there is nothing to plot.
 
 Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min of server start-up, and up to 30 min more for the first start of a model on a node. Limits: 20 submitted jobs per person.
 

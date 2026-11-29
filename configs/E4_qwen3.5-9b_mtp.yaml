@@ -2,23 +2,21 @@
 # Copyright (c) 2026 The efficient-llm-inference authors
 #
 # E4, speculative decoding with the model's own multi-token-prediction (MTP) layer
-# (docs/EXPERIMENT_PLAN.md §7.4). The pinned Qwen3.5-9B has one MTP layer
-# (config.json: mtp_num_hidden_layers = 1); for k > 1 vLLM applies it again step by step.
-# Method and k = 2 follow the vLLM command in the model card at the pinned revision.
-# Sampling: Qwen3.5's own settings, inherited from B0_qwen3.5-9b.yaml.
-# Reference without speculation: B0_qwen3.5-9b.yaml (N = 1) and the Qwen3.5-9B E3x sweep (N > 1).
-# Plan §9: N ∈ {1, 8, 32}. k sweep (proposed, §13): --grid server.speculative.num_speculative_tokens=1,2,3
+# (docs/EXPERIMENT_PLAN.md §7.4). The pinned Qwen3.5-9B has one MTP layer; method and k = 2 are
+# the vLLM settings from its model card. Sampling: Qwen3.5's own, from B0_qwen3.5-9b.yaml.
+# Reference without speculation: B0_qwen3.5-9b.yaml (N = 1) and the Qwen3.5-9B E3x runs (N > 1).
+# Set k with --grid server.speculative.num_speculative_tokens=1,2,3 and N with --set / --grid.
 base: B0_qwen3.5-9b.yaml
 experiment: E4
 
 server:
-  # vLLM start-up for Qwen3.5-9B took 1,360-1,560 s in B0, close to the 1,800 s default of
-  # base.yaml; as in the Qwen3.5-9B E3x config. Start-up is not part of the 1-hour budget.
+  # vLLM start-up for Qwen3.5-9B took up to 1,560 s in B0, close to the 1,800 s default.
+  # Start-up is not part of the 1-hour budget.
   health_timeout_s: 3000
   speculative:                  # passed unchanged as vLLM --speculative-config
     method: qwen3_next_mtp
     num_speculative_tokens: 2
 
-run:                            # the 5,000-task queue (plan §4.4), as in the E3x configs
+run:                            # the 5,000-task queue (plan §4.4)
   order_file: data/math5000_order.json
   extra_data_file: data/math_extra/math_test4500.jsonl

@@ -2,14 +2,10 @@
 # Copyright (c) 2026 The efficient-llm-inference authors
 #
 # E4, speculative decoding with a draft model (docs/EXPERIMENT_PLAN.md §7.4): Qwen3-0.6B drafts
-# k tokens, Qwen3-8B verifies them in one forward pass. Same tokenizer, same 40,960-token context.
-# The drafter's weights and KV cache share the 48 GB budget: its KV per token is 28/36 of the
-# target's (28 vs 36 layers, same KV heads), so the KV cache holds about 55 % of the tokens of a
-# run without speculation. Compare kv_cache_tokens and preemptions in summary.json across N.
+# k tokens, Qwen3-8B verifies them in one forward pass. The drafter's weights and KV cache share
+# the 48 GB budget with the target model.
 # Reference without speculation: B0_qwen3-8b.yaml (N = 1) and E3x_qwen3-8b.yaml (N > 1).
-# Plan §9: k ∈ {3, 5, 7}, N ∈ {1, 8, 32}.
-#   --grid server.speculative.num_speculative_tokens=3,5,7   (k sweep at a fixed N)
-#   --grid run.concurrency=1,8,32                            (N sweep at a fixed k)
+# Set k with --grid server.speculative.num_speculative_tokens=3,5,7 and N with --set / --grid.
 base: E3x_qwen3-8b.yaml
 experiment: E4
 
