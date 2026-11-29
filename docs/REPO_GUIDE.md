@@ -152,7 +152,13 @@ efficient-llm-inference/
 │   ├── B0_qwen3-14b.yaml
 │   ├── B0_qwen3.5-9b.yaml    also sets Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5)
 │   ├── E3x_qwen3-8b.yaml     concurrency sweep on the 5,000-task queue (set N with --set / --grid)
-│   └── E3x_qwen3-14b.yaml
+│   ├── E3x_qwen3-14b.yaml
+│   ├── E1_qwen3-8b_fp8.yaml   FP8 weights, BF16 KV cache
+│   ├── E1_qwen3-8b_awq.yaml   AWQ INT4 weights, BF16 KV cache
+│   ├── E1_qwen3-14b_fp8.yaml
+│   ├── E1_qwen3-14b_awq.yaml
+│   ├── E2_qwen3-8b_fp8.yaml   BF16 weights, FP8 KV cache
+│   └── E2_qwen3-14b_fp8.yaml
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -238,6 +244,93 @@ squeue --me                                    # your jobs
 tail -f logs/slurm-<jobid>-*.log               # live log of a job
 ```
 Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min of server start-up, and up to 30 min more for the first start of a model on a node. Limits: 20 submitted jobs per person.
+
+### Running quantisation experiments (E1 and E2)
+
+All quantisation configurations inherit the extended E3x
+benchmark protocol: a 5,000-task queue, a one-hour time
+budget and a nominal 48 GB GPU memory budget.
+
+- E1 changes model weight precision using official
+  FP8 or AWQ checkpoints.
+- E2 keeps the original BF16 checkpoint and changes
+  KV-cache precision to FP8.
+
+#### Local validation (no GPU required)
+
+```bash
+uv run pytest tests/test_quantisation.py -v
+uv run pytest -q
+```
+
+#### GPU smoke tests
+
+Run on Eden before submitting full experiments:
+
+```bash
+cluster/submit.sh 01:30:00 configs/E1_qwen3-8b_fp8.yaml \
+    --set experiment=smoke \
+    --set run.limit_tasks=20 \
+    --set run.budget_s=900 \
+    --set run.concurrency=4
+
+cluster/submit.sh 01:30:00 configs/E1_qwen3-8b_awq.yaml \
+    --set experiment=smoke \
+    --set run.limit_tasks=20 \
+    --set run.budget_s=900 \
+    --set run.concurrency=4
+
+cluster/submit.sh 01:30:00 configs/E2_qwen3-8b_fp8.yaml \
+    --set experiment=smoke \
+    --set run.limit_tasks=20 \
+    --set run.budget_s=900 \
+    --set run.concurrency=4
+```
+
+Repeat the smoke tests for Qwen3-14B.
+
+Check the server logs for the actual quantisation method,
+attention backend, effective KV-cache dtype and FP8 scales.
+Check that answers are generated and scored successfully.
+
+#### Full benchmark runs
+
+The provisional concurrency grids are:
+
+| Model | Concurrency |
+|---|---|
+| Qwen3-8B | 1, 32, 128 |
+| Qwen3-14B | 1, 64, 256 |
+
+Confirm N* after the E3x repetitions before submitting
+the final sweep.
+
+```bash
+cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_fp8.yaml \
+    --grid run.concurrency=1,32,128
+
+cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_awq.yaml \
+    --grid run.concurrency=1,32,128
+
+cluster/submit.sh 05:00:00 configs/E2_qwen3-8b_fp8.yaml \
+    --grid run.concurrency=1,32,128
+
+cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_fp8.yaml \
+    --grid run.concurrency=1,64,256
+
+cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_awq.yaml \
+    --grid run.concurrency=1,64,256
+
+cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml \
+    --grid run.concurrency=1,64,256
+```
+
+Results are saved in `results/E1/` and `results/E2/`
+using the existing result format.
+
+Keep GPTQ pending until suitable checkpoints have
+been verified. Repeat the best configurations according
+to the experiment plan.
 
 ## Run outputs
 

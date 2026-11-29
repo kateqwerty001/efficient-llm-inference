@@ -1,0 +1,9 @@
+base: E3x_qwen3-8b.yaml
+experiment: E1
+model:
+  id: Qwen/Qwen3-8B-FP8
+  revision: 220b46e3b2180893580a4454f21f22d3ebb187d3
+  served_name: qwen3-8b-fp8
+  licence: Apache-2.0
+server:
+  kv_cache_dtype: auto
