@@ -1,0 +1,5 @@
+base: E3x_qwen3-8b.yaml
+experiment: E2
+
+server:
+  kv_cache_dtype: fp8

@@ -1,0 +1,9 @@
+base: E3x_qwen3-14b.yaml
+experiment: E1
+model:
+  id: Qwen/Qwen3-14B-AWQ
+  revision: 31c69efc29464b6bb0aee1398b5a7b50a99340c3
+  served_name: qwen3-14b-awq
+  licence: Apache-2.0
+server:
+  kv_cache_dtype: auto
