@@ -1,63 +1,64 @@
 # Progress report: baselines and concurrency sweep
 
-Status as of **2026-11-28**. This page summarises what has been run so far, what it shows, and what is still in the queue. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
+Status as of **2026-11-29**. This page summarises what has been run so far, what it shows, and what is still in the queue. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
 
 ## TL;DR
 
-- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. **20 runs are finished and committed** in `results/`, with full CoTs.
+- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All reported runs are committed in `results/`, with full CoTs.
+- All results count as runs on the **5,000-task queue**: MATH-500 first, unchanged, followed by the other 4,500 MATH test problems. With only 500 tasks the fast configurations ran out of work before the hour ended (section 4).
 - **B0** (N = 1, BF16, 48 GB) solves **53 ± 2** tasks per hour with Qwen3-8B and **29 ± 1** with Qwen3-14B (3 repeats each).
-- **E3** (concurrency): S grows steeply with N up to N = 16 (8.7× for 8B, 12.8× for 14B). At **N = 32 both models finish all 500 tasks** before the hour ends (8B in 43 min, 14B in 57 min), so at N ≥ 32 the score is capped by the size of the benchmark, not by speed. That is the **ceiling problem**.
-- To remove the ceiling we added a **5,000-task queue**: MATH-500 first, unchanged, followed by the other 4,500 MATH test problems. The `E3x` runs on it are queued.
-- Accuracy on finished tasks is **94–98 %** in every run; concurrency does not change the answers, only how fast they come.
+- **Concurrency is the biggest lever.** The best N so far is **N = 32 for 8B (S = 725, 13.7× B0)** and **N = 64 for 14B (S = 519, 17.7× B0)**. Beyond that the KV cache is full and S drops again (hypothesis H2 holds).
+- Accuracy on finished tasks is **94–98 %** in every run; concurrency changes how fast answers come, not the answers.
+- **Qwen3.5-9B** looped endlessly with the Qwen3 sampling settings (S = 5). It now uses its own model card's settings; the rerun is in progress.
 
 ## 1. What has been run
 
 | Exp | What | Models | Settings | Repeats | Status |
 |---|---|---|---|---|---|
 | B0 | naive baseline (plan §5.1) | Qwen3-8B, Qwen3-14B | BF16, N = 1, 48 GB | 3 | ✅ done |
-| B0 | naive baseline | Qwen3.5-9B | same | 3 | ⏳ queued (the first attempt failed on a `/tmp` lock-file clash, which is now fixed) |
-| E3 | concurrency sweep (plan §7.1) | Qwen3-8B, Qwen3-14B | N ∈ {2, 4, 8, 16, 32, 64, 128} | 1 | ✅ done (14 runs) |
-| E3x | concurrency on the 5,000-task queue | 8B: N ∈ {8, 16, 32, 64, 128}; 14B: N ∈ {16, 32, 64, 128} | as E3 | 1 | ⏳ queued (4 jobs) |
+| B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | ⏳ running (first attempt with the Qwen3 settings looped, section 5) |
+| E3x | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | 8B: N ∈ {8, …, 128}; 14B: N ∈ {16, …, 128} | 1 | ✅ done (9 runs) |
+| E3 | the earlier sweep on the 500-task queue | Qwen3-8B, Qwen3-14B | only N where the 500 tasks were not used up: 8B N ∈ {2, 4}; 14B N ∈ {2, 4, 8} | 1 | ✅ kept (5 runs), identical to 5,000-task runs |
 
 All runs use the fixed protocol from §3 of the plan:
 - thinking mode on;
-- temperature 0.6, top-p 0.95, top-k 20;
+- sampling as recommended by each model's card: Qwen3 temperature 0.6, top-p 0.95, top-k 20, presence penalty 0; Qwen3.5 temperature 1.0, presence penalty 1.5;
 - `max_tokens` 32,768 and context 40,960;
-- the stratified task order with seed 2026;
+- the stratified task order with seed 2026 (5,000-task queue, MATH-500 first);
 - per-task seed `1000·repeat + index`;
 - answer taken from the last `\boxed{}` after `</think>` and checked with math-verify.
 
 ## 2. Results
 
-Numbers come from `figures/runs.csv`, which `scripts/plot_results.py` builds from `results/`.
-
-S is the number of correct answers within 1 h. "All 500 started" means the run used up the whole 500-task queue (hollow markers in the charts).
+Numbers come from `figures/runs.csv`, which `scripts/plot_results.py` builds from `results/`. S is the number of correct answers within 1 h. "Source" says which experiment the point comes from (section 4 explains why the E3 points count).
 
 ### Qwen3-8B (KV cache at 48 GB: 220–225k tokens, 30.3–30.9 GiB)
 
-| N | S | S(1800) | finished | all 500 started | accuracy on finished | tok/s | median latency, s | mean KV use | preemptions | Wh / correct |
+| N | source | S | S(1800) | finished | accuracy on finished | tok/s | median latency, s | mean KV use | preemptions | Wh / correct |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 (B0, 3 rep.) | **53.0 ± 2.0** | 21 | 55 | no | 96 % | 82 | 43 | 2 % | 0 | 6.8 |
-| 2 | 84 | 44 | 89 | no | 94 % | 152 | 48 | 6 % | 0 | 4.2 |
-| 4 | 184 | 83 | 191 | no | 96 % | 294 | 49 | 9 % | 0 | 2.0 |
-| 8 | 310 | 155 | 323 | no | 96 % | 506 | 61 | 18 % | 0 | 1.2 |
-| 16 | 462 | 222 | 483 | no (1 task left) | 96 % | 776 | 76 | 40 % | 0 | 0.82 |
-| 32 | 480 | 373 | 500 | **yes**, done in 43 min | 96 % | **1051** | 105 | 70 % | 59 | 0.59 |
-| 64 | 478 | 345 | 500 | **yes**, 44 min | 96 % | 1021 | 254 | 89 % | 1,731 | 0.56 |
-| 128 | 478 | 374 | 500 | **yes**, 46 min | 96 % | 992 | 560 | 87 % | 2,806 | 0.61 |
+| 1 | B0, 3 rep. | **53.0 ± 2.0** | 21 | 55 | 96 % | 82 | 43 | 2 % | 0 | 6.8 |
+| 2 | E3 | 84 | 44 | 89 | 94 % | 152 | 48 | 6 % | 0 | 4.2 |
+| 4 | E3 | 184 | 83 | 191 | 96 % | 294 | 49 | 9 % | 0 | 1.95 |
+| 8 | E3x | 316 | 158 | 325 | 97 % | 508 | 59 | 18 % | 0 | 1.17 |
+| 16 | E3x | 503 | 246 | 523 | 96 % | 808 | 74 | 37 % | 0 | 0.77 |
+| **32** | E3x | **725** | **353** | 747 | 97 % | **1,154** | 105 | 70 % | 0 | **0.55** |
+| 64 | E3x | 610 | 334 | 633 | 96 % | 1,012 | 284 | 97 % | 2,583 | 0.60 |
+| 128 | E3x | 659 | 330 | 684 | 96 % | 1,068 | 624 | 99 % | 4,887 | 0.57 |
 
 ### Qwen3-14B (KV cache at 48 GB: 116–120k tokens, 17.7–18.3 GiB)
 
-| N | S | S(1800) | finished | all 500 started | accuracy on finished | tok/s | median latency, s | mean KV use | preemptions | Wh / correct |
+| N | source | S | S(1800) | finished | accuracy on finished | tok/s | median latency, s | mean KV use | preemptions | Wh / correct |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 (B0, 3 rep.) | **29.3 ± 1.2** | 15 | 30 | no | 97 % | 47 | 81 | 4 % | 0 | 13.6 |
-| 2 | 58 | 25 | 60 | no | 97 % | 92 | 72 | 10 % | 0 | 6.3 |
-| 4 | 132 | 59 | 135 | no | 98 % | 178 | 69 | 15 % | 0 | 2.9 |
-| 8 | 222 | 110 | 228 | no | 97 % | 318 | 88 | 34 % | 0 | 1.8 |
-| 16 | 376 | 202 | 387 | no | 97 % | 541 | 98 | 63 % | 43 | 1.08 |
-| 32 | **485** | 268 | 500 | **yes**, done in 57 min | 97 % | **703** | 165 | 89 % | 985 | 0.83 |
-| 64 | 481 | 249 | 498 | **yes** | 97 % | 672 | 410 | 96 % | 2,408 | 0.83 |
-| 128 | 481 | 270 | 496 | **yes** | 97 % | 673 | 837 | 97 % | 2,568 | 0.84 |
+| 1 | B0, 3 rep. | **29.3 ± 1.2** | 15 | 30 | 97 % | 47 | 81 | 4 % | 0 | 13.6 |
+| 2 | E3 | 58 | 25 | 60 | 97 % | 92 | 72 | 10 % | 0 | 6.3 |
+| 4 | E3 | 132 | 59 | 135 | 98 % | 178 | 69 | 15 % | 0 | 2.9 |
+| 8 | E3 | 222 | 110 | 228 | 97 % | 318 | 88 | 34 % | 0 | 1.8 |
+| 16 | E3x | 390 | 199 | 400 | 98 % | 556 | 94 | 62 % | 21 | 1.02 |
+| 32 | E3x | 459 | 230 | 473 | 97 % | 663 | 188 | 93 % | 1,065 | 0.89 |
+| **64** | E3x | **519** | **273** | 531 | 98 % | **708** | 388 | 98 % | 2,972 | **0.76** |
+| 128 | E3x | 493 | 271 | 510 | 97 % | 698 | 845 | 99 % | 3,201 | 0.81 |
+
+Every point except N = 1 is a single repeat. A difference of a few percent between neighbouring N can be noise; the repeats in section 6 will tell.
 
 ### Charts
 
@@ -72,51 +73,54 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 | `03_throughput_vs_N.png` | generated tokens/s vs N |
 | `04_latency_vs_N.png` | per-task latency, median and p95 |
 | `05_kv_usage_over_time.png` | KV-cache usage over the hour, per model × N |
-| `06_status_breakdown.png` | outcome of every task in every run |
+| `06_status_breakdown.png` | outcomes of the started tasks, one panel per model, baseline apart from the sweep |
 | `07_accuracy_by_level.png` | accuracy by MATH level, each model at its best N |
 | `08_energy_per_correct.png` | GPU energy per correct answer |
 | `09_output_len_by_level.png` | reasoning length (generated tokens) by level |
 
 ## 3. What we learned so far
 
-1. **Batching is by far the biggest lever.** From N = 1 to N = 16, S grows **8.7×** for 8B (53 → 462) and **12.8×** for 14B (29 → 376). Throughput grows about as much. Decoding is memory-bandwidth-bound, so one weight read serves N sequences (plan §2.2), exactly as expected.
-2. **Throughput peaks at N = 32 for both models** (8B 1,051 tok/s, 14B 703 tok/s) and drops slightly beyond it:
-   - At N ≥ 64 the KV cache is full (87–97 % on average), and vLLM preempts and recomputes requests: 1,700–2,800 preemptions per run.
-   - The 48 GB budget is therefore binding for 14B from about N = 32 and for 8B from about N = 64. The plan's estimate was N ≈ 20 for 14B and N ≈ 40 for 8B.
-3. **The ceiling problem.** At N ≥ 32 every task is started and S ≈ 480 is simply about 96 % × 500. Differences between those runs (478 vs 480 vs 485) say nothing about speed.
-   - Before the extended runs, fast configurations can be compared by **S(1800)** and by **time to finish all 500**. For 8B, N = 32 wins on time to finish (43 min) and N = 128 has the highest S(1800) (374, against 373 at N = 32).
-   - The proper fix is the 5,000-task queue (section 5 below).
-4. **Latency is the price.** Median per-task latency stays around 40–100 s up to N = 16, then grows to 9–14 min at N = 128, because each sequence gets a smaller share of the GPU and is preempted more.
-5. **Quality does not depend on N.** Accuracy on finished tasks is 94–98 % everywhere, and truncation (hitting `max_tokens`) is at most 3 of 500 tasks per run (≤ 0.6 %). No run had a parse error or a server error.
-6. **Bigger is not better under a time budget.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every unsaturated N.
-7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.8 → 0.56 Wh) and 16× for 14B (13.6 → 0.83 Wh).
+1. **Batching is by far the biggest lever.** From N = 1 to the best N, S grows **13.7×** for 8B (53 → 725) and **17.7×** for 14B (29 → 519). Throughput grows about as much. Decoding is memory-bandwidth-bound, so one weight read serves N sequences (plan §2.2), exactly as expected.
+2. **S peaks at an intermediate N (H2), right before the KV cache fills up.**
+   - 8B: at N = 32 the KV cache is 70 % full on average and nothing is preempted; at N = 64 it is full (97 %) and vLLM preempts and recomputes requests 2,583 times, and S drops from 725 to 610.
+   - 14B: the cache is already 93 % full at N = 32; the peak is at N = 64 (S = 519), and N = 128 is slightly worse.
+   - So under the 48 GB budget memory becomes binding for 8B from about N = 64 and for 14B from about N = 32. The plan's estimate was N ≈ 40 for 8B and N ≈ 20 for 14B; real answers are shorter than the assumed 5k tokens.
+3. **The 500-task queue was too short.** On it, N = 32 finished all 500 tasks before the hour ended (8B in 43 min, 14B in 57 min), so S was capped at about 96 % × 500 ≈ 480 and fast configurations looked the same. On the 5,000-task queue the same configurations reach S = 459–725.
+4. **Latency is the price.** Median per-task latency stays around 40–110 s up to N = 32 for 8B, then grows to 10–14 min at N = 128, because each sequence gets a smaller share of the GPU and is preempted more.
+5. **Quality does not depend on N.** Accuracy on finished tasks is 94–98 % everywhere, and truncation (hitting `max_tokens`) is at most 5 tasks per run. No run had a parse error or a server error.
+6. **Bigger is not better under a time budget.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every N (725 vs 519 at each model's best N).
+7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.8 → 0.55 Wh) and 18× for 14B (13.6 → 0.76 Wh).
 8. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B and ±1.2 for 14B.
 
-## 4. Deviations from the plan and incidents
+## 4. Why every result counts as a 5,000-task run
+
+- **The queue:** `data/math5000_order.json` contains the committed MATH-500 order in positions 0–499, unchanged, followed by the other 4,500 problems of the MATH test split. Those come from OpenAI PRM800K (MIT), are stratified the same way, and are listed by id only.
+- **Why older runs still count:** a run that never gets past task 500 sees exactly the same tasks, order and seeds on either queue. So B0 (never past ~60 tasks) and the E3 runs that still had unstarted tasks after 1 h are identical to 5,000-task runs and are reported as such.
+- **What was dropped:** E3 runs that used up all 500 tasks (capped S) are not reported. E3 runs at an N that now has an E3x run were removed from `results/`; they remain in git history (commit `0784915`).
+- **The problem texts are not committed.** Each machine downloads them with `scripts/fetch_math_extra.py`: the original MATH dataset was taken down from Hugging Face after a DMCA notice, so we don't redistribute it. For the same reason E3x CoTs (`outputs.jsonl.gz`) may only be committed while the repo is private.
+
+The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plot_results.py` applies it automatically.
+
+## 5. Deviations from the plan and incidents
 
 | What | Why | Effect |
 |---|---|---|
 | `VLLM_USE_FLASHINFER_SAMPLER=0` in every run (decision log, 2026-11-27) | FlashInfer has no ready kernels for this GPU on Eden, and vLLM crashed at start-up | same sampling parameters; vLLM's own sampler; identical for all runs |
 | Per-job private `TMPDIR` | vLLM's lock files in `/tmp` clashed with another user's job on the same node, so the first Qwen3.5-9B B0 job failed | none on results; the job was resubmitted |
-| Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from B0/E3; the per-model accuracy ceiling (plan §5.3) from the saturated E3 runs, which finished all 500 tasks: about 96 % for 8B and 97 % for 14B. Marked *proposed* in the decision log |
-| 5,000-task queue (`E3x`) | ceiling problem (section 3 above) | **proposed, needs team confirmation** (decision log, 2026-11-27) |
-
-## 5. The 5,000-task queue (E3x)
-
-- **What it is:** `data/math5000_order.json` contains the committed MATH-500 order in positions 0–499, unchanged, followed by the other 4,500 problems of the MATH test split. Those come from OpenAI PRM800K (MIT), are stratified the same way, and are listed by id only.
-- **Why earlier results stay valid:** a run that never gets past task 500 sees exactly the same tasks, order and seeds on either queue. So B0 and every E3 run with unstarted tasks are unaffected, and only saturated configurations need re-running.
-- **The problem texts are not committed.** Each machine downloads them with `scripts/fetch_math_extra.py`: the original MATH dataset was taken down from Hugging Face after a DMCA notice, so we don't redistribute it.
-- **Queued runs:** 8B N ∈ {8, 16, 32, 64, 128} and 14B N ∈ {16, 32, 64, 128}, packed into 4 Slurm jobs with `--grid`. Two of them, 8B N = 8 and 14B N = 16, will reproduce the E3 result, because those runs never reached task 500.
+| Sampling settings per model (decision log, 2026-11-29) | Qwen3.5-9B with the Qwen3 settings (temperature 0.6, presence penalty 0) fell into endless repetition: 7 of 12 finished answers hit 32,768 tokens, mostly on level 1–2 problems, S = 5. Its model card recommends temperature 1.0 and presence penalty 1.5 for thinking mode | Qwen3 runs unchanged; Qwen3.5 rerun with its own settings. The looping run is kept on Eden as a diagnostic and not reported. **Proposed, needs team confirmation** |
+| 5,000-task queue for every scored run (decision log, 2026-11-27 and 2026-11-29) | the 500-task queue capped fast configurations (section 3, point 3) | earlier non-saturated runs stay valid; saturated ones are not reported |
+| Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from the scored runs; the per-model accuracy ceiling (plan §5.3) from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B. Marked *proposed* in the decision log |
 
 ## 6. Next steps
 
 | Step | Who / when |
 |---|---|
-| Qwen3.5-9B B0 (3 repeats) | queued |
-| E3x runs, then pick **N\*** per model (best S on the 5,000-task queue) | queued |
-| **B1** = B0 at N\*, 3 repeats (plan §5.2) | after E3x |
-| E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*} | per plan §9, Stage 3 |
-| Team decisions: confirm the 5,000-task queue, S(1800) for saturated runs, skipping the separate Stage 1, and committing E3x CoTs (all marked *proposed* in plan §13) | next team meeting |
+| Qwen3.5-9B B0 (3 repeats, own sampling settings) | running |
+| 2 more repeats (r1, r2) of E3x at N = 32 and 64 for both models, to confirm **N\*** (now 32 for 8B, 64 for 14B) | next |
+| Optional: E3x at the N still taken from E3 (8B N = 2, 4; 14B N = 2, 4, 8), only if a fully uniform sweep is wanted; the results would be identical | low priority |
+| **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
+| E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*}, all on the 5,000-task queue | per plan §9, Stage 3 |
+| Team decisions: per-model sampling settings, skipping the separate Stage 1, committing E3x CoTs (marked *proposed* in plan §13) | next team meeting |
 
 ## 7. How to look at the data yourself
 
@@ -128,7 +132,7 @@ uv run --group plots python scripts/plot_results.py   # charts + figures/runs.cs
 
 To read the generated chain of thought of a run:
 ```bash
-gzip -dc results/E3/<run_id>/outputs.jsonl.gz | python3 -c "
+gzip -dc results/E3x/<run_id>/outputs.jsonl.gz | python3 -c "
 import json,sys
 for l in sys.stdin:
     d=json.loads(l); print('=====', d['pos'], d['unique_id'], d['finish_reason']); print(d['reasoning'] or d['content'])

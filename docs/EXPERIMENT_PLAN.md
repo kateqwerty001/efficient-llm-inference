@@ -1,7 +1,7 @@
 # Experiment Plan
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
-**Status:** v1.2 (2026-11-28). B0 (8B, 14B) and E3 are done; measured values are added below and marked *Measured*. Results so far: [`PROGRESS.md`](PROGRESS.md).
+**Status:** v1.3 (2026-11-29). B0 (8B, 14B) and the concurrency sweep on the 5,000-task queue are done; Qwen3.5-9B B0 is running. Measured values are added below and marked *Measured*. Results so far: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 Markers used in this document:
@@ -135,7 +135,7 @@ Pin the Hugging Face revision (commit hash) of every checkpoint in the config. E
 
 ### 3.2a Benchmark data
 
-MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be`) is stored in `data/math500/` and rebuilt by `scripts/fetch_math500.py` (SHA-256 verified). **Licence: MIT**, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). The notices are in `data/math500/LICENSE`, which must stay with the data.
+MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be`) is stored in `data/math500/` and rebuilt by `scripts/fetch_math500.py` (SHA-256 verified). **Licence: MIT**, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). The notices are in `data/math500/LICENSE`, which must stay with the data. The 4,500 further MATH test problems of the 5,000-task queue (§4.4) come from OpenAI PRM800K (MIT); they are downloaded per machine and not redistributed.
 
 ### 3.3 Generation settings
 
@@ -201,7 +201,7 @@ Unit-test the extractor on edge cases: nested braces, `\boxed` inside thinking, 
 
 ### 4.1 Principles
 
-1. **Use all 500 tasks as the queue.** Fast configurations must not run out of tasks before T; if they do, they hit a ceiling and become indistinguishable.
+1. **Use all 500 tasks as the queue.** Fast configurations must not run out of tasks before T; if they do, they hit a ceiling and become indistinguishable. *Measured:* 500 was not enough, so the queue was extended to 5,000 tasks, with MATH-500 unchanged as its first 500 (§4.4).
 2. **Do not choose tasks based on our models' results.** Removing "too easy" or "too hard" tasks after seeing results is selection bias. If a difficulty restriction is wanted, it is a **DECISION** taken *before* Stage 1, with a stated reason.
 3. **Every prefix of the order must be representative.** A slow configuration only processes the first part of the queue, and that part must have the same mix of levels and subjects as the full set. Otherwise slow and fast configurations face different difficulty.
 
@@ -223,7 +223,7 @@ With this order, any prefix of length k contains each stratum in proportion n_s/
 
 **Check after generating:** for prefixes k = 25, 50, 100 and 200, the level and subject distribution should match the full set (print a table).
 
-### 4.4 Extended 5,000-task queue (proposed, §13 2026-11-27)
+### 4.4 Extended 5,000-task queue (§13 2026-11-27, adopted 2026-11-29)
 
 *Measured:* principle 1 above did not hold. Qwen3-8B at N = 32 finishes all 500 tasks in 43 min, and Qwen3-14B at N = 32 in 57 min, so at N ≥ 32 S is capped at about accuracy × 500 and fast configurations become indistinguishable.
 
@@ -233,7 +233,7 @@ Fix: `data/math5000_order.json`, built by `scripts/make_order_5000.py`.
 - **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so per-task seeds never collide with MATH-500.
 - **Not redistributed:** the problem texts are downloaded per machine by `scripts/fetch_math_extra.py`, SHA-256 checked. The original MATH dataset was taken down from Hugging Face after a DMCA notice, so `data/math_extra/` is gitignored; only the ids are committed.
 
-**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Only configurations that started all 500 tasks are re-run on the long queue, as experiment `E3x` (configs `E3x_*.yaml`). Every later technique sweep (E1–E6) should use the long queue at N ≥ 16.
+**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 and the early E3 runs that still had unstarted tasks after 1 h ran on the 500-task queue and are reported unchanged; E3 runs that used up the 500 tasks are not reported. Every later technique sweep (E1–E6) uses the long queue (start from an `E3x_*.yaml`-style config).
 
 ### 4.3 Dev subset
 
@@ -274,7 +274,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
                          └─ speed (techniques) ┘   └─ quality (quantisation risk) ┘
 ```
 
-*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the saturated E3 runs (BF16, 48 GB, all 500 tasks finished) give accuracy ceilings of **95.6–96.0 %** for Qwen3-8B (N = 32, 64, 128) and **97.0 %** for Qwen3-14B (N = 32). Per-level numbers are in `results/E3/*/summary.json` (`by.level`).
+*Measured (instead of a separate Stage 1 run, §13 2026-11-28):* the early E3 runs that finished all 500 tasks (BF16, 48 GB) gave accuracy ceilings on MATH-500 of **95.6–96.0 %** for Qwen3-8B (N = 32, 64, 128) and **97.0 %** for Qwen3-14B (N = 32). Those runs are no longer reported as results (§13 2026-11-29); they remain in git history (commit `0784915`, `results/E3/`). On the 5,000-task queue, accuracy on finished tasks is 96.2–97.2 % (8B) and 96.7–97.7 % (14B) in every run, consistent with these ceilings.
 
 ---
 
@@ -286,7 +286,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
 |---|---|
 | **S(T)**: correct answers within budget | number of tasks with status `correct` and finish time ≤ T, for T = 3600 s. Also report S(900), S(1800) and the full curve S(t). |
 
-A run is **saturated** if no task is left `not_started`. Its S(3600) is then capped by the queue, not by speed. Saturated runs on the 500-task queue are compared by S(1800) and by the time needed to finish all 500 tasks until their E3x run on the 5,000-task queue (§4.4) is available (proposed, §13).
+A run is **saturated** if no task is left `not_started`. Its S(3600) is then capped by the queue, not by speed. On the 5,000-task queue no run comes close (the fastest starts about 800 tasks in 1 h). Runs on the old 500-task queue that were saturated are not reported (§4.4, §13 2026-11-29).
 
 ### 6.2 Decomposition metrics (explain *why* S changes)
 
@@ -354,17 +354,18 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 | Accuracy on finished tasks | ≈ (outputs are not changed) |
 | **S(T)** | ↑ then flat or ↓ (**H2**: peak at intermediate N) |
 
-*Measured (E3, 1 repeat, 500-task queue; details in [`PROGRESS.md`](PROGRESS.md)):*
+*Measured (5,000-task queue; N = 1 is B0 with 3 repeats, every other N 1 repeat; details in [`PROGRESS.md`](PROGRESS.md)):*
 
 | | Qwen3-8B | Qwen3-14B |
 |---|---|---|
-| S at N = 1 → 16 | 53 → 462 (8.7×) | 29 → 376 (12.8×) |
-| Peak throughput | 1,051 tok/s at N = 32 | 703 tok/s at N = 32 |
-| KV cache binding (mean usage ≥ 85 %, preemptions in the thousands) | from N = 64 | from N = 32 |
-| First N that starts all 500 tasks (saturated) | 32 (all done in 43 min) | 32 (57 min) |
-| Accuracy on finished tasks | 94–96 % at every N | 97–98 % at every N |
+| S at N = 1 → 16 | 53 → 503 (9.5×) | 29 → 390 (13.3×) |
+| **Best N (N\*, provisional)** | **32: S = 725** | **64: S = 519** |
+| S beyond N\* | 610 (N = 64), 659 (N = 128) | 493 (N = 128) |
+| Peak throughput | 1,154 tok/s at N = 32 | 708 tok/s at N = 64 |
+| KV cache binding (mean usage ≥ 90 %, preemptions in the thousands) | from N = 64 | from N = 32 |
+| Accuracy on finished tasks | 94–97 % at every N | 97–98 % at every N |
 
-The H2 peak cannot be located on the 500-task queue, because S is capped from N = 32 on. The E3x runs (§4.4) decide N\*. The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level).
+**H2 holds:** S peaks at an intermediate N, just below the point where the KV cache fills up (8B: no preemptions at N = 32, 2,583 at N = 64). The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level). N\* is provisional until the points around the peak (N = 32, 64) have 3 repeats.
 
 **Important.** Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
 
@@ -565,14 +566,14 @@ After the single-factor stages, take the best setting of each factor and run:
 
 One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so about **1.5 GPU-hours**. Calibration runs have no budget limit.
 
-**Status (2026-11-28):**
+**Status (2026-11-29):**
 
 | Stage | State |
 |---|---|
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
-| 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3; and the accuracy ceiling from the saturated E3 runs (all 500 finished): about 96 % for 8B and 97 % for 14B. |
-| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 53.0 ± 2.0 and 29.3 ± 1.2); Qwen3.5-9B queued |
-| 3 Sweeps | E3 done (1 repeat, 500-task queue); E3x (5,000-task queue) queued; then N\* → B1, E1, E2, E4, E5 |
+| 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors (none) from B0/E3/E3x; and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
+| 2 Baselines | B0 done for 8B and 14B (3 repeats: S = 53.0 ± 2.0 and 29.3 ± 1.2). Qwen3.5-9B: first run looped with the Qwen3 sampling settings (§13 2026-11-29); rerun with its own settings is running |
+| 3 Sweeps | concurrency sweep done on the 5,000-task queue (1 repeat; provisional N\* = 32 for 8B, 64 for 14B). Next: repeats at N = 32, 64; then B1, E1, E2, E4, E5 |
 
 ### Stage 0: infrastructure (no results yet)
 
@@ -611,7 +612,7 @@ The grid for N is chosen so that each technique is tested where it should matter
 
 | Exp | Factor levels | Crossed with | Models | Runs (1 repeat) |
 |---|---|---|---|---|
-| **E3** concurrency | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} | n/a | 8B, 14B | 16 |
+| **E3** concurrency (`E3x` on the 5,000-task queue) | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} | n/a | 8B, 14B | 16 |
 | **E1** weight quant | FP8, AWQ, GPTQ | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 18 |
 | **E2** KV quant | FP8 KV | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
 | **E4** speculative | draft (Qwen3-0.6B) k ∈ {3, 5, 7}; MTP k ∈ {VERIFY} | N ∈ {1, 8, 32} | 8B (draft); 3.5-9B (MTP) | 18 |
@@ -770,10 +771,10 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | | Extend concurrency grid to 64/128 (§7.1) | DECISION |
 | 2026-11-26 | Live monitoring with W&B; local files remain the source of truth (§10.1) | proposed |
 | 2026-11-27 | FlashInfer sampler disabled (`VLLM_USE_FLASHINFER_SAMPLER=0`): its kernels are unavailable on Eden. Sampling parameters unchanged; same for all runs | Bokhan |
-| 2026-11-27 | Ceiling found: 8B at N = 32 finishes all 500 tasks in ~42 min. Added an extended 5,000-task queue (`data/math5000_order.json`: MATH-500 order unchanged in positions 0–499, then the other 4,500 MATH test problems, stratified). Runs that never pass task 500 are identical on both queues; saturated configurations re-run as `E3x`. Until decided, compare fast configs also by S(1800) and time to finish | proposed (team) |
+| 2026-11-27 | Ceiling found: 8B at N = 32 finishes all 500 tasks in ~42 min. Added an extended 5,000-task queue (`data/math5000_order.json`: MATH-500 order unchanged in positions 0–499, then the other 4,500 MATH test problems, stratified). Runs that never pass task 500 are identical on both queues; saturated configurations re-run as `E3x`. Until decided, compare fast configs also by S(1800) and time to finish | adopted 2026-11-29 |
 | 2026-11-28 | Generated CoTs of finished runs are committed gzipped next to the results (`results/<exp>/<run_id>/outputs.jsonl.gz`) so the whole team can read them; `server.log` stays on Eden. E3x CoTs only while the repo is private (they restate the non-redistributed extra problems) | Bokhan |
 | 2026-11-28 | Stage 1 calibration not run as a separate stage (time). KV capacity, truncation and parse-error rates and the accuracy ceiling are taken from the B0/E3 runs instead (§7.6, §9 status) | proposed (team) |
 | 2026-11-28 | Nodes verified identical (GPU, driver 615.71.09, CUDA 13.4, PCIe Gen5); jobs may run on either stud-2 or stud-3 (§3.1) | Bokhan |
-| 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | proposed (team) |
+| 2026-11-28 | Saturated runs (no task left `not_started`) compared by S(1800) and time to finish all 500 until their E3x result exists (§6.1) | superseded 2026-11-29 (E3x results exist) |
 | 2026-11-29 | The 5,000-task queue (`data/math5000_order.json`) is the queue for all scored runs from now on. All reported runs count as 5,000-task runs. The first 500 tasks of the 5,000-task queue are the 500-task queue with the same seeds, so a run on the 500-task queue that still had unstarted tasks when the hour ended is identical to a 5,000-task run. Reported: B0 (N = 1, never past ~60 tasks), E3x (N ≥ 2), and E3 where the 500-task queue was not used up within the hour and no E3x run exists at that N (8B N = 2, 4; 14B N = 2, 4, 8). E3 runs with an E3x run at the same model and N were removed from `results/`. Runs that used up the 500-task queue are never reported (`scripts/plot_results.py` drops them) | Bokhan |
 | 2026-11-29 | Sampling settings per model, from each model's card (thinking mode, general tasks). Qwen3.5-9B: temperature 1.0, presence_penalty 1.5 (Qwen3 values unchanged). Reason: first Qwen3.5 B0 run with the Qwen3 values (0.6 / 0) looped endlessly (S = 5, 7 of 12 finished answers truncated at 32,768 tokens, mostly level 1–2). That run is kept as a diagnostic, not reported | proposed (team) |

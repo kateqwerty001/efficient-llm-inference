@@ -147,10 +147,10 @@ efficient-llm-inference/
 │
 ├── configs/                  one YAML file per experiment family
 │   ├── base.yaml             the fixed protocol: server, generation and run settings shared by all runs
-│   ├── B0_qwen3-8b.yaml      model id + pinned revision, N = 1 (also the base for E3 via --set)
+│   ├── B0_qwen3-8b.yaml      model id + pinned revision, N = 1 (baseline B0)
 │   ├── B0_qwen3-14b.yaml
-│   ├── B0_qwen3.5-9b.yaml
-│   ├── E3x_qwen3-8b.yaml     E3 on the 5,000-task queue
+│   ├── B0_qwen3.5-9b.yaml    also sets Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5)
+│   ├── E3x_qwen3-8b.yaml     concurrency sweep on the 5,000-task queue (set N with --set / --grid)
 │   └── E3x_qwen3-14b.yaml
 │
 ├── data/
@@ -164,7 +164,7 @@ efficient-llm-inference/
 │   ├── make_order.py         builds / checks data/math500_order.json, prints the balance table
 │   ├── fetch_math_extra.py   downloads the 4,500 extra problems (PRM800K, SHA-256 checked)
 │   ├── make_order_5000.py    builds / checks data/math5000_order.json
-│   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`)
+│   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
 │
 ├── cluster/
 │   ├── EDEN.md               how to connect to and use the Eden cluster
@@ -211,7 +211,7 @@ Runner options:
 | Option | Example | Meaning |
 |---|---|---|
 | `--repeats` | `--repeats 0,1,2` | repeat ids; the per-task seed is `1000·repeat + index` |
-| `--set` | `--set run.concurrency=16 --set experiment=E3` | override any config value |
+| `--set` | `--set run.concurrency=16` | override any config value |
 | `--grid` | `--grid run.concurrency=16,32,64` | several values in one job, one after another |
 | `--base-url` | `--base-url http://127.0.0.1:8000` | use an already running server (for debugging) |
 
@@ -219,8 +219,9 @@ On Eden:
 ```bash
 cd ~/projects/efficient-llm-inference && git pull && source cluster/env.sh
 cluster/submit.sh 05:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2                        # B0, 3 runs
-cluster/submit.sh 01:45:00 configs/B0_qwen3-8b.yaml --set experiment=E3 --set run.concurrency=16  # one E3 point
-cluster/submit.sh 05:00:00 configs/E3x_qwen3-8b.yaml --grid run.concurrency=32,64,128      # E3x, 3 runs in one job
+cluster/submit.sh 01:45:00 configs/E3x_qwen3-8b.yaml --set run.concurrency=16              # one concurrency point
+cluster/submit.sh 05:00:00 configs/E3x_qwen3-8b.yaml --grid run.concurrency=32,64,128      # 3 points in one job
+cluster/submit.sh 05:00:00 configs/E3x_qwen3-8b.yaml --set run.concurrency=32 --repeats 1,2  # 2 more repeats
 squeue --me                                    # your jobs
 tail -f logs/slurm-<jobid>-*.log               # live log of a job
 ```
@@ -228,9 +229,11 @@ Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min o
 
 ## Run outputs
 
-Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `20261128-012832_qwen3-14b_114e427e_r0`. The config hash covers all settings except the repeat, so repeats of the same configuration share it.
+Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `20261129-110242_qwen3-8b_44a86afb_r0`. The config hash covers all settings except the repeat, so repeats of the same configuration share it.
 
 ### `results/<experiment>/<run_id>/` (committed)
+
+Experiments in `results/`: `B0` (baseline, N = 1), `E3x` (concurrency sweep on the 5,000-task queue) and `E3` (the earlier sweep on the 500-task queue; only the runs that still had unstarted tasks after 1 h are kept, because they are identical to 5,000-task runs, plan §13 2026-11-29).
 
 | File | Content |
 |---|---|
@@ -259,12 +262,14 @@ rsync -av --exclude server.log eden:projects/efficient-llm-inference/results/ re
 rsync -avz eden:runs/efficient-llm-inference/outputs/ outputs/   # if TEAM_STORAGE is set: $TEAM_STORAGE/runs/<user>/outputs/
 for d in results/*/*/; do [ -f "$d/summary.json" ] || rm -rf "$d"; done        # drop unfinished runs
 grep -rl "<your Eden username>" results/ | xargs sed -i '' -E 's#/[A-Za-z0-9_./-]*/<your Eden username>#~#g'
-for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"
-  [ -f "$src" ] && gzip -9 -c "$src" > "${d}outputs.jsonl.gz"; done
+for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"     # gzip CoTs of new runs only
+  [ -f "$src" ] && [ ! -f "${d}outputs.jsonl.gz" ] && gzip -9 -c "$src" > "${d}outputs.jsonl.gz"; done
 uv run --group plots python scripts/plot_results.py
 git add results/ figures/ && git commit -m "Results: ..." && git push
 ```
-The `sed` line replaces personal home paths in `meta.json` with `~`. Check with `grep -r "<your Eden username>" results/`, which must print nothing.
+- The `sed` line replaces personal home paths in `meta.json` with `~`. Check with `grep -r "<your Eden username>" results/`, which must print nothing.
+- Runs that should not be reported (diagnostics, a broken configuration) are left out with `--exclude '*<config hash>*'` in both `rsync` lines.
+- `results/E3x/*/outputs.jsonl.gz` restate problems from `data/math_extra/`, which is not redistributed: commit them only while the GitHub repo is private (plan §13, 2026-11-28).
 
 ## Development
 

@@ -12,7 +12,7 @@ Inference optimisations (quantisation, speculative decoding, CPU offloading, con
 |---|---|
 | Hardware | 1× NVIDIA RTX 6000 Blackwell Server Edition (96 GB), Eden HPC cluster (Slurm) |
 | Models | Qwen3-8B, Qwen3-14B (main targets), Qwen3.5-9B (native MTP) |
-| Benchmark | MATH-500 (`HuggingFaceH4/MATH-500`) |
+| Benchmark | MATH-500 (`HuggingFaceH4/MATH-500`), extended by the other 4,500 MATH test problems into a 5,000-task queue so that fast configurations do not run out of tasks within the hour |
 | Serving | vLLM |
 | Scoring | Final answer extracted from `\boxed{}`, checked for mathematical equivalence |
 | Memory budget | 48 GB GPU memory cap for main experiments (sensitivity checks at 86 GB and 24 GB) |
@@ -46,12 +46,13 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines (Qwen3-8B, Qwen3-14B) and the E3 concurrency sweep are done; Qwen3.5-9B B0 and the E3x runs on the extended 5,000-task queue are queued. Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+B0 baselines (Qwen3-8B, Qwen3-14B) and the concurrency sweep on the 5,000-task queue are done (best N: 32 for 8B, 64 for 14B); Qwen3.5-9B B0 is running with its own sampling settings. Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md). What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 ## Licence
 
 - **Code and documentation** of this project: [MIT](LICENSE).
 - **MATH-500 data** in `data/math500/`: MIT, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). See [`data/math500/LICENSE`](data/math500/LICENSE).
+- **The 4,500 extra MATH test problems** (from OpenAI PRM800K, MIT) are downloaded on each machine by `scripts/fetch_math_extra.py` and not redistributed; only their ids are committed (`data/math5000_order.json`).
 - **Models** (Qwen3-8B, Qwen3-14B, Qwen3.5-9B and their FP8/AWQ variants, Qwen3-0.6B): Apache-2.0. They are downloaded at run time and not redistributed.
 - Full list of third-party data, models and software: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
