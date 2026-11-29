@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E3 on the extended 5,000-task queue for Qwen3.5-9B: MATH-500 order first (unchanged), then the
+# other 4,500 MATH test problems (data/math5000_order.json), as for Qwen3 (E3x_qwen3-*.yaml).
+# Licence of the extra data: MIT (scripts/fetch_math_extra.py). Sampling: Qwen3.5's own settings,
+# inherited from B0_qwen3.5-9b.yaml. Set N with --set run.concurrency=<N> or
+# --grid run.concurrency=<N1>,<N2>.
+base: B0_qwen3.5-9b.yaml
+experiment: E3x
+
+server:
+  # vLLM start-up for Qwen3.5-9B took 1,360-1,560 s in B0, close to the 1,800 s default of
+  # base.yaml. Start-up is not part of the 1-hour budget, so a longer wait changes no result.
+  health_timeout_s: 3000
+
+run:
+  order_file: data/math5000_order.json
+  extra_data_file: data/math_extra/math_test4500.jsonl

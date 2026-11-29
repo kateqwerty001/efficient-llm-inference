@@ -152,7 +152,8 @@ efficient-llm-inference/
 │   ├── B0_qwen3-14b.yaml
 │   ├── B0_qwen3.5-9b.yaml    also sets Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5)
 │   ├── E3x_qwen3-8b.yaml     concurrency sweep on the 5,000-task queue (set N with --set / --grid)
-│   └── E3x_qwen3-14b.yaml
+│   ├── E3x_qwen3-14b.yaml
+│   └── E3x_qwen3.5-9b.yaml   the same for Qwen3.5-9B (its own sampling; longer start-up timeout)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)

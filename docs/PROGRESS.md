@@ -128,7 +128,7 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 |---|---|
 | Update the two notebooks for the 5,000-task runs: they were made for the earlier B0/E3 runs (section 7) and stop on the current `results/` | open |
 | 2 more repeats (r1, r2) of E3x at N = 32 and 64 for both models, to confirm **N\*** (now 32 for 8B, 64 for 14B) | next |
-| Concurrency sweep for Qwen3.5-9B (E3x config for it, N ∈ {8, …, 128}): its small KV cache per token makes it the model most likely to profit from large N | to decide |
+| Concurrency sweep for Qwen3.5-9B (`configs/E3x_qwen3.5-9b.yaml`, N ∈ {2, …, 128}, 1 repeat): its small KV cache per token makes it the model most likely to profit from large N | submitted |
 | Optional: E3x at the N still taken from E3 (8B N = 2, 4; 14B N = 2, 4, 8), only if a fully uniform sweep is wanted; the results would be identical | low priority |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
 | E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*}, all on the 5,000-task queue | per plan §9, Stage 3 |
