@@ -74,7 +74,8 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update(
     {
-        "figure.dpi": 150,
+        "figure.dpi": 200,
+        "savefig.dpi": 200,
         "savefig.bbox": "tight",
         "font.size": 10,
         "axes.edgecolor": INK2,
