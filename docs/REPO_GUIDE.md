@@ -270,16 +270,26 @@ Statuses (plan §3.7): `correct`, `incorrect`, `parse_error`, `truncated` (hit `
 
 ```bash
 cd <repo on laptop>
-rsync -av --exclude server.log eden:projects/efficient-llm-inference/results/ results/
-rsync -avz eden:runs/efficient-llm-inference/outputs/ outputs/   # if TEAM_STORAGE is set: $TEAM_STORAGE/runs/<user>/outputs/
-for d in results/*/*/; do [ -f "$d/summary.json" ] || rm -rf "$d"; done        # drop unfinished runs
+git switch main && git pull && git switch -c <branch>
+rsync -av --ignore-existing --exclude server.log eden:projects/efficient-llm-inference/results/ results/
+rsync -avz --ignore-existing eden:runs/efficient-llm-inference/outputs/ outputs/
+for d in results/*/*/; do [ -f "$d/summary.json" ] || rm -rf "$d"; done
 grep -rl "<your Eden username>" results/ | xargs sed -i '' -E 's#/[A-Za-z0-9_./-]*/<your Eden username>#~#g'
-for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"     # gzip CoTs of new runs only
+for d in results/*/*/; do rel=${d#results/}; src="outputs/${rel%/}/outputs.jsonl"
   [ -f "$src" ] && [ ! -f "${d}outputs.jsonl.gz" ] && gzip -9 -c "$src" > "${d}outputs.jsonl.gz"; done
-uv run python scripts/rescore.py --write    # current scorer version; a no-op for up-to-date runs
+uv run python scripts/rescore.py --write
 uv run --group plots python scripts/plot_results.py
-git add results/ figures/ && git commit -m "Results: ..." && git push
+uv run python scripts/runtime_table.py
+uv run python scripts/latex_tables.py
+git add results/ figures/ docs/ README.md
+git commit -m "Results: ..."
+git push -u origin <branch>
 ```
+- Work on a new branch and open a pull request; nobody pushes to `main` directly.
+- No comments after the commands: zsh (macOS) does not treat `#` as a comment when commands are pasted.
+- `--ignore-existing` copies only new files, so committed (re-scored) results are never overwritten by older copies on Eden. If `TEAM_STORAGE` is set, outputs are in `$TEAM_STORAGE/runs/<user>/outputs/`.
+- The loop after `rsync` drops unfinished runs and the `gzip` loop packs the CoTs of new runs; `rescore.py --write` brings new runs to the current scorer version (a no-op for up-to-date runs).
+- Runs removed from the repo (plan §13) still exist on Eden. `git status` lists them as new (`??`) after copying; delete them again, or move them out of `results/` on Eden once.
 - The `sed` line replaces personal home paths in `meta.json` with `~`. Check with `grep -r "<your Eden username>" results/`, which must print nothing.
 - Runs that should not be reported (diagnostics, a broken configuration) are left out with `--exclude '*<config hash>*'` in both `rsync` lines.
 - `results/E3x/*/outputs.jsonl.gz` restate problems from `data/math_extra/`, which is not redistributed: commit them only while the GitHub repo is private (plan §13, 2026-11-28).

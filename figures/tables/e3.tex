@@ -26,6 +26,9 @@ $16$ & $390$ & $199$ & $400$ & $97.5$ & $556$ & $94$ & $0.10$ & $28.0$ & $62$ & 
 $32$ & $462$ & $230$ & $473$ & $97.7$ & $663$ & $188$ & $0.21$ & $36.8$ & $93$ & $1{,}065$ & $0.88$ \\
 $64$ & $522$ & $273$ & $531$ & $98.3$ & $708$ & $388$ & $34$ & $85.6$ & $98$ & $2{,}972$ & $0.76$ \\
 $128$ & $495$ & $271$ & $510$ & $97.1$ & $698$ & $845$ & $235$ & $140.2$ & $99$ & $3{,}201$ & $0.81$ \\
+\midrule
+\multicolumn{12}{@{}l}{\textit{Qwen3.5-9B}} \\
+$1$ & $24.3$ & $10.0$ & $26.3$ & $92.4$ & $80$ & $82$ & $0.04$ & $12.2$ & $1$ & $0$ & $15.3$ \\
 \bottomrule
 \end{tabular}
 \caption{Concurrency sweep: each model served with $N$ requests in flight for one hour under the 48~GB memory budget, on a fixed-order queue of 5,000 MATH test problems (test split) that starts with the 500 MATH-500 problems, so that no setting runs out of problems (one run per setting; the row $N=1$ is the mean of the B0 repeats in Table~\ref{tab:b0}). $S$: problems answered correctly within the hour; $S(1800)$: within the first 30~minutes. Fin.: finished answers. Acc.: accuracy on finished answers. Thr.: generated tokens per second. Lat., TTFT, TPOT: median latency per problem, time to first token and time per output token. KV: mean KV-cache usage. Preempt.: requests preempted because the KV cache was full. Energy: GPU energy per correct answer.}
