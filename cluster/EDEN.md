@@ -63,8 +63,8 @@ git clone git@github.com:<org>/efficient-llm-inference.git
 
 | Node | GPUs | CPU cores | RAM | Slurm GRES name |
 |---|---|---|---|---|
-| `stud-2` | 2× RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
-| `stud-3` | 2× RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
+| `stud-2` | 2× NVIDIA RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
+| `stud-3` | 2× NVIDIA RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
 
 Checked on stud-2 (2026-11-26): NVIDIA driver 615.71.09 (supports CUDA up to 13.4), PCIe Gen5, Ubuntu 24.04.4, glibc 2.39. **Internet access from compute nodes works** (W&B online mode possible). No `/scratch` on stud nodes; local `/` has about 320 GB free and `/dev/shm` (RAM-backed) about 378 GB. stud-3 not yet checked; assume it is identical, and verify before comparing results across nodes.
 
