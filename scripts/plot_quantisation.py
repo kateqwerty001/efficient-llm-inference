@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
 """Plot E1/E2 quantisation results against matched BF16 baselines.
 
 Run from the repository with:
     uv run --group plots python scripts/plot_quantisation.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -66,8 +68,11 @@ def identify(cfg: dict) -> tuple[str, str] | None:
     if exp == "E2" and original and kv in {"fp8", "fp8_e4m3"}:
         return model, "FP8 KV"
     if exp == "E1" and bf16_kv:
-        for keyword, label in (("fp8", "FP8 weights"), ("awq", "AWQ weights"),
-                               ("gptq", "GPTQ weights")):
+        for keyword, label in (
+            ("fp8", "FP8 weights"),
+            ("awq", "AWQ weights"),
+            ("gptq", "GPTQ weights"),
+        ):
             if keyword in model_id.lower():
                 return model, label
     return None
@@ -82,9 +87,12 @@ def load_runs(results: Path) -> list[dict]:
         if exp not in PRIORITY:
             continue
         run, server = cfg["run"], cfg["server"]
-        if (run["budget_s"] != 3600 or run.get("limit_tasks") is not None
-                or server["gpu_memory_utilization"] != 0.5
-                or server["dtype"] not in {"bfloat16", "bf16"}):
+        if (
+            run["budget_s"] != 3600
+            or run.get("limit_tasks") is not None
+            or server["gpu_memory_utilization"] != 0.5
+            or server["dtype"] not in {"bfloat16", "bf16"}
+        ):
             continue
         summary = json.loads(path.read_text(encoding="utf-8"))
         if summary.get("scorer_version") != 2:
@@ -111,11 +119,18 @@ def load_runs(results: Path) -> list[dict]:
             group = (model, method, n)
             previous = quant_signatures.setdefault(group, sig)
             if sig != previous:
-                raise ValueError(f"Different quantisation configs for {group}; split variants first")
+                raise ValueError(
+                    f"Different quantisation configs for {group}; split variants first"
+                )
         row = {
-            "model": model, "method": method, "N": n, "repeat": repeat,
-            "experiment": exp, "model_id": cfg["model"]["id"],
-            "revision": cfg["model"]["revision"], "kv_dtype": server["kv_cache_dtype"],
+            "model": model,
+            "method": method,
+            "N": n,
+            "repeat": repeat,
+            "experiment": exp,
+            "model_id": cfg["model"]["id"],
+            "revision": cfg["model"]["revision"],
+            "kv_dtype": server["kv_cache_dtype"],
             "run_id": path.parent.name,
         }
         row.update({k: metric(summary, p, scale) for k, (p, _, scale) in METRICS.items()})
@@ -144,13 +159,20 @@ def plot_metric(rows: list[dict], field: str, out: Path) -> None:
             means = [mean(groups[n]) for n in ns]
             # No artificial SD of zero for groups with one repeat.
             (line,) = ax.plot(ns, means, marker="o", label=method)
-            for n, avg in zip(ns, means):
+            for n, avg in zip(ns, means, strict=True):
                 values = groups[n]
                 if len(values) > 1:
-                    ax.errorbar(n, avg, yerr=stdev(values), fmt="none",
-                                color=line.get_color(), capsize=3)
-                ax.annotate(f"r={len(values)}", (n, avg), xytext=(0, 6),
-                            textcoords="offset points", fontsize=7, ha="center")
+                    ax.errorbar(
+                        n, avg, yerr=stdev(values), fmt="none", color=line.get_color(), capsize=3
+                    )
+                ax.annotate(
+                    f"r={len(values)}",
+                    (n, avg),
+                    xytext=(0, 6),
+                    textcoords="offset points",
+                    fontsize=7,
+                    ha="center",
+                )
             plotted = True
         if plotted:
             ax.set_xscale("log", base=2)

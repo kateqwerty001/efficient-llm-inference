@@ -1,3 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E1 weight quantisation: official FP8 checkpoint of Qwen3-8B, BF16 KV cache.
+# Inherits the E3x protocol (5,000-task queue); set N with --set / --grid run.concurrency.
+# Model licence: Apache-2.0 (THIRD_PARTY_LICENSES.md).
 base: E3x_qwen3-8b.yaml
 experiment: E1
 model:
