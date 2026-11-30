@@ -13,9 +13,3 @@ model:
   licence: Apache-2.0
 server:
   kv_cache_dtype: auto
-  env:
-    # The FP8 checkpoint is block-quantised, for which vLLM picks DeepGEMM kernels by default.
-    # DeepGEMM compiles them at start-up and needs the CUDA toolkit (nvcc), which Eden does not
-    # have, so the server fails to start. With DeepGEMM off vLLM uses its CUTLASS/Triton FP8
-    # kernels; weights and arithmetic stay FP8. Merged with the env of base.yaml.
-    VLLM_USE_DEEP_GEMM: 0
