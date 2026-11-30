@@ -45,6 +45,11 @@ def test_weight_quantisation(size, method):
 
     assert cfg["server"]["gpu_memory_utilization"] == 0.5
 
+    if method == "fp8":
+        assert cfg["server"]["env"]["VLLM_USE_DEEP_GEMM"] == 0
+
+        assert cmd[cmd.index("--linear-backend") + 1] == "cutlass"
+
 
 # --------------------------------------------------
 # E2: KV-cache quantisation
@@ -83,6 +88,12 @@ def test_kv_cache_quantisation(size):
     expected_server = {
         **baseline["server"],
         "kv_cache_dtype": "fp8",
+        "extra_args": [
+            "--attention-backend",
+            "TRITON_ATTN",
+        ],
     }
 
     assert cfg["server"] == expected_server
+
+    assert cmd[cmd.index("--attention-backend") + 1] == "TRITON_ATTN"

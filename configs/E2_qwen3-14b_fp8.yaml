@@ -8,3 +8,6 @@ experiment: E2
 
 server:
   kv_cache_dtype: fp8
+  extra_args:
+    - --attention-backend
+    - TRITON_ATTN
