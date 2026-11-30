@@ -208,3 +208,47 @@ def test_grid_runs_each_value(monkeypatch):
         ]
     )
     assert rc == 0 and seen == [(16, 0), (16, 1), (32, 0), (32, 1)]
+
+
+def spec_counters(drafts, draft_tokens, accepted_tokens) -> dict:
+    return {
+        "spec_drafts_total": drafts,
+        "spec_draft_tokens_total": draft_tokens,
+        "spec_accepted_tokens_total": accepted_tokens,
+    }
+
+
+def test_speculative_summary_from_counter_growth():
+    timeseries = [
+        spec_counters(100, 500, 200),
+        spec_counters(None, None, None),  # a failed /metrics scrape
+        spec_counters(300, 1500, 800),
+    ]
+    summary = runner.speculative_summary(timeseries)
+    assert summary["acceptance_rate"] == 600 / 1000
+    assert summary["mean_acceptance_length"] == 1 + 600 / 200
+
+
+def test_speculative_summary_without_drafts_is_none():
+    timeseries = [spec_counters(0, 0, 0), spec_counters(0, 0, 0)]
+    assert runner.speculative_summary(timeseries) is None
+
+
+def test_offload_summary():
+    timeseries = [
+        {"server_rss_gib": 20.0, "pcie_rx_kbs": 2**20, "pcie_tx_kbs": None},
+        {"server_rss_gib": 30.0, "pcie_rx_kbs": 3 * 2**20, "pcie_tx_kbs": None},
+    ]
+    assert runner.offload_summary(timeseries) == {
+        "server_rss_gib_max": 30.0,
+        "pcie_rx_gib_s_mean": 2.0,
+        "pcie_tx_gib_s_mean": None,
+    }
+
+
+def test_technique_tags():
+    cfg = cfgmod.load(ROOT / "configs/E4_qwen3-8b_draft.yaml")
+    assert runner.technique_tags(cfg["server"]) == ["spec=draft_model-k5"]
+    cfg = cfgmod.load(ROOT / "configs/E5_qwen3-8b.yaml")
+    assert runner.technique_tags(cfg["server"]) == ["offload=12GB"]
+    assert runner.technique_tags(cfgmod.load(ROOT / "configs/B0_qwen3-8b.yaml")["server"]) == []

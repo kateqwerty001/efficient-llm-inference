@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
@@ -52,8 +53,25 @@ def vllm_command(cfg: dict, port: int) -> list[str]:
         "--seed",
         str(s["seed"]),
     ]
+    cmd += technique_args(s)
     cmd += [str(a) for a in s.get("extra_args") or []]
     return cmd
+
+
+def technique_args(server_cfg: dict) -> list[str]:
+    """vLLM flags for the optional techniques. A missing or null key leaves the technique off.
+
+    server.speculative     dict passed unchanged as --speculative-config (E4, EXPERIMENT_PLAN §7.4)
+    server.cpu_offload_gb  GB of weights kept in host RAM: --cpu-offload-gb (E5, §7.5)
+    """
+    args = []
+    speculative = server_cfg.get("speculative")
+    if speculative:
+        args += ["--speculative-config", json.dumps(speculative, sort_keys=True)]
+    cpu_offload_gb = server_cfg.get("cpu_offload_gb")
+    if cpu_offload_gb:
+        args += ["--cpu-offload-gb", str(cpu_offload_gb)]
+    return args
 
 
 class VllmServer:

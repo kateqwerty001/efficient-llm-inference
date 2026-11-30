@@ -156,6 +156,19 @@ def parse_server_log(text: str) -> dict:
 # ----------------------------------------------------------------------------- W&B
 
 
+def technique_tags(server_cfg: dict) -> list[str]:
+    """W&B tags for the optional techniques, e.g. ``spec=draft_model-k5`` or ``offload=12GB``."""
+    tags = []
+    speculative = server_cfg.get("speculative")
+    if speculative:
+        method = speculative.get("method", "auto")
+        tags.append(f"spec={method}-k{speculative.get('num_speculative_tokens')}")
+    cpu_offload_gb = server_cfg.get("cpu_offload_gb")
+    if cpu_offload_gb:
+        tags.append(f"offload={cpu_offload_gb}GB")
+    return tags
+
+
 class Wandb:
     """Optional live mirror. Every call is wrapped: W&B can never stop or slow a run."""
 
@@ -179,6 +192,7 @@ class Wandb:
                     f"N={r['concurrency']}",
                     f"kv={cfg['server']['kv_cache_dtype']}",
                     f"mem={cfg['server']['gpu_memory_utilization']}",
+                    *technique_tags(cfg["server"]),
                 ],
                 config={"config": cfg, "meta": meta},
                 reinit="finish_previous",
@@ -498,8 +512,50 @@ def summarize(cfg: dict, records: list[dict], elapsed: float, timeseries: Path, 
         ),
         "energy_wh": energy_j / 3600 if power else None,
         "energy_wh_per_correct": energy_j / 3600 / len(correct) if power and correct else None,
+        "speculative": speculative_summary(ts) if cfg["server"].get("speculative") else None,
+        "offload": offload_summary(ts) if cfg["server"].get("cpu_offload_gb") else None,
         "server_log": log,
         "by": by,
+    }
+
+
+def counter_increase(timeseries: list[dict], column: str) -> float | None:
+    """How much a cumulative vLLM counter grew between the first and the last timed sample."""
+    values = [row[column] for row in timeseries if row.get(column) is not None]
+    return values[-1] - values[0] if len(values) > 1 else None
+
+
+def speculative_summary(timeseries: list[dict]) -> dict | None:
+    """How many drafted tokens the target model accepted (E4, EXPERIMENT_PLAN §6.4)."""
+    drafts = counter_increase(timeseries, "spec_drafts_total")
+    draft_tokens = counter_increase(timeseries, "spec_draft_tokens_total")
+    accepted_tokens = counter_increase(timeseries, "spec_accepted_tokens_total")
+    if not drafts or not draft_tokens or accepted_tokens is None:
+        return None
+    return {
+        "drafts": drafts,
+        "draft_tokens": draft_tokens,
+        "accepted_tokens": accepted_tokens,
+        "acceptance_rate": accepted_tokens / draft_tokens,
+        # tokens produced per target forward pass: the accepted drafts plus the model's own token
+        "mean_acceptance_length": 1 + accepted_tokens / drafts,
+    }
+
+
+def offload_summary(timeseries: list[dict]) -> dict:
+    """Host-side cost of CPU offloading: server RAM and PCIe traffic (E5, EXPERIMENT_PLAN §6.4)."""
+
+    def present(column: str) -> list[float]:
+        return [row[column] for row in timeseries if row.get(column) is not None]
+
+    kib_per_gib = 2**20  # NVML reports PCIe throughput in KiB/s
+    server_rss = present("server_rss_gib")
+    pcie_rx = present("pcie_rx_kbs")
+    pcie_tx = present("pcie_tx_kbs")
+    return {
+        "server_rss_gib_max": max(server_rss, default=None),
+        "pcie_rx_gib_s_mean": statistics.fmean(pcie_rx) / kib_per_gib if pcie_rx else None,
+        "pcie_tx_gib_s_mean": statistics.fmean(pcie_tx) / kib_per_gib if pcie_tx else None,
     }
 
 
