@@ -153,11 +153,12 @@ efficient-llm-inference/
 │   ├── B0_qwen3.5-9b.yaml    also sets Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5)
 │   ├── E3x_qwen3-8b.yaml     concurrency sweep on the 5,000-task queue (set N with --set / --grid)
 │   ├── E3x_qwen3-14b.yaml
-│   ├── E1_qwen3-8b_fp8.yaml   FP8 weights, BF16 KV cache
-│   ├── E1_qwen3-8b_awq.yaml   AWQ INT4 weights, BF16 KV cache
+│   ├── E3x_qwen3.5-9b.yaml   the same for Qwen3.5-9B (its own sampling; longer start-up timeout)
+│   ├── E1_qwen3-8b_fp8.yaml  FP8 weights, BF16 KV cache
+│   ├── E1_qwen3-8b_awq.yaml  AWQ INT4 weights, BF16 KV cache
 │   ├── E1_qwen3-14b_fp8.yaml
 │   ├── E1_qwen3-14b_awq.yaml
-│   ├── E2_qwen3-8b_fp8.yaml   BF16 weights, FP8 KV cache
+│   ├── E2_qwen3-8b_fp8.yaml  BF16 weights, FP8 KV cache
 │   └── E2_qwen3-14b_fp8.yaml
 │
 ├── data/
