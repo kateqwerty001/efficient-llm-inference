@@ -29,6 +29,13 @@ $128$ & $495$ & $271$ & $510$ & $97.1$ & $698$ & $845$ & $235$ & $140.2$ & $99$ 
 \midrule
 \multicolumn{12}{@{}l}{\textit{Qwen3.5-9B}} \\
 $1$ & $24.3$ & $10.0$ & $26.3$ & $92.4$ & $80$ & $82$ & $0.04$ & $12.2$ & $1$ & $0$ & $15.3$ \\
+$2$ & $54$ & $20$ & $58$ & $93.1$ & $152$ & $78$ & $0.05$ & $13.0$ & $2$ & $0$ & $6.4$ \\
+$4$ & $119$ & $55$ & $123$ & $96.7$ & $297$ & $80$ & $0.05$ & $13.3$ & $5$ & $0$ & $3.0$ \\
+$8$ & $231$ & $114$ & $238$ & $97.1$ & $576$ & $75$ & $0.06$ & $13.8$ & $9$ & $0$ & $1.6$ \\
+$16$ & $398$ & $205$ & $408$ & $97.5$ & $986$ & $89$ & $0.06$ & $16.2$ & $18$ & $0$ & $0.96$ \\
+$32$ & $595$ & $303$ & $618$ & $96.3$ & $1{,}564$ & $115$ & $0.08$ & $20.5$ & $37$ & $0$ & $0.68$ \\
+$64$ & $892$ & $440$ & $923$ & $96.6$ & $2{,}247$ & $152$ & $0.13$ & $28.6$ & $71$ & $0$ & $0.45$ \\
+$128$ & $867$ & $446$ & $894$ & $97.0$ & $2{,}182$ & $369$ & $74$ & $45.5$ & $98$ & $7{,}032$ & $0.47$ \\
 \bottomrule
 \end{tabular}
 \caption{Concurrency sweep: each model served with $N$ requests in flight for one hour under the 48~GB memory budget, on a fixed-order queue of 5,000 MATH test problems (test split) that starts with the 500 MATH-500 problems, so that no setting runs out of problems (one run per setting; the row $N=1$ is the mean of the B0 repeats in Table~\ref{tab:b0}). $S$: problems answered correctly within the hour; $S(1800)$: within the first 30~minutes. Fin.: finished answers. Acc.: accuracy on finished answers. Thr.: generated tokens per second. Lat., TTFT, TPOT: median latency per problem, time to first token and time per output token. KV: mean KV-cache usage. Preempt.: requests preempted because the KV cache was full. Energy: GPU energy per correct answer.}
