@@ -11,6 +11,10 @@ Status as of **2026-11-29**. This page summarises what has been run so far, what
 - Accuracy on finished tasks is **95–99 %** in every run; concurrency changes how fast answers come, not the answers.
 - All numbers use **scorer version 2** (plan §3.6, by Michał Kukla): answers written as several adjacent boxes, e.g. `\boxed{-2}, \boxed{1}`, count as one list answer. Version 1 scored only the last box; re-scoring all 20 runs gave +33 correct answers and lost none.
 - **Qwen3.5-9B B0** solves **24.3 ± 1.5** tasks per hour. With the Qwen3 sampling settings it looped endlessly (S = 5); with its own model card's settings (temperature 1.0, presence penalty 1.5) it gives no wrong answer at all, but it thinks about twice as long as Qwen3 (10.8k vs 5.3–5.6k tokens per answer) and 2 answers per run hit the 32,768-token limit.
+- **E1 and E2 configurations are ready for GPU validation.**
+  FP8 and AWQ weight quantisation and FP8 KV-cache quantisation
+  are implemented for both Qwen3 target models. Full benchmark
+  runs on Eden are pending.
 
 ## 1. What has been run
 
@@ -20,6 +24,8 @@ Status as of **2026-11-29**. This page summarises what has been run so far, what
 | B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | ✅ done (the first attempt with the Qwen3 settings looped and is not reported, section 5) |
 | E3x | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | 8B: N ∈ {8, …, 128}; 14B: N ∈ {16, …, 128} | 1 | ✅ done (9 runs) |
 | E3 | the earlier sweep on the 500-task queue | Qwen3-8B, Qwen3-14B | only N where the 500 tasks were not used up: 8B N ∈ {2, 4}; 14B N ∈ {2, 4, 8} | 1 | ✅ kept (5 runs), identical to 5,000-task runs |
+| E1 | Weight quantisation | Qwen3-8B, Qwen3-14B | FP8, AWQ; GPTQ planned | 1 initially | Configs ready; GPU runs pending |
+| E2 | KV-cache quantisation | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV | 1 initially | Configs ready; GPU runs pending |
 
 All runs use the fixed protocol from §3 of the plan:
 - thinking mode on;
@@ -131,7 +137,13 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | Concurrency sweep for Qwen3.5-9B (`configs/E3x_qwen3.5-9b.yaml`, N ∈ {2, …, 128}, 1 repeat): its small KV cache per token makes it the model most likely to profit from large N | submitted |
 | Optional: E3x at the N still taken from E3 (8B N = 2, 4; 14B N = 2, 4, 8), only if a fully uniform sweep is wanted; the results would be identical | low priority |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
-| E1 (weight quantisation), E2 (KV quantisation), E4 (speculative/MTP), E5 (offloading), crossed with N ∈ {1, N\*, 4·N\*}, all on the 5,000-task queue | per plan §9, Stage 3 |
+| GPU smoke tests for E1 and E2 | Configs ready; pending Eden validation |
+| Verify FP8 KV-cache scales and attention backend | Before full E2 runs |
+| E1: FP8 and AWQ weight quantisation | Configs ready; run on the 5,000-task queue |
+| E1: GPTQ weight quantisation | Pending checkpoint selection |
+| E2: FP8 KV-cache quantisation | Configs ready; run on the 5,000-task queue |
+| E4 (speculative/MTP), E5 (offloading) | Per plan §9, Stage 3 |
+| Quantisation results analysis | After E1/E2 runs |
 | Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1, committing E3x CoTs (marked *proposed* in plan §13) | next team meeting |
 
 ## 7. How to look at the data yourself

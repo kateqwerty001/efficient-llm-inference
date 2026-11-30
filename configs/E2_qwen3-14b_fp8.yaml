@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E2 KV-cache quantisation: BF16 Qwen3-14B weights, FP8 (E4M3) KV cache.
+# Inherits the E3x protocol (5,000-task queue); set N with --set / --grid run.concurrency.
+base: E3x_qwen3-14b.yaml
+experiment: E2
+
+server:
+  kv_cache_dtype: fp8
