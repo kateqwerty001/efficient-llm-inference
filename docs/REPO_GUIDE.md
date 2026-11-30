@@ -94,9 +94,11 @@ uv run --no-sync python scripts/make_order_5000.py --check   # must print "order
 uv run --no-sync hf download Qwen/Qwen3-8B    --revision b968826d9c46dd6066d109eabc6255188de91218
 uv run --no-sync hf download Qwen/Qwen3-14B   --revision 40c069824f4251a91eefaf281ebe4c544efd3e18
 uv run --no-sync hf download Qwen/Qwen3.5-9B  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
+# draft model for E4 (configs/E4_qwen3-8b_draft.yaml)
+uv run --no-sync hf download Qwen/Qwen3-0.6B  --revision c1899de289a04d12100db370d81485cdf75e47ca
 ```
 
-The models take about 16, 30 and 20 GB. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
+The models take about 16, 30, 20 and 1.5 GB. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
 
 ### 6. Eden: first test run
 
@@ -159,7 +161,11 @@ efficient-llm-inference/
 │   ├── E1_qwen3-14b_fp8.yaml
 │   ├── E1_qwen3-14b_awq.yaml
 │   ├── E2_qwen3-8b_fp8.yaml  BF16 weights, FP8 KV cache
-│   └── E2_qwen3-14b_fp8.yaml
+│   ├── E2_qwen3-14b_fp8.yaml
+│   ├── E4_qwen3-8b_draft.yaml    speculative decoding, Qwen3-0.6B draft model (server.speculative)
+│   ├── E4_qwen3.5-9b_mtp.yaml    speculative decoding with Qwen3.5's own MTP layer (5,000-task queue)
+│   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
+│   └── E5_qwen3-14b.yaml     CPU offloading, 22 GB
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -176,7 +182,9 @@ efficient-llm-inference/
 │   │                         by default, --write to apply)
 │   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
 │   ├── latex_tables.py       LaTeX tables for the report (B0, concurrency sweep, runtime) -> figures/tables/
-│   └── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│   ├── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│   └── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
+│                             -> figures/speculative_offloading/ (one figure per experiment and model)
 │
 ├── notebooks/                (outputs from the earlier B0/E3 runs, commit 07b05ce; see PROGRESS.md §7)
 │   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
@@ -244,6 +252,15 @@ cluster/submit.sh 05:00:00 configs/E3x_qwen3-8b.yaml --set run.concurrency=32 --
 squeue --me                                    # your jobs
 tail -f logs/slurm-<jobid>-*.log               # live log of a job
 ```
+**Techniques as config keys.** Each inference technique is one optional key under `server:`, turned into its vLLM flag by `technique_args` in `server.py`. A missing or `null` key leaves the technique off, so configs that do not use it (and their config hashes) are unchanged, and a joint configuration (E6) simply sets several keys.
+
+| Key | vLLM flag | Example override |
+|---|---|---|
+| `server.speculative` (dict) | `--speculative-config <json>` | `--grid server.speculative.num_speculative_tokens=3,5,7` |
+| `server.cpu_offload_gb` | `--cpu-offload-gb` | `--set server.cpu_offload_gb=12` |
+
+For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`. Charts of E4/E5 against the runs without the technique at the same model and N (B0 at N = 1, E3x above): `uv run --group plots python scripts/plot_speculative_offloading.py`, which writes `figures/speculative_offloading/` (`runs.csv`, `e4_<model>.png`, `e5_<model>.png`); before the first E4/E5 run it only says there is nothing to plot.
+
 Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min of server start-up, and up to 30 min more for the first start of a model on a node. Limits: 20 submitted jobs per person.
 
 ### Running quantisation experiments (E1 and E2)
