@@ -110,6 +110,8 @@ The configurations include pinned model revisions and
 unit tests. GPU smoke tests and full benchmark runs on
 Eden are pending. GPTQ remains planned.
 
+E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded (N ∈ {1, 32, 64, 128}) and Qwen3-14B with 22 GB offloaded (N ∈ {1, 64, 128, 256}), 1 repeat (best N: 128 for 8B with S = 81, 64 for 14B with S = 31). Charts: `figures/speculative_offloading/`.
+
 ## Licence
 
 - **Code and documentation** of this project: [MIT](LICENSE).
