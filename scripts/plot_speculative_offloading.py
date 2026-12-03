@@ -269,7 +269,8 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
         if field == "tpot_speedup":
             ax.axhline(1, color=plot_results.INK2, linewidth=1, linestyle=":")
         if field == "accuracy_finished":
-            ax.set_ylim(0, 1.02)
+            ax.set_ylim(0, 1.12)
+            ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
             ax.yaxis.set_major_formatter(PercentFormatter(1.0))
         if field == "kv_cache_tokens":
             ax.yaxis.set_major_formatter(thousands)

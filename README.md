@@ -110,6 +110,8 @@ The configurations include pinned model revisions and
 unit tests. GPU smoke tests and full benchmark runs on
 Eden are pending. GPTQ remains planned.
 
+E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the Qwen3-0.6B draft model (k ∈ {3, 5, 7}) and Qwen3.5-9B with MTP (k ∈ {1, 2, 3}), N ∈ {1, 8, 32}, 1 repeat (best: N = 32, k = 5 for 8B with S = 581; N = 32, k = 3 for Qwen3.5-9B with S = 881). Charts: `figures/speculative_offloading/`.
+
 ## Licence
 
 - **Code and documentation** of this project: [MIT](LICENSE).
