@@ -15,11 +15,11 @@ Output (default figures/speculative_offloading/):
   runs.csv          one row per E4/E5 run and per run without a technique: variant, N, S, TPOT,
                     KV capacity, acceptance rate, host RAM and PCIe traffic
   e4_<model>.png    S, TPOT, TPOT speed-up, throughput, accuracy, acceptance rate, KV capacity
-                    and preemptions vs N: one line per k and one without speculation
+                    and preemptions per N: one bar per k and one without speculation
                     (H3, docs/EXPERIMENT_PLAN.md §7.4)
   e5_<model>.png    S, TPOT, throughput, accuracy, KV capacity, preemptions, host RAM and PCIe
-                    traffic vs N, with and without offloading (H2, §7.5)
-Points are means over repeats, with +-1 SD error bars where a point has at least 2 repeats.
+                    traffic per N, with and without offloading (H2, §7.5)
+Bars are means over repeats, with +-1 SD error bars where a bar has at least 2 repeats.
 Technique runs with no run to compare at the same model and N are listed on the console.
 """
 
@@ -174,28 +174,53 @@ def load_rows(results: Path) -> list[dict]:
 
 
 # --------------------------------------------------------------------------------------- figures
-def mean_and_sd_by_n(rows: list[dict], field: str) -> tuple[list[int], list[float], list]:
-    values_by_n = defaultdict(list)
+def values_by_n(rows: list[dict], field: str) -> dict[int, list[float]]:
+    values = defaultdict(list)
     for row in rows:
         if row[field] is not None:
-            values_by_n[row["N"]].append(row[field])
-    ns = sorted(values_by_n)
-    means = [statistics.fmean(values_by_n[n]) for n in ns]
-    sds = [statistics.stdev(values_by_n[n]) if len(values_by_n[n]) > 1 else None for n in ns]
-    return ns, means, sds
+            values[row["N"]].append(row[field])
+    return values
 
 
-def draw_series(ax, rows: list[dict], field: str, label: str, color: str, linestyle="-") -> bool:
-    """Mean per N, with a +-1 SD error bar where a point has repeats."""
-    ns, means, sds = mean_and_sd_by_n(rows, field)
-    if not ns:
-        return False
-    ax.plot(ns, means, linestyle, color=color, marker="o", label=label, zorder=3)
-    for n, mean, sd in zip(ns, means, sds, strict=True):
-        if sd is not None:
-            ax.errorbar(n, mean, yerr=sd, fmt="none", ecolor=color, elinewidth=1.5, capsize=4,
-                        capthick=1.5, zorder=2)  # fmt: skip
-    return True
+def value_label(mean: float, field: str) -> str:
+    """The mean above a bar; the SD is shown by the error bar, not in the text."""
+    if field == "accuracy_finished":
+        return f"{mean:.0%}"
+    if mean >= 10_000:
+        return f"{mean / 1000:.0f}k"
+    return f"{mean:,.0f}" if mean >= 100 else f"{mean:.3g}"
+
+
+def draw_bars(ax, series: list[tuple[str, list[dict], str]], field: str, ns: list[int]) -> bool:
+    """One group of bars per N, one bar per series; a series without data here gets no slot.
+
+    Bar = mean over repeats, error bar = +-1 SD, dots = single runs.
+    """
+    present = [(label, values, color) for label, rows, color in series
+               if (values := values_by_n(rows, field))]  # fmt: skip
+    width = 0.8 / max(1, len(present))
+    for i, (label, values, color) in enumerate(present):
+        offset = (i - (len(present) - 1) / 2) * width
+        legend_label = label  # only the first bar of a series goes into the legend
+        for j, n in enumerate(ns):
+            if n not in values:
+                continue
+            x, runs = j + offset, values[n]
+            mean = statistics.fmean(runs)
+            sd = statistics.stdev(runs) if len(runs) > 1 else 0.0
+            ax.bar(x, mean, width=width * 0.85, color=color, alpha=0.35, edgecolor=color, lw=1.5,
+                   label=legend_label)  # fmt: skip
+            legend_label = None
+            if sd:
+                ax.errorbar(x, mean, yerr=sd, fmt="none", ecolor=plot_results.INK, elinewidth=1.5,
+                            capsize=4, capthick=1.5, zorder=4)  # fmt: skip
+            ax.plot([x] * len(runs), runs, "o", color=color, mec="white", mew=1, ms=5, zorder=5)
+            ax.annotate(value_label(mean, field), (x, mean + sd), xytext=(0, 4),
+                        textcoords="offset points", ha="center", fontsize=7,
+                        color=plot_results.INK)  # fmt: skip
+    ax.grid(axis="x", visible=False)
+    ax.margins(y=0.18)
+    return bool(present)
 
 
 def variant_colors(variants: list[str], model: str) -> dict[str, str]:
@@ -232,17 +257,20 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
     k_of_variant = {row["variant"]: row["k"] or 0 for row in technique_rows}
     variants = sorted(k_of_variant, key=lambda variant: (k_of_variant[variant], variant))
     colors = variant_colors(variants, model)
+    ns = sorted({row["N"] for row in technique_rows})
+    series = [(reference_label, reference_rows, plot_results.INK2)] + [
+        (variant, [row for row in technique_rows if row["variant"] == variant], colors[variant])
+        for variant in variants
+    ]
 
     fig, axes = plt.subplots(2, 4, figsize=(18, 7.5))
     for ax, (field, panel_title) in zip(axes.flat, panels, strict=True):
-        drawn = draw_series(ax, reference_rows, field, reference_label, plot_results.INK2, "--")
-        for variant in variants:
-            variant_rows = [row for row in technique_rows if row["variant"] == variant]
-            drawn |= draw_series(ax, variant_rows, field, variant, colors[variant])
+        drawn = draw_bars(ax, series, field, ns)
         if field == "tpot_speedup":
             ax.axhline(1, color=plot_results.INK2, linewidth=1, linestyle=":")
         if field == "accuracy_finished":
-            ax.set_ylim(0, 1.02)
+            ax.set_ylim(0, 1.12)
+            ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
             ax.yaxis.set_major_formatter(PercentFormatter(1.0))
         if field == "kv_cache_tokens":
             ax.yaxis.set_major_formatter(thousands)
@@ -256,21 +284,16 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
             ax.text(0.5, 0.5, "no data yet", transform=ax.transAxes, ha="center",
                     color=plot_results.INK2)  # fmt: skip
         ax.set_title(panel_title, loc="left")
-        ax.set_xscale("log", base=2)
+        ax.set_xticks(range(len(ns)), labels=[str(n) for n in ns])
         ax.set_xlabel("concurrency N (parallel requests)")
 
-    axes.flat[0].legend(loc="upper left")
-    fig.tight_layout()
-    fig.text(
-        0.01,
-        -0.05,
-        f"{experiment}, {title}, {model}. Points: mean over repeats; error bars: ±1 SD over"
-        " repeats (drawn only where a point has ≥ 2 repeats)."
-        f"\nDashed, {reference_label}: the same model at the same N, B0 at N = 1 and the"
-        " concurrency sweep (E3x) at N ≥ 2.",
-        color=plot_results.INK2,
-        fontsize=8.5,
-    )
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.suptitle(f"{experiment}, {title}, {model}: bar = mean, error bar = ±1 SD, dots = single"
+                 f" runs; grey = {reference_label} (B0 at N = 1, E3x at N ≥ 2)", x=0.01,
+                 ha="left", color=plot_results.INK, fontsize=11)  # fmt: skip
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=len(labels),
+               fontsize=8.5)  # fmt: skip
     path = out / f"{experiment.lower()}_{model}.png"
     fig.savefig(path)
     plt.close(fig)
