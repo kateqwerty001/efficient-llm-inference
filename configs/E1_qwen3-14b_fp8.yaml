@@ -14,7 +14,5 @@ model:
 server:
   kv_cache_dtype: auto
   env:
-    VLLM_USE_DEEP_GEMM: 0
-  extra_args:
-    - --linear-backend
-    - cutlass
+    VLLM_USE_DEEP_GEMM: 1
+  extra_args: []

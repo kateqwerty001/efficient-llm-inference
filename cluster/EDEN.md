@@ -184,3 +184,72 @@ Large deletions (`rm -rf` of many files) are also slow on Lustre. Run them in th
 - [ ] vLLM version inside the admins' `vllm-openai.sif` image
 - [x] Node specs, driver, CUDA, PCIe, internet (§4)
 - [x] Slurm account, partition, max time (24 h) and limits (§5)
+
+## CUDA toolchain compatibility for FP8 quantisation
+
+During E1 and E2 experiments, the default CUDA toolchain installed through Python dependencies caused JIT compilation and linking failures in DeepGEMM and FlashInfer.
+
+The following procedure was used successfully on Eden with vLLM 0.33.0 and PyTorch 2.14.0.
+
+### Align CUDA compiler dependencies
+
+After creating the Python environment with `uv sync`, install compatible CUDA compiler components:
+
+```bash
+uv pip install --no-cache \
+    nvidia-cuda-nvcc==13.0.88 \
+    nvidia-cuda-crt==13.0.88 \
+    nvidia-nvvm==13.0.88 \
+    nvidia-cuda-cccl==13.0.85
+```
+
+### Configure the CUDA environment
+
+Add the following entries to your local `.env` file:
+
+```bash
+CUDA_HOME="$PWD/.venv/lib/python3.12/site-packages/nvidia/cu13"
+CUDA_PATH="$CUDA_HOME"
+PATH="$CUDA_HOME/bin:$PATH"
+LIBRARY_PATH="$CUDA_HOME/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
+```
+
+From the repository root, load the environment:
+
+```bash
+source cluster/env.sh
+nvcc --version
+```
+
+The expected compiler version is CUDA 13.0 (V13.0.88).
+
+### Fix CUDA library linking
+
+FlashInfer requires CUDA libraries to be discoverable by the linker. Create the following symbolic links if they are missing:
+
+```bash
+[ -e "$CUDA_HOME/lib64" ] || \
+    ln -s lib "$CUDA_HOME/lib64"
+
+[ -e "$CUDA_HOME/lib/libcudart.so" ] || \
+    ln -s libcudart.so.13 "$CUDA_HOME/lib/libcudart.so"
+```
+
+Verify library discovery:
+
+```bash
+gcc -print-file-name=libcudart.so
+uv pip check
+```
+
+### Experimental configuration
+
+All reported E1 and E2 runs used automatic vLLM backend selection:
+
+- E1 FP8: DeepGEMM enabled, no explicit linear backend.
+- E1 AWQ: default backend selection.
+- E2 FP8 KV-cache: no explicit attention backend. FlashInfer with FP8 E4M3 was confirmed in the Qwen3-8B server log.
+
+This procedure was validated by successful execution of the full 18-configuration E1/E2 sweep.
+
+**Important:** Until the CUDA dependency versions are incorporated into the project lockfile, subsequent runs of `uv sync` may restore incompatible compiler versions. Do not modify the environment while GPU jobs are running.
