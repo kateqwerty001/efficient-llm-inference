@@ -1,0 +1,169 @@
+{
+ "S": 1293,
+ "S(900)": 375,
+ "S(1800)": 649,
+ "S(3600)": 1293,
+ "elapsed_s": 3600.5,
+ "tasks_finished": 1336,
+ "accuracy_finished": 0.967814371257485,
+ "tasks_per_hour": 1335.8233610019834,
+ "status_counts": {
+  "correct": 1293,
+  "incorrect": 31,
+  "parse_error": 0,
+  "truncated": 12,
+  "error": 0,
+  "timeout": 128,
+  "not_started": 3536
+ },
+ "output_tokens_total": 7533762,
+ "throughput_tok_s": 2092.4349791727013,
+ "latency_s": {
+  "median": 280.9870000000001,
+  "p95": 661.8029999999999
+ },
+ "ttft_s": {
+  "median": 9.053999999999974,
+  "p95": 124.47199999999975
+ },
+ "tpot_s": {
+  "median": 0.05478120805369129
+ },
+ "output_len": {
+  "mean": 5342.543413173653,
+  "median": 3826,
+  "p95": 13668
+ },
+ "kv_usage": {
+  "mean": 0.9774591722142134,
+  "max": 1.0
+ },
+ "preemptions": 7122.0,
+ "gpu_mem_used_mib_max": 50920.0625,
+ "energy_wh": 428.0665848791667,
+ "energy_wh_per_correct": 0.33106464414475384,
+ "speculative": null,
+ "offload": null,
+ "server_log": {
+  "kv_cache_tokens": 443808,
+  "max_concurrency_at_max_len": 10.84,
+  "weights_gib": 15.27,
+  "kv_cache_gib": 30.47
+ },
+ "by": {
+  "level": {
+   "1": {
+    "correct": 119,
+    "incorrect": 0,
+    "parse_error": 0,
+    "truncated": 1,
+    "error": 0,
+    "timeout": 8,
+    "not_started": 309
+   },
+   "2": {
+    "correct": 244,
+    "incorrect": 1,
+    "parse_error": 0,
+    "truncated": 1,
+    "error": 0,
+    "timeout": 16,
+    "not_started": 632
+   },
+   "3": {
+    "correct": 291,
+    "incorrect": 4,
+    "parse_error": 0,
+    "truncated": 3,
+    "error": 0,
+    "timeout": 26,
+    "not_started": 806
+   },
+   "4": {
+    "correct": 318,
+    "incorrect": 9,
+    "parse_error": 0,
+    "truncated": 2,
+    "error": 0,
+    "timeout": 32,
+    "not_started": 853
+   },
+   "5": {
+    "correct": 321,
+    "incorrect": 17,
+    "parse_error": 0,
+    "truncated": 5,
+    "error": 0,
+    "timeout": 46,
+    "not_started": 936
+   }
+  },
+  "subject": {
+   "Algebra": {
+    "correct": 324,
+    "incorrect": 3,
+    "parse_error": 0,
+    "truncated": 3,
+    "error": 0,
+    "timeout": 21,
+    "not_started": 836
+   },
+   "Counting & Probability": {
+    "correct": 115,
+    "incorrect": 2,
+    "parse_error": 0,
+    "truncated": 1,
+    "error": 0,
+    "timeout": 14,
+    "not_started": 342
+   },
+   "Geometry": {
+    "correct": 114,
+    "incorrect": 7,
+    "parse_error": 0,
+    "truncated": 1,
+    "error": 0,
+    "timeout": 14,
+    "not_started": 344
+   },
+   "Intermediate Algebra": {
+    "correct": 228,
+    "incorrect": 7,
+    "parse_error": 0,
+    "truncated": 3,
+    "error": 0,
+    "timeout": 32,
+    "not_started": 633
+   },
+   "Number Theory": {
+    "correct": 146,
+    "incorrect": 1,
+    "parse_error": 0,
+    "truncated": 3,
+    "error": 0,
+    "timeout": 14,
+    "not_started": 376
+   },
+   "Prealgebra": {
+    "correct": 230,
+    "incorrect": 5,
+    "parse_error": 0,
+    "truncated": 0,
+    "error": 0,
+    "timeout": 17,
+    "not_started": 619
+   },
+   "Precalculus": {
+    "correct": 136,
+    "incorrect": 6,
+    "parse_error": 0,
+    "truncated": 1,
+    "error": 0,
+    "timeout": 16,
+    "not_started": 386
+   }
+  }
+ },
+ "run_id": "20261201-212735_qwen3-8b_b5077b25_r0",
+ "scorer_version": 2
+}
