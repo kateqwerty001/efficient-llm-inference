@@ -165,14 +165,6 @@ def plot_metric(rows: list[dict], field: str, out: Path) -> None:
                     ax.errorbar(
                         n, avg, yerr=stdev(values), fmt="none", color=line.get_color(), capsize=3
                     )
-                ax.annotate(
-                    f"r={len(values)}",
-                    (n, avg),
-                    xytext=(0, 6),
-                    textcoords="offset points",
-                    fontsize=7,
-                    ha="center",
-                )
             plotted = True
         if plotted:
             ax.set_xscale("log", base=2)
