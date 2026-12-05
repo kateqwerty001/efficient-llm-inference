@@ -13,3 +13,6 @@ model:
   licence: Apache-2.0
 server:
   kv_cache_dtype: auto
+  env:
+    VLLM_USE_DEEP_GEMM: 1
+  extra_args: []

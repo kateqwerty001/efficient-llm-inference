@@ -45,6 +45,10 @@ def test_weight_quantisation(size, method):
 
     assert cfg["server"]["gpu_memory_utilization"] == 0.5
 
+    if method == "fp8":
+        assert cfg["server"]["env"]["VLLM_USE_DEEP_GEMM"] == 1
+        assert "--linear-backend" not in cmd
+
 
 # --------------------------------------------------
 # E2: KV-cache quantisation
@@ -86,3 +90,4 @@ def test_kv_cache_quantisation(size):
     }
 
     assert cfg["server"] == expected_server
+    assert "--attention-backend" not in cmd
