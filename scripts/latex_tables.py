@@ -12,7 +12,7 @@ tables:
 
 Each file holds one table environment, ready to paste into the report or to \\input. The tables
 use booktabs rules, so the report needs \\usepackage{booktabs}. The numbers are rounded for
-reading; figures/runs.csv and figures/runtime_memory.csv keep full precision.
+reading; figures/concurrency/runs.csv and figures/runtime_memory.csv keep full precision.
 
 Which runs count is the rule of scripts/plot_results.py (plan §4.4 and §13, 2026-11-29): every
 result counts as a run on the 5,000-task queue. A run on the 500-task queue is used only if it
@@ -205,6 +205,7 @@ def table_e3(runs: list[dict]) -> str:
         " & ".join(header) + " \\\\",
         " & ".join(units) + " \\\\",
     ]
+    sizes: set[int] = set()  # runs per row, for the caption
     for m in models:
         rs = [r for r in runs if r["model"] == m]
         if not rs:
@@ -215,6 +216,7 @@ def table_e3(runs: list[dict]) -> str:
         for n in sorted({r["N"] for r in rs if r["exp"] in SWEEP}):
             g = [r for r in rs if r["exp"] in SWEEP and r["N"] == n]
             groups.append((str(n), [r for r in g if not r["short_queue"]] or g))
+        sizes |= {len(g) for _, g in groups}
         for label, g in groups:
 
             def mean(key: str, g: list[dict] = g) -> float:
@@ -235,13 +237,19 @@ def table_e3(runs: list[dict]) -> str:
                 f"${num(mean('preempt'), 0)}$",
                 energy(mean("wh_correct")),
             ]) + " \\\\")  # fmt: skip
+    if sizes == {1}:
+        runs_txt = "one run per setting"
+    elif len(sizes) == 1:
+        runs_txt = f"each row is the mean of {sizes.pop()} one-hour runs"
+    else:
+        runs_txt = f"each row is the mean of {min(sizes)} to {max(sizes)} one-hour runs"
     lines += [
         "\\bottomrule",
         "\\end{tabular}",
         "\\caption{Concurrency sweep: each model served with $N$ requests in flight for one "
         "hour under the 48~GB memory budget, on a fixed-order queue of 5,000 MATH test problems "
         "(test split) that starts with the 500 MATH-500 problems, so that no setting runs out "
-        "of problems (one run per setting; the row $N=1$ is the mean of the B0 repeats in "
+        f"of problems ({runs_txt}; the row $N=1$ is the B0 baseline of "
         "Table~\\ref{tab:b0}). $S$: problems answered correctly within the hour; $S(1800)$: within "
         "the first 30~minutes. Fin.: finished answers. Acc.: accuracy on finished answers. "
         "Thr.: generated tokens per second. Lat., "

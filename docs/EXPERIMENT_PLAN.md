@@ -237,7 +237,7 @@ Fix: `data/math5000_order.json`, built by `scripts/make_order_5000.py`.
 - **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so per-task seeds never collide with MATH-500.
 - **Not redistributed:** the problem texts are downloaded per machine by `scripts/fetch_math_extra.py`, SHA-256 checked. The original MATH dataset was taken down from Hugging Face after a DMCA notice, so `data/math_extra/` is gitignored; only the ids are committed.
 
-**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 and the early E3 runs that still had unstarted tasks after 1 h ran on the 500-task queue and are reported unchanged; E3 runs that used up the 500 tasks are not reported. Every later technique sweep (E1–E6) uses the long queue (start from an `E3x_*.yaml`-style config).
+**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 ran on the 500-task queue and is reported unchanged. The early E3 runs were replaced by E3x runs at every N (§13, 2026-12-06); E3 runs that used up the 500 tasks were never reported. Every later technique sweep (E1–E6) uses the long queue (start from an `E3x_*.yaml`-style config).
 
 ### 4.3 Dev subset
 
@@ -344,7 +344,7 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 **What it is.** Several requests are processed together in each decode step. vLLM uses *continuous batching*: finished requests leave the batch and new ones join at every step (Orca), and the KV cache is stored in pages, so memory is not wasted (PagedAttention).
 
-**How we apply it.** The client keeps N requests in flight, with N ∈ {1, 2, 4, 8, 16, 32, 64, 128}. Above 32 is an extension of the proposal, needed to reach the memory limit.
+**How we apply it.** The client keeps N requests in flight, with N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256}, 3 repeats each. Above 32 is an extension of the proposal, needed to reach the memory limit; N = 256 was added on 2026-12-04 as the reference for 4·N\* in E1, E2 and E5 (§13). On the 5,000-task queue the runs are stored as experiment `E3x` (`configs/E3x_*.yaml`, `results/E3x/`), because the experiment name is part of each run's config hash; charts and reports call them E3.
 
 **Why it works.** Decode is bandwidth-bound (§2.2). One weight read serves N sequences.
 
@@ -358,18 +358,18 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 | Accuracy on finished tasks | ≈ (outputs are not changed) |
 | **S(T)** | ↑ then flat or ↓ (**H2**: peak at intermediate N) |
 
-*Measured (5,000-task queue, scorer version 2; N = 1 is B0 with 3 repeats, every other N 1 repeat; details in [`PROGRESS.md`](PROGRESS.md)):*
+*Measured (5,000-task queue, scorer version 2; every N has 3 repeats, values are means, S as mean ± SD; N = 1 is B0; details in [`PROGRESS.md`](PROGRESS.md)):*
 
 | | Qwen3-8B | Qwen3-14B | Qwen3.5-9B |
 |---|---|---|---|
-| S at N = 1 → 16 | 54 → 507 (9.4×) | 30 → 390 (13.0×) | 24 → 398 (16.4×) |
-| **Best N (N\*, provisional)** | **32: S = 729** | **64: S = 522** | **64: S = 892** |
-| S beyond N\* | 613 (N = 64), 664 (N = 128) | 495 (N = 128) | 867 (N = 128) |
-| Peak throughput | 1,154 tok/s at N = 32 | 708 tok/s at N = 64 | 2,247 tok/s at N = 64 |
-| KV cache binding (mean usage ≥ 90 %, preemptions in the thousands) | from N = 64 | from N = 32 | at N = 128 |
+| S at N = 1 → 16 | 54 → 522 (9.7×) | 30 → 391 (13.0×) | 24 → 390 (16.0×) |
+| **Best N by mean S (N\*)** | **32: S = 736 ± 19** | **128: S = 523 ± 29** (plateau: 64 gives 502 ± 20) | **64: S = 898 ± 13** |
+| S at the other N ≥ 32 | 655 ± 56 (64), 700 ± 32 (128), 678 ± 62 (256) | 489 ± 33 (32), 502 ± 20 (64), 484 ± 37 (256) | 604 ± 13 (32), 886 ± 31 (128), 882 ± 17 (256) |
+| Peak throughput | 1,157 tok/s at N = 32 | 728 tok/s at N = 128 | 2,236 tok/s at N = 64 |
+| KV cache binding (mean usage ≥ 90 %, preemptions in the thousands) | from N = 64 | from N = 32 | from N = 128 |
 | Accuracy on finished tasks | 95–98 % at every N | 97–99 % at every N | 92–98 % at every N (losses are truncations) |
 
-**H2 holds:** S peaks at an intermediate N, just below the point where the KV cache fills up (8B: no preemptions at N = 32, 2,583 at N = 64). The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level). Qwen3.5-9B, with about 4× less KV memory per token (§2.3), fills its cache only at N = 128 and reaches the highest S of the three models despite answers about 1.6× longer. N\* is provisional until the points around the peak have 3 repeats.
+**H2 holds:** S peaks at an intermediate N, just below the point where the KV cache fills up (8B: 4 preemptions per run at N = 32, about 2,800 at N = 64). For 14B (N = 32–128) and Qwen3.5-9B (N = 64–256) the peak is a plateau: neighbouring means differ by less than 1 SD. The memory limit is reached at a higher N than estimated (40 → 64 for 8B, 20 → 32 for 14B), because the median answer is shorter than 5k tokens (about 2k–7k by level). Qwen3.5-9B, with about 4× less KV memory per token (§2.3), fills its cache only at N = 128 and reaches the highest S of the three models despite answers about 1.6× longer. For 14B the technique sweeps run so far (E1, E5) used N\* = 64, which is within 1 SD of the best mean at N = 128 (§13, 2026-12-06).
 
 **Important.** Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
 
@@ -676,7 +676,7 @@ The grid for N is chosen so that each technique is tested where it should matter
 
 | Exp | Factor levels | Crossed with | Models | Runs (1 repeat) |
 |---|---|---|---|---|
-| **E3** concurrency (`E3x` on the 5,000-task queue) | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} | n/a | 8B, 14B | 16 |
+| **E3** concurrency (`E3x` on the 5,000-task queue) | N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256} | n/a | 8B, 14B, 3.5-9B | 24 (done with 3 repeats each: 72 runs, plus B0 at N = 1) |
 | **E1** weight quant | FP8, AWQ, GPTQ | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 18 |
 | **E2** KV quant | FP8 KV | N ∈ {1, N\*, 4·N\*} | 8B, 14B | 6 |
 | **E4** speculative | draft (Qwen3-0.6B) k ∈ {3, 5, 7}; MTP k ∈ {VERIFY} | N ∈ {1, 8, 32} | 8B (draft); 3.5-9B (MTP) | 18 |
@@ -849,3 +849,5 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-11-29 | E5 grid: N = 64 for 8B and N = 128 for 14B in addition to {1, N\*, 4·N\*}, because offloading enlarges the KV cache (8B about 1.4×, 14B about 2.1×) and can move the best N; 14B at N = 256 needs one E3x run as its reference (§7.5) | proposed (Pergała) |
 | 2026-11-29 | E1 FP8/AWQ and E2 FP8 KV-cache configurations prepared for Qwen3-8B and Qwen3-14B. All inherit the existing E3x protocol. Added configuration and server-command unit tests. GPTQ remains pending checkpoint verification; GPU validation and FP8 scale selection are pending. | Frydrysiak |
 | 2026-11-30 | Qwen3.5-9B concurrency sweep (`configs/E3x_qwen3.5-9b.yaml`) uses `server.health_timeout_s: 3000` instead of 1,800 s: its vLLM start-up took 1,360–1,560 s in B0. Start-up is outside the 1-hour budget, so results stay comparable. Result: N\* = 64, S = 892 (1 repeat) | Bokhan |
+| 2026-12-04 | Concurrency sweep extended to N ∈ {2, …, 256} with 3 repeats at every N for all three models, all on the 5,000-task queue (`E3x`). N = 256 is 4·N\* for 14B and the reference for E1, E2 and E5 at that N; for 8B and Qwen3.5-9B it shows what happens past the KV-cache limit. Repeats use the same config hash as repeat 0 (only `run.repeat` changes) | Bokhan |
+| 2026-12-06 | Sweep done (72 runs). The last five E3 runs on the 500-task queue (8B N = 2, 4; 14B N = 2, 4, 8) were removed from `results/`, because every N now has 3 E3x runs; they remain in git history. Best N by mean S: 8B 32 (736 ± 19), 14B 128 (523 ± 29), Qwen3.5-9B 64 (898 ± 13). For 14B, N = 32–128 is a plateau (N = 64: 502 ± 20, within 1 SD of N = 128), so the E1/E5 runs at N\* = 64 and 4·N\* = 256 stay as they are | proposed (Bokhan), needs team confirmation |
