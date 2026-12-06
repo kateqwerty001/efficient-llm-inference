@@ -33,13 +33,13 @@ uv run pytest -q                             # all tests must pass
 
 uv run python scripts/rescore.py             # re-scores every run from its saved outputs;
                                              # must print "would change 0 task(s)"
-uv run --group plots python scripts/plot_results.py   # rebuilds figures/ and figures/runs.csv
-git status --short figures/                  # figures/runs.csv must be unchanged
+uv run --group plots python scripts/plot_results.py   # rebuilds figures/concurrency/ (charts and runs.csv)
+git status --short figures/                  # figures/concurrency/runs.csv must be unchanged
 uv run python scripts/runtime_table.py       # runtime and memory per model -> figures/runtime_memory.csv
 uv run python scripts/latex_tables.py        # report tables (B0, concurrency sweep, runtime) -> figures/tables/*.tex
 ```
 
-`figures/runs.csv` holds one row per run (correct answers in 1 h, throughput, latency, KV-cache usage, energy); [`docs/PROGRESS.md`](docs/PROGRESS.md) explains the results.
+`figures/concurrency/runs.csv` holds one row per run (correct answers in 1 h, throughput, latency, KV-cache usage, energy); [`docs/PROGRESS.md`](docs/PROGRESS.md) explains the results.
 
 The two notebooks below are committed with their outputs, which describe the earlier runs (B0 and the E3 sweep on the 500-task queue, commit `07b05ce`); they do not yet run on the current `results/`, so re-run them on a checkout of that commit.
 
@@ -100,7 +100,7 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines and the concurrency sweep on the 5,000-task queue are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B (best N: 32 for 8B with S = 729, 64 for 14B with S = 522, 64 for Qwen3.5-9B with S = 892). All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+B0 baselines and the concurrency sweep on the 5,000-task queue are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 2–256, 3 repeats at every N (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep is E3; its runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`). All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 E1 (weight quantisation) and E2 (KV-cache quantisation)
 configurations are implemented for Qwen3-8B and Qwen3-14B.

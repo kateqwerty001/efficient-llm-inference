@@ -182,7 +182,8 @@ efficient-llm-inference/
 │   │                         by default, --write to apply)
 │   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
 │   ├── latex_tables.py       LaTeX tables for the report (B0, concurrency sweep, runtime) -> figures/tables/
-│   ├── plot_results.py       charts + runs.csv from results/ (needs `--group plots`; which runs: plan §13)
+│   ├── plot_results.py       B0 and concurrency-sweep charts + runs.csv -> figures/concurrency/
+│   │                         (needs `--group plots`; which runs: plan §13)
 │   └── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
 │                             -> figures/speculative_offloading/ (one figure per experiment and model)
 │
@@ -202,7 +203,11 @@ efficient-llm-inference/
 ├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server
 │
 ├── results/                  committed run results, one folder per run (see "Run outputs")
-├── figures/                  charts made by scripts/plot_results.py; tables/ from scripts/latex_tables.py
+├── figures/                  charts and tables made by scripts/, one folder per experiment group
+│   ├── concurrency/          B0 and the concurrency sweep (E3, E3x): scripts/plot_results.py
+│   ├── speculative_offloading/  E4 and E5: scripts/plot_speculative_offloading.py
+│   ├── tables/               LaTeX tables for the report: scripts/latex_tables.py
+│   └── runtime_memory.csv    runtime and memory of every run: scripts/runtime_table.py
 ├── logs/                     (gitignored) Slurm job logs
 └── outputs/                  (gitignored) local copies of raw outputs
 ```
