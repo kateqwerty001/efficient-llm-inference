@@ -1,0 +1,40 @@
+server:
+  dtype: bfloat16
+  gpu_memory_utilization: 0.5
+  max_model_len: 40960
+  max_num_seqs: 256
+  kv_cache_dtype: auto
+  seed: 0
+  extra_args: []
+  env:
+    VLLM_USE_FLASHINFER_SAMPLER: 0
+  health_timeout_s: 3000
+generation:
+  enable_thinking: true
+  temperature: 1.0
+  top_p: 0.95
+  top_k: 20
+  min_p: 0.0
+  presence_penalty: 1.5
+  repetition_penalty: 1.0
+  max_tokens: 32768
+  prompt_template: '{problem}
+
+
+    Please reason step by step, and put your final answer within \boxed{}.'
+run:
+  concurrency: 4
+  budget_s: 3600
+  limit_tasks: null
+  data_file: data/math500/math500.jsonl
+  answers_file: data/math500/index.csv
+  order_file: data/math5000_order.json
+  sample_interval_s: 1.0
+  extra_data_file: data/math_extra/math_test4500.jsonl
+  repeat: 2
+experiment: E3x
+model:
+  id: Qwen/Qwen3.5-9B
+  revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  served_name: qwen3.5-9b
+  licence: Apache-2.0
