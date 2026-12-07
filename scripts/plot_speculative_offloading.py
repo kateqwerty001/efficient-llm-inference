@@ -20,6 +20,8 @@ Output (default figures/speculative_offloading/):
   e5_<model>.png    S, TPOT, throughput, accuracy, KV capacity, preemptions, host RAM and PCIe
                     traffic per N, with and without offloading (H2, §7.5)
 Bars are means over repeats, with +-1 SD error bars where a bar has at least 2 repeats.
+A figure shows only the N at which every setting (every k) was measured, so the grid of bars
+has no gaps; runs at other N are named below the figure and kept in runs.csv.
 Technique runs with no run to compare at the same model and N are listed on the console.
 """
 
@@ -43,6 +45,8 @@ from matplotlib.ticker import MaxNLocator, PercentFormatter  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_EXPERIMENTS = {"B0", "E3", "E3x"}
 TECHNIQUE_EXPERIMENTS = {"E4", "E5"}
+SERIES_COLORS = plot_results.EXTRA_COLORS + ["#d98a00", "#0b8bb3"]
+VERTICAL_LABELS_FROM = 4  # bars per N group from which value labels are written vertically
 
 # experiment -> (figure title, label of the runs without the technique, panels: (field, title))
 FIGURES = {
@@ -191,10 +195,13 @@ def value_label(mean: float, field: str) -> str:
     return f"{mean:,.0f}" if mean >= 100 else f"{mean:.3g}"
 
 
-def draw_bars(ax, series: list[tuple[str, list[dict], str]], field: str, ns: list[int]) -> bool:
+def draw_bars(
+    ax, series: list[tuple[str, list[dict], str]], field: str, ns: list[int], vertical: bool
+) -> bool:
     """One group of bars per N, one bar per series; a series without data here gets no slot.
 
-    Bar = mean over repeats, error bar = +-1 SD, dots = single runs.
+    Bar = mean over repeats, error bar = +-1 SD, dots = single runs. With many bars per group
+    the value labels are written vertically, so that they do not overlap.
     """
     present = [(label, values, color) for label, rows, color in series
                if (values := values_by_n(rows, field))]  # fmt: skip
@@ -215,20 +222,46 @@ def draw_bars(ax, series: list[tuple[str, list[dict], str]], field: str, ns: lis
                 ax.errorbar(x, mean, yerr=sd, fmt="none", ecolor=plot_results.INK, elinewidth=1.5,
                             capsize=4, capthick=1.5, zorder=4)  # fmt: skip
             ax.plot([x] * len(runs), runs, "o", color=color, mec="white", mew=1, ms=5, zorder=5)
-            ax.annotate(value_label(mean, field), (x, mean + sd), xytext=(0, 4),
-                        textcoords="offset points", ha="center", fontsize=7,
-                        color=plot_results.INK)  # fmt: skip
+            # above the error bar and every single-run dot, on a white box over grid lines
+            ax.annotate(value_label(mean, field), (x, max(mean + sd, max(runs))), xytext=(0, 5),
+                        textcoords="offset points", ha="center", va="bottom",
+                        fontsize=6.5 if vertical else 7, rotation=90 if vertical else 0,
+                        color=plot_results.INK, zorder=6,
+                        bbox={"boxstyle": "square,pad=0.1", "fc": "white", "ec": "none",
+                              "alpha": 0.85})  # fmt: skip
     ax.grid(axis="x", visible=False)
-    ax.margins(y=0.18)
+    ax.margins(y=0.36 if vertical else 0.2)
     return bool(present)
 
 
 def variant_colors(variants: list[str], model: str) -> dict[str, str]:
-    """One setting: the model's colour. Several (a k sweep): the extra series colours."""
+    """One setting: the model's colour. Several (a k sweep): one series colour per setting."""
     if len(variants) == 1:
-        return {variants[0]: plot_results.MODEL_COLORS.get(model, plot_results.EXTRA_COLORS[0])}
-    extra = plot_results.EXTRA_COLORS
-    return {variant: extra[i % len(extra)] for i, variant in enumerate(variants)}
+        return {variants[0]: plot_results.MODEL_COLORS.get(model, SERIES_COLORS[0])}
+    return {variant: SERIES_COLORS[i % len(SERIES_COLORS)] for i, variant in enumerate(variants)}
+
+
+def complete_ns(technique_rows: list[dict], variants: list[str]) -> list[int]:
+    """The N at which every setting was measured; all N if there is none yet."""
+    measured = {(row["variant"], row["N"]) for row in technique_rows}
+    all_ns = sorted({row["N"] for row in technique_rows})
+    ns = [n for n in all_ns if all((variant, n) in measured for variant in variants)]
+    return ns or all_ns
+
+
+def left_out_note(technique_rows: list[dict], ns: list[int]) -> str:
+    """Names the runs at N that not every setting reached, with their mean S."""
+    s_by_point = defaultdict(list)
+    for row in technique_rows:
+        if row["N"] not in ns:
+            s_by_point[(row["variant"], row["N"])].append(row["S"])
+    if not s_by_point:
+        return ""
+    points = [
+        f"{variant} at N = {n} (S = {statistics.fmean(s):.0f})"
+        for (variant, n), s in sorted(s_by_point.items(), key=lambda item: item[0][1])
+    ]
+    return "Not drawn, because not every setting was measured at that N: " + "; ".join(points)
 
 
 def figure_rows(rows: list[dict], experiment: str, model: str) -> tuple[list[dict], list[dict]]:
@@ -257,26 +290,31 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
     k_of_variant = {row["variant"]: row["k"] or 0 for row in technique_rows}
     variants = sorted(k_of_variant, key=lambda variant: (k_of_variant[variant], variant))
     colors = variant_colors(variants, model)
-    ns = sorted({row["N"] for row in technique_rows})
+    ns = complete_ns(technique_rows, variants)
+    note = left_out_note(technique_rows, ns)
+    if note:
+        print(f"{experiment} {model}: {note}")
     series = [(reference_label, reference_rows, plot_results.INK2)] + [
         (variant, [row for row in technique_rows if row["variant"] == variant], colors[variant])
         for variant in variants
     ]
+    vertical = len(series) >= VERTICAL_LABELS_FROM
+    headroom = 1.35 if vertical else 1.1
 
     fig, axes = plt.subplots(2, 4, figsize=(18, 7.5))
     for ax, (field, panel_title) in zip(axes.flat, panels, strict=True):
-        drawn = draw_bars(ax, series, field, ns)
+        drawn = draw_bars(ax, series, field, ns, vertical)
         if field == "tpot_speedup":
             ax.axhline(1, color=plot_results.INK2, linewidth=1, linestyle=":")
         if field == "accuracy_finished":
-            ax.set_ylim(0, 1.12)
+            ax.set_ylim(0, headroom if vertical else 1.12)
             ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
             ax.yaxis.set_major_formatter(PercentFormatter(1.0))
         if field == "kv_cache_tokens":
             ax.yaxis.set_major_formatter(thousands)
         if field in ("kv_cache_tokens", "preemptions", "server_rss_gib_max", "pcie_rx_gib_s_mean"):
             # from 0; up to at least 1 when every value is 0
-            ax.set_ylim(0, max(ax.get_ylim()[1] * 1.1, 1))
+            ax.set_ylim(0, max(ax.get_ylim()[1] * headroom, 1))
         if field == "preemptions":
             ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         if not drawn:
@@ -291,7 +329,9 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
     fig.suptitle(f"{experiment}, {title}, {model}: bar = mean, error bar = ±1 SD, dots = single"
                  f" runs; grey = {reference_label} (B0 at N = 1, E3x at N ≥ 2)", x=0.01,
                  ha="left", color=plot_results.INK, fontsize=11)  # fmt: skip
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    if note:
+        fig.text(0.01, 0.005, note, ha="left", va="bottom", fontsize=9, color=plot_results.INK2)
+    fig.tight_layout(rect=(0, 0.03 if note else 0, 1, 0.93))
     fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.01, 0.955), ncol=len(labels),
                fontsize=8.5)  # fmt: skip
     path = out / f"{experiment.lower()}_{model}.png"

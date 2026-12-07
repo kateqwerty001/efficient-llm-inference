@@ -27,6 +27,8 @@ Status as of **2026-12-06**. This page summarises what has been run so far, what
 | E3 | concurrency sweep on the 5,000-task queue | Qwen3.5-9B | N ∈ {2, 4, …, 256}, own sampling, start-up timeout 3,000 s | 3 | ✅ done (24 runs) |
 | E1 | Weight quantisation | Qwen3-8B, Qwen3-14B | FP8, AWQ; GPTQ planned | 1 initially | Configs ready; GPU runs pending |
 | E2 | KV-cache quantisation | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV | 1 initially | Configs ready; GPU runs pending |
+| E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64} | 1; 3 for the best setting | ✅ done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
+| E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting | ✅ done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
 
 **Naming:** E3 is the concurrency sweep. Its runs on the 5,000-task queue are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`), because the experiment name is part of each run's config hash; the charts and this page call them E3.
 
@@ -153,14 +155,13 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | Concurrency sweep with 3 repeats at every N ∈ {2, …, 256} for all three models (E3, stored as `E3x`) | ✅ done 2026-12-06 |
 | Decide N\* for 14B for the technique sweeps: N = 128 has the highest mean, N = 64 (used so far by E1/E5) is within 1 SD | team |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
-| E4/E5: configs, summary metrics and charts ready (`configs/E4_*.yaml`, `configs/E5_*.yaml`, `scripts/plot_speculative_offloading.py`; plan §7.4, §7.5). Next: GPU smoke test of each (draft model, MTP, offloading with 128 GB host RAM), then E4 at N ∈ {1, 8, 32} and E5 at N ∈ {1, N\*, 4·N\*} | Pergała |
+| E4/E5 on the extended grids, with 3 repeats of the best setting (plan §13, 2026-12-07; charts in `figures/speculative_offloading/`) | ✅ done 2026-12-07 |
 | E3 run of Qwen3-14B at N = 256, as the reference for E5 at 4·N\* | ✅ done (3 repeats, S = 484 ± 37) |
 | GPU smoke tests for E1 and E2 | Configs ready; pending Eden validation |
 | Verify FP8 KV-cache scales and attention backend | Before full E2 runs |
 | E1: FP8 and AWQ weight quantisation | Configs ready; run on the 5,000-task queue |
 | E1: GPTQ weight quantisation | Pending checkpoint selection |
 | E2: FP8 KV-cache quantisation | Configs ready; run on the 5,000-task queue |
-| E4 (speculative/MTP), E5 (offloading) | Per plan §9, Stage 3 |
 | Quantisation results analysis | After E1/E2 runs |
 | Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1, committing E3x CoTs (marked *proposed* in plan §13) | next team meeting |
 
