@@ -91,7 +91,7 @@ The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timese
 | Weight quantisation (E1) | FP8 (W8A8), AWQ (W4A16), GPTQ (planned) |
 | KV-cache quantisation (E2) | FP8 (E4M3), with BF16 model weights |
 | Concurrency | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} |
-| Speculative decoding | off / draft model / MTP, k ∈ {3, 5, 7} |
+| Speculative decoding | off / draft model, k ∈ {3, 5, 7} / MTP, k ∈ {1, 2, 3, 5, 7} |
 | CPU offloading | off / on, under a GPU memory cap |
 
 The best settings are then combined into joint configurations. Key runs are repeated ≥ 3 times.
@@ -110,9 +110,9 @@ The configurations include pinned model revisions and
 unit tests. GPU smoke tests and full benchmark runs on
 Eden are pending. GPTQ remains planned.
 
-E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the Qwen3-0.6B draft model (k ∈ {3, 5, 7}) and Qwen3.5-9B with MTP (k ∈ {1, 2, 3}), N ∈ {1, 8, 32}, 1 repeat (best: N = 32, k = 5 for 8B with S = 581; N = 32, k = 3 for Qwen3.5-9B with S = 881). Charts: `figures/speculative_offloading/`.
+E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the Qwen3-0.6B draft model (k ∈ {3, 5, 7}) and Qwen3.5-9B with MTP (k ∈ {1, 2, 3, 5, 7}), N ∈ {1, 8, 32, 64}, 3 repeats of the best setting (best: N = 32, k = 5 for 8B with S = 589 ± 7, below B1 with 736 ± 19; N = 64, k = 3 for Qwen3.5-9B with S = 892 ± 9, on a par with B1 with 898 ± 13). Charts: `figures/speculative_offloading/`.
 
-E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded (N ∈ {1, 32, 64, 128}) and Qwen3-14B with 22 GB offloaded (N ∈ {1, 64, 128, 256}), 1 repeat (best N: 128 for 8B with S = 81, 64 for 14B with S = 31). Charts: `figures/speculative_offloading/`.
+E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded and Qwen3-14B with 22 GB offloaded, N ∈ {1, 32, 64, 128, 256}, 3 repeats of the best setting (best N: 128 for 8B with S = 85 ± 7, 32 for 14B with S = 34 ± 0). Charts: `figures/speculative_offloading/`.
 
 ## Licence
 
