@@ -1,10 +1,10 @@
-# Progress report: baselines and concurrency sweep
+# Progress report: baselines, concurrency sweep and techniques
 
-Status as of **2026-12-06**. This page summarises what has been run so far, what it shows, and what is still in the queue. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
+Status as of **2026-12-08**. This page summarises what has been run so far, what it shows, and what is still in the queue. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
 
 ## TL;DR
 
-- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All reported runs are committed in `results/`, with full CoTs.
+- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All 154 reported runs are committed in `results/`, with full CoTs except the 18 runs of E1 and E2.
 - All results count as runs on the **5,000-task queue**: MATH-500 first, unchanged, followed by the other 4,500 MATH test problems. With only 500 tasks the fast configurations ran out of work before the hour ended (section 4).
 - **B0** (N = 1, BF16, 48 GB) solves **54 ± 2** tasks per hour with Qwen3-8B and **30 ± 1** with Qwen3-14B (3 repeats each).
 - **Concurrency is the biggest lever.** The sweep covers N = 2–256 with 3 repeats at every point. The best N by mean S is **N = 32 for 8B (S = 736 ± 19, 13.6× B0)**, **N = 128 for 14B (S = 523 ± 29, 17.4× B0)** and **N = 64 for Qwen3.5-9B (S = 898 ± 13, 36.9× B0)**. Once the KV cache is full, S stops growing: it drops for 8B and stays on a plateau for 14B (N = 32–128) and Qwen3.5-9B (N = 64–256), where neighbouring N differ by less than 1 SD (hypothesis H2 holds).
@@ -12,10 +12,9 @@ Status as of **2026-12-06**. This page summarises what has been run so far, what
 - All numbers use **scorer version 2** (plan §3.6, by Michał Kukla): answers written as several adjacent boxes, e.g. `\boxed{-2}, \boxed{1}`, count as one list answer. Version 1 scored only the last box; re-scoring all 20 runs gave +33 correct answers and lost none.
 - **Qwen3.5-9B B0** solves **24.3 ± 1.5** tasks per hour. With the Qwen3 sampling settings it looped endlessly (S = 5); with its own model card's settings (temperature 1.0, presence penalty 1.5) it gives no wrong answer at all, but it thinks about twice as long as Qwen3 (10.8k vs 5.3–5.6k tokens per answer) and 2 answers per run hit the 32,768-token limit.
 - **Qwen3.5-9B is the best model under the budget once batched.** Its KV cache per token is about 4× smaller, so it scales to N = 64 without preemptions and reaches **S = 898 ± 13** (Qwen3-8B: 736 ± 19), with 2,236 tok/s peak throughput and 0.44 Wh per correct answer.
-- **E1 and E2 configurations are ready for GPU validation.**
-  FP8 and AWQ weight quantisation and FP8 KV-cache quantisation
-  are implemented for both Qwen3 target models. Full benchmark
-  runs on Eden are pending.
+- **Quantisation (E1, E2) gives the largest gains of the study** (one run per setting; section 2, *Quantisation*). At the middle N of each grid (32 for 8B, 64 for 14B), every technique raises S: Qwen3-8B at N = 32 from 736 ± 19 to 827 (FP8 weights), 925 (AWQ) and 848 (FP8 KV cache); Qwen3-14B at N = 64 from 502 ± 20 to 715, 806 and 864. FP8 KV cache doubles the KV capacity of Qwen3-8B, which reaches **S = 1,293 at N = 128**, the highest S of the study.
+- **Speculative decoding (E4) helps only at low concurrency** (section 2, *Speculative decoding and CPU offloading*). The Qwen3-0.6B draft model raises S of Qwen3-8B at N = 1 (82 vs 54) but loses at N = 32 (589 ± 7 vs 736 ± 19). MTP raises S of Qwen3.5-9B at N = 8 (386 vs 223), but at N = 64 it is on a par with BF16 (892 ± 9 vs 898 ± 13).
+- **CPU offloading (E5) costs about 90 % of S** (same section): at best 85 ± 7 for Qwen3-8B (12 GB offloaded) and 34 for Qwen3-14B (22 GB), against 736 and 523 without offloading.
 
 ## 1. What has been run
 
@@ -25,8 +24,8 @@ Status as of **2026-12-06**. This page summarises what has been run so far, what
 | B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | ✅ done (the first attempt with the Qwen3 settings looped and is not reported, section 5) |
 | E3 | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | N ∈ {2, 4, …, 256} | 3 | ✅ done (48 runs) |
 | E3 | concurrency sweep on the 5,000-task queue | Qwen3.5-9B | N ∈ {2, 4, …, 256}, own sampling, start-up timeout 3,000 s | 3 | ✅ done (24 runs) |
-| E1 | Weight quantisation | Qwen3-8B, Qwen3-14B | FP8, AWQ; GPTQ planned | 1 initially | Configs ready; GPU runs pending |
-| E2 | KV-cache quantisation | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV | 1 initially | Configs ready; GPU runs pending |
+| E1 | weight quantisation (plan §7.2) | Qwen3-8B, Qwen3-14B | FP8, AWQ; N ∈ {1, 32, 128} for 8B, {1, 64, 256} for 14B; GPTQ not run | 1 | ✅ done (12 runs, answers not saved) |
+| E2 | KV-cache quantisation (plan §7.3) | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV cache; same N as E1 | 1 | ✅ done (6 runs, answers not saved) |
 | E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64} | 1; 3 for the best setting | ✅ done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
 | E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting | ✅ done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
 
@@ -92,6 +91,62 @@ Mean answer length: 10.8k tokens in B0, 8.0k–9.2k in the sweep (Qwen3: 4.6k–
 
 Qwen3.5-9B stores about 4× more tokens per GiB of KV cache than Qwen3-8B (≈ 36 vs 144 KiB per token). That fits a hybrid architecture in which only some layers keep a growing KV cache (plan §2.3).
 
+### Quantisation (E1, E2)
+
+One one-hour run per setting on the 5,000-task queue, 48 GB, at N = 1, a middle N (32 for 8B, 64 for 14B) and 4× that N. The BF16 column is the B0/E3 mean ± SD from the tables above. The answers of these 18 runs were not saved, so they cannot be re-scored; they keep the S scored by the runner (scorer version 2). GPTQ was not run. Charts: `uv run --group plots python scripts/plot_quantisation.py` → `figures/quantisation/`.
+
+| Model | N | BF16 | FP8 weights (E1) | AWQ weights (E1) | FP8 KV cache (E2) |
+|---|---|---|---|---|---|
+| Qwen3-8B | 1 | 54.0 ± 2.0 | 67 | **106** | 56 |
+| Qwen3-8B | 32 | 735.7 ± 18.9 | 827 | **925** | 848 |
+| Qwen3-8B | 128 | 700.3 ± 31.6 | 863 | 825 | **1,293** |
+| Qwen3-14B | 1 | 30.0 ± 1.0 | 54 | **86** | 28 |
+| Qwen3-14B | 64 | 501.7 ± 19.6 | 715 | 806 | **864** |
+| Qwen3-14B | 256 | 483.7 ± 37.0 | 810 | **893** | 626 |
+
+| | Qwen3-8B | Qwen3-14B |
+|---|---|---|
+| weights, GiB: BF16 / FP8 / AWQ | 15.27 / 8.85 / 5.71 | 27.52 / 15.43 / 9.44 |
+| KV cache, tokens: BF16 / FP8 / AWQ / FP8 KV | 220–225k / 268–271k / 290–294k / 444k | 116–120k / 195–198k / 234–238k / 227–234k |
+| tok/s at N = 1: BF16 / FP8 / AWQ / FP8 KV | 82 / 128 / 182 / 84 | 47 / 81 / 123 / 48 |
+
+Accuracy on finished tasks is 91–98 % in these runs. Smaller weights help in two ways: at N = 1 decoding reads fewer bytes per token (AWQ is 2.2–2.6× faster), and at high N the freed memory goes to the KV cache. FP8 KV cache does not speed up N = 1 but doubles the KV capacity of 8B, which pays off at N = 128 (S = 1,293, 1.8× the best BF16 mean).
+
+### Speculative decoding and CPU offloading (E4, E5)
+
+One run per setting, 3 repeats of the best setting (mean ± SD). The reference is the B0/E3 mean at the same N. Charts: `uv run --group plots python scripts/plot_speculative_offloading.py` → `figures/speculative_offloading/`.
+
+E4, Qwen3-8B with the Qwen3-0.6B draft model (k = tokens proposed per step):
+
+| N | BF16 | k = 3 | k = 5 | k = 7 |
+|---|---|---|---|---|
+| 1 | 54.0 | **82** | 61 | 59 |
+| 8 | 310.7 | 344 | 349 | **350** |
+| 32 | **735.7** | 574 | 589.3 ± 7.2 | 543 |
+| 64 | **655.0** | 617 | 589 | 575 |
+
+E4, Qwen3.5-9B with its built-in MTP head:
+
+| N | BF16 | k = 1 | k = 2 | k = 3 | k = 5 | k = 7 |
+|---|---|---|---|---|---|---|
+| 1 | 24.3 | 36 | 46 | 56 | **57** | 50 |
+| 8 | 223.0 | 275 | 318 | 350 | **386** | 368 |
+| 32 | 604.3 | 653 | 813 | 868 ± 12 | **869** | 839 |
+| 64 | **897.7** | 708 | 812 | 892 ± 9 | 882 | 831 |
+| 128 | 886.0 | – | – | **891** | – | – |
+
+E5, CPU offloading (12 GB of Qwen3-8B, 22 GB of Qwen3-14B):
+
+| N | 8B offload | 8B BF16 | 14B offload | 14B BF16 |
+|---|---|---|---|---|
+| 1 | 2 | 54 | 2 | 30 |
+| 32 | 37 | 736 | **34 ± 0** | 489 |
+| 64 | 63 | 655 | 29.7 ± 1.5 | 502 |
+| 128 | **84.7 ± 7.2** | 700 | 25 | 523 |
+| 256 | 5 | 678 | 6 | 484 |
+
+Speculative decoding spends spare compute: it pays off while the GPU is memory-bandwidth-bound at low N and stops paying once batching already fills the GPU. The draft model also takes KV memory from the main model, so with Qwen3-8B it loses from N = 32 on. MTP on Qwen3.5-9B needs no extra model and stays on a par with BF16 at N = 64–128. CPU offloading streams the offloaded weights over PCIe at every step, so S drops by about 90 % at every N.
+
 ### Charts
 
 To make the charts, run `uv run --group plots python scripts/plot_results.py`, which writes them to `figures/concurrency/`:
@@ -126,13 +181,15 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.7 → 0.55 Wh), 17× for 14B (13.3 → 0.77 Wh) and 35× for Qwen3.5-9B (15.3 → 0.44 Wh).
 8. **Qwen3.5-9B: same speed, twice the thinking.** It decodes as fast as Qwen3-8B (80 vs 82 tok/s at N = 1) but writes answers about twice as long, so it finishes half as many tasks (26 vs 55) and S is 24 instead of 54. It never answers wrongly: everything it loses is 2 answers per run that hit `max_tokens` (32,768, the card's recommendation; its 81,920 for hard math does not fit the 40,960 context). Because its KV cache per token is about 4× smaller, it gains more from concurrency than Qwen3: the sweep confirms this, with S = 898 at N = 64 (point 1). Its throughput at N = 64 (2,236 tok/s) is about twice the best of Qwen3-8B (1,157 tok/s), which more than makes up for the longer answers.
 9. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B, ±1.0 for 14B and ±1.5 for Qwen3.5-9B (SD). In the sweep the SD of S is at most about 9 % of the mean at any N (largest: 8B at N = 256, 678 ± 62).
+10. **Memory per token decides the technique too.** Every technique that frees GPU memory (FP8 or AWQ weights, FP8 KV cache) raises S at high N, because the freed memory becomes KV cache and pushes the point where preemption starts to a higher N. Weight quantisation also speeds up N = 1, because decoding reads fewer bytes per token. These are single runs, so differences below about 2 SD of the BF16 runs (40–70 tasks) are not conclusive.
+11. **Techniques that add work help only where the GPU idles.** Speculative decoding (E4) gains at N = 1–8 and loses or breaks even once batching fills the GPU. CPU offloading (E5) makes every step wait for PCIe and is never worth it under this budget: memory saved this way costs far more speed than the extra KV cache gains.
 
 ## 4. Why every result counts as a 5,000-task run
 
 - **The queue:** `data/math5000_order.json` contains the committed MATH-500 order in positions 0–499, unchanged, followed by the other 4,500 problems of the MATH test split. Those come from OpenAI PRM800K (MIT), are stratified the same way, and are listed by id only.
 - **Why B0 still counts:** a run that never gets past task 500 sees exactly the same tasks, order and seeds on either queue. So B0 (never past ~60 tasks), which ran on the 500-task queue, is identical to a 5,000-task run and is reported as such.
 - **What was dropped:** E3 runs that used up all 500 tasks (capped S) are not reported. E3 runs at an N that has an E3x run were removed from `results/`; they remain in git history (commit `0784915`). Since 2026-12-06 every N has 3 E3x runs, so the last five E3 runs (8B N = 2, 4; 14B N = 2, 4, 8) were removed too (plan §13); the sweep now consists only of runs stored as `E3x`.
-- **The problem texts are not committed.** Each machine downloads them with `scripts/fetch_math_extra.py`: the original MATH dataset was taken down from Hugging Face after a DMCA notice, so we don't redistribute it. For the same reason E3x CoTs (`outputs.jsonl.gz`) may only be committed while the repo is private.
+- **The problem texts are not committed.** Each machine downloads them with `scripts/fetch_math_extra.py`: the original MATH dataset was taken down from Hugging Face after a DMCA notice, so we don't redistribute it. The generated answers (`outputs.jsonl.gz`), which often restate the problem, are committed in the public repository (decision log, 2026-12-08).
 
 The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plot_results.py` applies it automatically.
 
@@ -145,38 +202,39 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | Sampling settings per model (decision log, 2026-11-29) | Qwen3.5-9B with the Qwen3 settings (temperature 0.6, presence penalty 0) fell into endless repetition: 7 of 12 finished answers hit 32,768 tokens, mostly on level 1–2 problems, S = 5. Its model card recommends temperature 1.0 and presence penalty 1.5 for thinking mode | Qwen3 runs unchanged; Qwen3.5 rerun with its own settings. The looping run is kept on Eden as a diagnostic and not reported. **Proposed, needs team confirmation** |
 | Scorer version 2; all 20 reported runs re-scored (`scripts/rescore.py`, decision log 2026-11-28 and 2026-11-29) | version 1 scored only the last `\boxed{}`, so list answers written as `\boxed{-2}, \boxed{1}` counted as wrong (e.g. MATH-500 `intermediate_algebra/1102`, `/428`, `/1388`, `/662`). Separately, on Windows math-verify's timeout fails and every answer was scored wrong; version 2 verifies without a timeout there | +33 correct answers in total, +0 to +5 S per run, none lost; N\* unchanged. Timing, throughput, memory and energy unchanged. **Proposed, needs team confirmation** |
 | 5,000-task queue for every scored run (decision log, 2026-11-27 and 2026-11-29) | the 500-task queue capped fast configurations (section 3, point 3) | earlier non-saturated runs stay valid; saturated ones are not reported |
+| E1/E2 answers not saved | the 18 quantisation runs were made without saving `outputs.jsonl.gz` | their S cannot be re-scored or inspected; `scripts/rescore.py` lists them as skipped. All other numbers (timing, memory, energy) are complete |
 | Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from the scored runs; the per-model accuracy ceiling (plan §5.3) from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B. Marked *proposed* in the decision log |
 
 ## 6. Next steps
 
 | Step | Who / when |
 |---|---|
-| Update the two notebooks for the 5,000-task runs: they were made for the earlier B0/E3 runs (section 7) and stop on the current `results/` | open |
+| Update the two notebooks for the 5,000-task runs (B0 + E3 of Qwen3-8B/14B, MATH-500 answers) | ✅ done 2026-12-08; 21 problems that are newly wrong are not read by hand yet |
 | Concurrency sweep with 3 repeats at every N ∈ {2, …, 256} for all three models (E3, stored as `E3x`) | ✅ done 2026-12-06 |
 | Decide N\* for 14B for the technique sweeps: N = 128 has the highest mean, N = 64 (used so far by E1/E5) is within 1 SD | team |
-| **B1** = B0 at N\*, 3 repeats (plan §5.2) | after the repeats |
+| **B1** = B0 at N\*, 3 repeats (plan §5.2) | covered by the 3 E3 runs at each model's N\* |
 | E4/E5 on the extended grids, with 3 repeats of the best setting (plan §13, 2026-12-07; charts in `figures/speculative_offloading/`) | ✅ done 2026-12-07 |
 | E3 run of Qwen3-14B at N = 256, as the reference for E5 at 4·N\* | ✅ done (3 repeats, S = 484 ± 37) |
-| GPU smoke tests for E1 and E2 | Configs ready; pending Eden validation |
-| Verify FP8 KV-cache scales and attention backend | Before full E2 runs |
-| E1: FP8 and AWQ weight quantisation | Configs ready; run on the 5,000-task queue |
-| E1: GPTQ weight quantisation | Pending checkpoint selection |
-| E2: FP8 KV-cache quantisation | Configs ready; run on the 5,000-task queue |
-| Quantisation results analysis | After E1/E2 runs |
-| Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1, committing E3x CoTs (marked *proposed* in plan §13) | next team meeting |
+| E1: FP8 and AWQ weight quantisation; E2: FP8 KV cache (1 run per setting) | ✅ done 2026-12-01 |
+| E1: GPTQ weight quantisation | not run; next phase |
+| E1/E2: repeats and saved answers | next phase |
+| E6 joint configurations (plan §8.2), E7 memory sensitivity checks (plan §7.6) | next phase |
+| Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1 (marked *proposed* in plan §13); committing the generated answers was decided on 2026-12-08 | next team meeting |
 
 ## 7. How to look at the data yourself
 
 ```bash
 git pull
 uv sync --group plots
-uv run python scripts/rescore.py                      # must print "would change 0 task(s)"
+uv run python scripts/rescore.py                      # must print "would change 0 task(s)"; E1/E2 runs are listed as skipped
 uv run --group plots python scripts/plot_results.py   # charts + runs.csv -> figures/concurrency/
+uv run --group plots python scripts/plot_quantisation.py              # E1/E2 -> figures/quantisation/
+uv run --group plots python scripts/plot_speculative_offloading.py    # E4/E5 -> figures/speculative_offloading/
 uv run python scripts/runtime_table.py                # runtime and memory -> figures/runtime_memory.csv
 uv run python scripts/latex_tables.py                 # report tables -> figures/tables/*.tex
 ```
 
-The data analysis and the error analysis are notebooks committed with their outputs: [`notebooks/eda.ipynb`](../notebooks/eda.ipynb) and [`notebooks/error_analysis.ipynb`](../notebooks/error_analysis.ipynb). **Their outputs describe the earlier runs** (B0 and the E3 sweep on the 500-task queue, commit `07b05ce`, scorer version 2) and they do not yet run on the current `results/`; to re-run them, check out that commit.
+The data analysis and the error analysis are notebooks committed with their outputs: [`notebooks/eda.ipynb`](../notebooks/eda.ipynb) and [`notebooks/error_analysis.ipynb`](../notebooks/error_analysis.ipynb). They analyse B0 and the E3 sweep of Qwen3-8B and Qwen3-14B (54 runs), restricted to the MATH-500 answers, and run on the current `results/`.
 
 To read the generated chain of thought of a run:
 ```bash

@@ -179,20 +179,23 @@ efficient-llm-inference/
 │   ├── fetch_math_extra.py   downloads the 4,500 extra problems (PRM800K, SHA-256 checked)
 │   ├── make_order_5000.py    builds / checks data/math5000_order.json
 │   ├── rescore.py            re-scores finished runs from their saved outputs (no GPU; dry run
-│   │                         by default, --write to apply)
-│   ├── runtime_table.py      runtime and memory per run and model -> figures/runtime_memory.csv
+│   │                         by default, --write to apply; runs without saved outputs are skipped)
+│   ├── runtime_table.py      runtime and memory of every run -> figures/runtime_memory.csv; prints
+│   │                         the baseline per model and the runs with a technique per setting
 │   ├── latex_tables.py       LaTeX tables for the report (B0, concurrency sweep, runtime) -> figures/tables/
 │   ├── plot_results.py       B0 and concurrency-sweep charts + runs.csv -> figures/concurrency/
 │   │                         (needs `--group plots`; which runs: plan §13)
-│   └── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
-│                             -> figures/speculative_offloading/ (one figure per experiment and model)
+│   ├── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
+│   │                         -> figures/speculative_offloading/ (one figure per experiment and model)
+│   └── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
 │
-├── notebooks/                (outputs from the earlier B0/E3 runs, commit 07b05ce; see PROGRESS.md §7)
+├── notebooks/                committed with outputs; both use B0 and E3x of Qwen3-8B and Qwen3-14B
 │   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
 │   │                         duplicates and leakage, comparison with the rest of the MATH test
-│   │                         split, task order, generated length and KV-cache demand
-│   └── error_analysis.ipynb  wrong and truncated answers of all runs: error types with counts,
-│                             every failed problem with what went wrong, cost of the errors
+│   │                         split, task order, the baseline B0 (problems and time per hour,
+│   │                         all three models), generated length and KV-cache demand
+│   └── error_analysis.ipynb  wrong and truncated answers to MATH-500 problems: error types with
+│                             counts, every failed problem with what went wrong, cost of the errors
 │
 ├── cluster/
 │   ├── EDEN.md               how to connect to and use the Eden cluster
@@ -205,6 +208,7 @@ efficient-llm-inference/
 ├── results/                  committed run results, one folder per run (see "Run outputs")
 ├── figures/                  charts and tables made by scripts/, one folder per experiment group
 │   ├── concurrency/          B0 and the concurrency sweep (E3, E3x): scripts/plot_results.py
+│   ├── quantisation/         E1 and E2: scripts/plot_quantisation.py
 │   ├── speculative_offloading/  E4 and E5: scripts/plot_speculative_offloading.py
 │   ├── tables/               LaTeX tables for the report: scripts/latex_tables.py
 │   └── runtime_memory.csv    runtime and memory of every run: scripts/runtime_table.py
@@ -349,7 +353,14 @@ cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml \
 ```
 
 Results are saved in `results/E1/` and `results/E2/`
-using the existing result format.
+using the existing result format. The 18 runs of this grid
+(2026-11-30 to 2026-12-01, one repeat each) are committed
+without `outputs.jsonl.gz`, so `scripts/rescore.py` skips
+them; for new runs, pack the outputs with the `gzip` loop
+in "Copying new results from Eden". FP8 weights need the
+CUDA toolchain described in [`cluster/EDEN.md`](../cluster/EDEN.md).
+Charts: `uv run --group plots python scripts/plot_quantisation.py`
+writes `figures/quantisation/`.
 
 Keep GPTQ pending until suitable checkpoints have
 been verified. Repeat the best configurations according
@@ -361,7 +372,18 @@ Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `2026112
 
 ### `results/<experiment>/<run_id>/` (committed)
 
-Experiments in `results/`: `B0` (baseline, N = 1), `E3x` (concurrency sweep on the 5,000-task queue) and `E3` (the earlier sweep on the 500-task queue; only the runs that still had unstarted tasks after 1 h are kept, because they are identical to 5,000-task runs, plan §13 2026-11-29).
+Experiments in `results/` (154 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
+
+| Folder | Experiment | Runs |
+|---|---|---|
+| `B0/` | baseline, N = 1, BF16, three models | 9 |
+| `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B; no `outputs.jsonl.gz` | 12 |
+| `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B; no `outputs.jsonl.gz` | 6 |
+| `E3x/` | concurrency sweep (E3), N = 2–256, three models, 3 repeats | 72 |
+| `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model, Qwen3.5-9B with MTP | 39 |
+| `E5/` | CPU offloading, Qwen3-8B (12 GB) and Qwen3-14B (22 GB) | 16 |
+
+The earlier sweep on the 500-task queue (`E3`) was removed on 2026-12-06 (plan §13); it remains in git history.
 
 | File | Content |
 |---|---|
@@ -408,7 +430,7 @@ git push -u origin <branch>
 - Runs removed from the repo (plan §13) still exist on Eden. `git status` lists them as new (`??`) after copying; delete them again, or move them out of `results/` on Eden once.
 - The `sed` line replaces personal home paths in `meta.json` with `~`. Check with `grep -r "<your Eden username>" results/`, which must print nothing.
 - Runs that should not be reported (diagnostics, a broken configuration) are left out with `--exclude '*<config hash>*'` in both `rsync` lines.
-- `results/E3x/*/outputs.jsonl.gz` restate problems from `data/math_extra/`, which is not redistributed: commit them only while the GitHub repo is private (plan §13, 2026-11-28).
+- `outputs.jsonl.gz` of runs on the 5,000-task queue (E3x, E4, E5, ...) often restate problems from `data/math_extra/`. The repository is public and they are committed anyway: the problems are MIT-licensed and public in OpenAI PRM800K, and the answers are needed for re-scoring (plan §13, 2026-12-08). The problem files in `data/math_extra/` themselves are never committed.
 
 ## Development
 

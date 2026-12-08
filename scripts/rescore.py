@@ -15,6 +15,10 @@ Dry run by default: prints what would change. --write applies it. Running it twi
 Outputs are read from the run folder (outputs.jsonl.gz, committed) or, on Eden, from
 $OUTPUT_DIR/<experiment>/<run_id>/outputs.jsonl.
 
+Runs without saved outputs cannot be re-scored: they are listed as skipped and keep the S
+scored by the runner. The exit code is 1 only if such a run was scored with an older scorer
+version, because then its S cannot be brought up to date.
+
 Usage:
   uv run python scripts/rescore.py                    # dry run over all runs in results/
   uv run python scripts/rescore.py --write
@@ -28,6 +32,7 @@ import gzip
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 import yaml
@@ -119,17 +124,42 @@ def main(argv: list[str] | None = None) -> int:
     if not runs:
         print(f"no finished runs under {a.results}", file=sys.stderr)
         return 1
-    total = 0
+    total, skipped, outdated = 0, Counter(), []
     for run_dir in runs:
+        exp = run_dir.parent.name
+        if find_outputs(run_dir) is None:
+            summary = json.loads((run_dir / "summary.json").read_text("utf-8"))
+            version = summary.get("scorer_version", 1)  # missing = version 1
+            skipped[exp] += 1
+            note = ""
+            if version != SCORER_VERSION:
+                outdated.append(run_dir.name)
+                note = f", scored with version {version}"
+            print(f"{exp:4} {run_dir.name}  skipped: no saved outputs{note}")
+            continue
         s0, s1, changes = rescore_run(run_dir, a.write)
         total += len(changes)
-        print(f"{run_dir.parent.name:4} {run_dir.name}  S {s0} -> {s1}  ({len(changes)} changed)")
+        print(f"{exp:4} {run_dir.name}  S {s0} -> {s1}  ({len(changes)} changed)")
         for line in changes:
             print(line)
     verb = "rewrote" if a.write else "would change"
-    print(f"\n{len(runs)} runs, scorer version {SCORER_VERSION}: {verb} {total} task(s)")
+    n_rescored = len(runs) - sum(skipped.values())
+    print(f"\n{n_rescored} runs, scorer version {SCORER_VERSION}: {verb} {total} task(s)")
     if not a.write and total:
         print("dry run: nothing written; add --write to apply")
+    if skipped:
+        by_exp = ", ".join(f"{e}: {n}" for e, n in sorted(skipped.items()))
+        print(
+            f"skipped {sum(skipped.values())} run(s) without saved outputs ({by_exp}); "
+            "they keep the S scored by the runner"
+        )
+    if outdated:
+        print(
+            f"error: {len(outdated)} skipped run(s) were scored with an older scorer version "
+            f"and need their outputs to be brought up to date: {', '.join(outdated)}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
