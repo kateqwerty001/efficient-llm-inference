@@ -19,7 +19,7 @@ Status column:
 |---|---|---|---|---|---|
 | Other 4,500 MATH test problems (from PRM800K `prm800k/math_splits/train.jsonl`, `test/` ids, commit `7ecc794`) | `data/math_extra/` (gitignored), built by `scripts/fetch_math_extra.py`; the `train/` problems of the same file are read only by `notebooks/eda.ipynb` (cached in `data/math_extra/`) | MIT | © 2021 Dan Hendrycks (MATH); © 2023 OpenAI (PRM800K) | [PRM800K](https://github.com/openai/prm800k) | verified (2026-11-27) |
 
-Not committed: the original MATH dataset was taken down from Hugging Face after a DMCA notice (the problems come from AoPS competitions), so we only download it where needed. Only the task ids are committed (`data/math5000_order.json`).
+Not committed: the original MATH dataset was taken down from Hugging Face after a DMCA notice (the problems come from AoPS competitions), so we only download it where needed. Only the task ids are committed (`data/math5000_order.json`). The models' generated answers to these problems (`results/*/*/outputs.jsonl.gz`) often restate them; they are committed in the public repository, because the problems are MIT-licensed and public in PRM800K (decision log, `docs/EXPERIMENT_PLAN.md` §13, 2026-12-08).
 
 The full notices are in [`data/math500/LICENSE`](data/math500/LICENSE). The Hugging Face dataset card itself states no licence, so the licence follows the upstream works.
 

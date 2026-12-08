@@ -42,16 +42,23 @@ uv run python scripts/latex_tables.py        # report tables (B0, concurrency sw
 
 `figures/concurrency/runs.csv` holds one row per run (correct answers in 1 h, throughput, latency, KV-cache usage, energy); [`docs/PROGRESS.md`](docs/PROGRESS.md) explains the results.
 
-The two notebooks below are committed with their outputs, which describe the earlier runs (B0 and the E3 sweep on the 500-task queue, commit `07b05ce`); they do not yet run on the current `results/`, so re-run them on a checkout of that commit.
+The charts of the other experiments are rebuilt the same way:
 
-**Exploratory data analysis** of MATH-500, the extended task queue and the generated answers: [`notebooks/eda.ipynb`](notebooks/eda.ipynb) (committed with its outputs). To run it again (about 30 s; downloads 11 MB of MATH problems that are not redistributed here):
+```bash
+uv run --group plots python scripts/plot_speculative_offloading.py   # E4, E5 -> figures/speculative_offloading/
+uv run --group plots python scripts/plot_quantisation.py             # E1, E2 -> figures/quantisation/
+```
+
+The two notebooks below are committed with their outputs. They analyse the baseline runs of Qwen3-8B and Qwen3-14B (B0 and the E3 sweep, 54 runs) and use the answers to the MATH-500 problems.
+
+**Exploratory data analysis** of MATH-500, the extended task queue and the generated answers: [`notebooks/eda.ipynb`](notebooks/eda.ipynb) (committed with its outputs). To run it again (about 1 min; downloads 11 MB of MATH problems that are not committed here):
 
 ```bash
 uv run python scripts/fetch_math_extra.py
 uv run --group plots --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
 ```
 
-**Error analysis** of the wrong and truncated answers of all runs (error types with counts, every failed problem with what went wrong, cost of the errors): [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb), also committed with its outputs. It reads only `results/` and `data/math500/` (under a minute):
+**Error analysis** of the wrong and truncated answers of these runs (error types with counts, every failed problem with what went wrong, cost of the errors): [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb), also committed with its outputs. It reads only `results/` and `data/math500/` (under a minute):
 
 ```bash
 uv run --group plots --with jupyter jupyter nbconvert --to notebook --execute --inplace notebooks/error_analysis.ipynb
@@ -89,9 +96,9 @@ The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timese
 
 | Factor | Settings |
 |---|---|
-| Weight quantisation (E1) | FP8 (W8A8), AWQ (W4A16), GPTQ (planned) |
+| Weight quantisation (E1) | FP8 (W8A8), AWQ (W4A16); GPTQ planned, not run |
 | KV-cache quantisation (E2) | FP8 (E4M3), with BF16 model weights |
-| Concurrency | N ∈ {1, 2, 4, 8, 16, 32, 64, 128} |
+| Concurrency (E3) | N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256} |
 | Speculative decoding | off / draft model, k ∈ {3, 5, 7} / MTP, k ∈ {1, 2, 3, 5, 7} |
 | CPU offloading | off / on, under a GPU memory cap |
 
@@ -101,25 +108,23 @@ The best settings are then combined into joint configurations. Key runs are repe
 
 ## Status
 
-B0 baselines and the concurrency sweep on the 5,000-task queue are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 2–256, 3 repeats at every N (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep is E3; its runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`). All finished runs are scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+Status on 2026-12-08: 154 one-hour runs in `results/`, all on the 5,000-task queue (MATH-500 first) and scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
-E1 (weight quantisation) and E2 (KV-cache quantisation)
-configurations are implemented for Qwen3-8B and Qwen3-14B.
-E1 currently covers official FP8 and AWQ checkpoints,
-while E2 uses FP8 KV cache with unchanged BF16 weights.
-The configurations include pinned model revisions and
-unit tests. GPU smoke tests and full benchmark runs on
-Eden are pending. GPTQ remains planned.
+B0 baselines and the concurrency sweep (E3) are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 1–256, 3 repeats at every N, 81 runs (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep's runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`); its runs at the best N serve as B1. Charts: `figures/concurrency/`.
+
+E1 (weight quantisation: official FP8 and AWQ checkpoints) and E2 (FP8 KV cache with BF16 weights) are done for Qwen3-8B (N ∈ {1, 32, 128}) and Qwen3-14B (N ∈ {1, 64, 256}), one run per setting, 18 runs. All three techniques raise S above BF16 at the same N, with accuracy on finished answers of 91–98%: for 8B at N = 32, FP8 827, AWQ 925 and FP8 KV cache 848 against 736 ± 19; for 14B at N = 64, 715, 806 and 864 against 502 ± 20. The largest S of the study is FP8 KV cache for 8B at N = 128 (1,293 against 700 ± 32), where the halved KV cache doubles the number of tokens that fit. The generated answers of these runs were not saved, so `scripts/rescore.py` lists them as skipped. GPTQ was not run. Charts: `figures/quantisation/`.
 
 E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the Qwen3-0.6B draft model (k ∈ {3, 5, 7}) and Qwen3.5-9B with MTP (k ∈ {1, 2, 3, 5, 7}), N ∈ {1, 8, 32, 64}, 3 repeats of the best setting (best: N = 32, k = 5 for 8B with S = 589 ± 7, below B1 with 736 ± 19; N = 64, k = 3 for Qwen3.5-9B with S = 892 ± 9, on a par with B1 with 898 ± 13). Charts: `figures/speculative_offloading/`.
 
 E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded and Qwen3-14B with 22 GB offloaded, N ∈ {1, 32, 64, 128, 256}, 3 repeats of the best setting (best N: 128 for 8B with S = 85 ± 7, 32 for 14B with S = 34 ± 0). Charts: `figures/speculative_offloading/`.
 
+Not run yet: the joint configurations of the best techniques (E6) and the memory-sensitivity runs (E7); they are planned for the next phase.
+
 ## Licence
 
 - **Code and documentation** of this project: [MIT](LICENSE).
 - **MATH-500 data** in `data/math500/`: MIT, © 2021 Dan Hendrycks (MATH) and © 2023 OpenAI (PRM800K). See [`data/math500/LICENSE`](data/math500/LICENSE).
-- **The other 4,500 MATH test problems** (extended queue) and the MATH train split (used only in the EDA): MIT, downloaded from OpenAI PRM800K by `scripts/fetch_math_extra.py` and not redistributed, because the original MATH dataset was taken down from Hugging Face after a DMCA notice. Only the ids of the queue are committed (`data/math5000_order.json`).
+- **The other 4,500 MATH test problems** (extended queue) and the MATH train split (used only in the EDA): MIT, downloaded from OpenAI PRM800K by `scripts/fetch_math_extra.py`; the problem files are not committed, because the original MATH dataset was taken down from Hugging Face after a DMCA notice. Only the ids of the queue are committed (`data/math5000_order.json`). The generated answers in `results/*/*/outputs.jsonl.gz` often restate these problems; they are committed in this public repository, because the problems are MIT-licensed and public in PRM800K and the answers are needed to re-score the runs (decision log, 2026-12-08).
 - **Models** (Qwen3-8B, Qwen3-14B, Qwen3.5-9B and their FP8/AWQ variants, Qwen3-0.6B): Apache-2.0. They are downloaded at run time and not redistributed.
 - **Software:** vLLM (Apache-2.0), PyTorch (BSD-3-Clause), Math-Verify (Apache-2.0) and the other dependencies pinned in `uv.lock`, each under its own licence.
 - Full list of third-party data, models and software: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
