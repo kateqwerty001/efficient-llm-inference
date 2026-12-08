@@ -27,12 +27,13 @@ Everything below needs only a laptop; the committed results of all runs are in `
 ### Reproduce the reported numbers without a GPU
 
 ```bash
-git clone <repository URL> && cd efficient-llm-inference
+git clone https://github.com/kateqwerty001/efficient-llm-inference.git && cd efficient-llm-inference
 uv sync --group plots                        # Linux x86_64 or macOS arm64; Windows: see below
 uv run pytest -q                             # all tests must pass
 
 uv run python scripts/rescore.py             # re-scores every run from its saved outputs;
-                                             # must print "would change 0 task(s)"
+                                             # must print "would change 0 task(s)"; runs whose
+                                             # outputs are not committed (E1, E2) are listed as skipped
 uv run --group plots python scripts/plot_results.py   # rebuilds figures/concurrency/ (charts and runs.csv)
 git status --short figures/                  # figures/concurrency/runs.csv must be unchanged
 uv run python scripts/runtime_table.py       # runtime and memory per model -> figures/runtime_memory.csv
