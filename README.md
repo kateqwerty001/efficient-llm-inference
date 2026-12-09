@@ -32,8 +32,7 @@ uv sync --group plots                        # Linux x86_64 or macOS arm64; Wind
 uv run pytest -q                             # all tests must pass
 
 uv run python scripts/rescore.py             # re-scores every run from its saved outputs;
-                                             # must print "would change 0 task(s)"; runs whose
-                                             # outputs are not committed (E1, E2) are listed as skipped
+                                             # must print "would change 0 task(s)"
 uv run --group plots python scripts/plot_results.py   # rebuilds figures/concurrency/ (charts and runs.csv)
 git status --short figures/                  # figures/concurrency/runs.csv must be unchanged
 uv run python scripts/runtime_table.py       # runtime and memory per model -> figures/runtime_memory.csv
@@ -112,7 +111,7 @@ Status on 2026-12-08: 154 one-hour runs in `results/`, all on the 5,000-task que
 
 B0 baselines and the concurrency sweep (E3) are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 1–256, 3 repeats at every N, 81 runs (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep's runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`); its runs at the best N serve as B1. Charts: `figures/concurrency/`.
 
-E1 (weight quantisation: official FP8 and AWQ checkpoints) and E2 (FP8 KV cache with BF16 weights) are done for Qwen3-8B (N ∈ {1, 32, 128}) and Qwen3-14B (N ∈ {1, 64, 256}), one run per setting, 18 runs. All three techniques raise S above BF16 at the same N, with accuracy on finished answers of 91–98%: for 8B at N = 32, FP8 827, AWQ 925 and FP8 KV cache 848 against 736 ± 19; for 14B at N = 64, 715, 806 and 864 against 502 ± 20. The largest S of the study is FP8 KV cache for 8B at N = 128 (1,293 against 700 ± 32), where the halved KV cache doubles the number of tokens that fit. The generated answers of these runs were not saved, so `scripts/rescore.py` lists them as skipped. GPTQ was not run. Charts: `figures/quantisation/`.
+E1 (weight quantisation: official FP8 and AWQ checkpoints) and E2 (FP8 KV cache with BF16 weights) are done for Qwen3-8B (N ∈ {1, 32, 128}) and Qwen3-14B (N ∈ {1, 64, 256}), one run per setting, 18 runs. All three techniques raise S above BF16 at the same N, with accuracy on finished answers of 91–98%: for 8B at N = 32, FP8 827, AWQ 925 and FP8 KV cache 848 against 736 ± 19; for 14B at N = 64, 715, 806 and 864 against 502 ± 20. The largest S of the study is FP8 KV cache for 8B at N = 128 (1,293 against 700 ± 32), where the halved KV cache doubles the number of tokens that fit. Their generated answers were committed on 2026-12-09; re-scoring them changes no answer. GPTQ was not run. Charts: `figures/quantisation/`.
 
 E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the Qwen3-0.6B draft model (k ∈ {3, 5, 7}) and Qwen3.5-9B with MTP (k ∈ {1, 2, 3, 5, 7}), N ∈ {1, 8, 32, 64}, 3 repeats of the best setting (best: N = 32, k = 5 for 8B with S = 589 ± 7, below B1 with 736 ± 19; N = 64, k = 3 for Qwen3.5-9B with S = 892 ± 9, on a par with B1 with 898 ± 13). Charts: `figures/speculative_offloading/`.
 

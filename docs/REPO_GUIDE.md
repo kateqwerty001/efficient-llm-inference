@@ -355,9 +355,9 @@ cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml \
 Results are saved in `results/E1/` and `results/E2/`
 using the existing result format. The 18 runs of this grid
 (2026-11-30 to 2026-12-01, one repeat each) are committed
-without `outputs.jsonl.gz`, so `scripts/rescore.py` skips
-them; for new runs, pack the outputs with the `gzip` loop
-in "Copying new results from Eden". FP8 weights need the
+with their `outputs.jsonl.gz` (added 2026-12-09); for new
+runs, pack the outputs with the `gzip` loop in "Copying
+new results from Eden". FP8 weights need the
 CUDA toolchain described in [`cluster/EDEN.md`](../cluster/EDEN.md).
 Charts: `uv run --group plots python scripts/plot_quantisation.py`
 writes `figures/quantisation/`.
@@ -377,8 +377,8 @@ Experiments in `results/` (154 runs, all on the 5,000-task queue or identical to
 | Folder | Experiment | Runs |
 |---|---|---|
 | `B0/` | baseline, N = 1, BF16, three models | 9 |
-| `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B; no `outputs.jsonl.gz` | 12 |
-| `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B; no `outputs.jsonl.gz` | 6 |
+| `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B | 12 |
+| `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B | 6 |
 | `E3x/` | concurrency sweep (E3), N = 2–256, three models, 3 repeats | 72 |
 | `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model, Qwen3.5-9B with MTP | 39 |
 | `E5/` | CPU offloading, Qwen3-8B (12 GB) and Qwen3-14B (22 GB) | 16 |
