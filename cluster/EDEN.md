@@ -56,7 +56,7 @@ ssh eden
 ssh-keygen -t ed25519 -C "eden-github"
 cat ~/.ssh/id_ed25519.pub            # add to GitHub → Settings → SSH keys (or as a repo deploy key)
 ssh -T git@github.com                # should greet you by GitHub username
-git clone git@github.com:<org>/efficient-llm-inference.git
+git clone git@github.com:kateqwerty001/efficient-llm-inference.git
 ```
 
 ## 4. Nodes we may use
@@ -128,7 +128,7 @@ Setup for this project (once):
 
 ```bash
 mkdir -p ~/projects && cd ~/projects
-git clone git@github.com:<owner>/efficient-llm-inference.git && cd efficient-llm-inference
+git clone git@github.com:kateqwerty001/efficient-llm-inference.git && cd efficient-llm-inference
 cp .env.example .env && chmod 600 .env && nano .env    # set the Slurm account (TEAM_STORAGE optional)
 source cluster/env.sh
 uv sync
@@ -177,7 +177,7 @@ Large deletions (`rm -rf` of many files) are also slow on Lustre. Run them in th
 - No Hugging Face token on the cluster (none is needed for our public models).
 - Prefer not to store the W&B API key on the cluster. Use W&B offline mode, copy the run folders to your laptop and `wandb sync` there. If the key must be on Eden, run `chmod 600 .env`.
 
-## 9. To fill in
+## 9. Set-up checklist
 
 - [x] Storage layout decided (§6, §8): everything in personal home by default
 - [x] Course folder found: `/mnt/evafs/students/<course-group>/` (§8)
@@ -185,7 +185,7 @@ Large deletions (`rm -rf` of many files) are also slow on Lustre. Run them in th
 - [x] Node specs, driver, CUDA, PCIe, internet (§4)
 - [x] Slurm account, partition, max time (24 h) and limits (§5)
 
-## CUDA toolchain compatibility for FP8 quantisation
+## 10. CUDA toolchain compatibility for FP8 quantisation
 
 During E1 and E2 experiments, the default CUDA toolchain installed through Python dependencies caused JIT compilation and linking failures in DeepGEMM and FlashInfer.
 

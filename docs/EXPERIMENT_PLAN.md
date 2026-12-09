@@ -1,7 +1,7 @@
 # Experiment Plan
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
-**Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs on the 5,000-task queue. GPTQ, the E1/E2 repeats, E6 and E7 are planned for the next phase (§9). Measured values are added below and marked *Measured* or *Checked*. Results so far: [`PROGRESS.md`](PROGRESS.md).
+**Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs, all counted as runs on the 5,000-task queue (§4.4). GPTQ, the E1/E2 repeats, E6 and E7 are planned for the next phase (§9). Measured values are added below and marked *Measured* or *Checked*. Results so far: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 Markers used in this document:
@@ -238,7 +238,7 @@ For debugging only: the **first 50 tasks** of the fixed order with a 15-minute b
 Fix: `data/math5000_order.json`, built by `scripts/make_order_5000.py`.
 - **Positions 0–499:** the MATH-500 order of §4.2, unchanged.
 - **Positions 500–4999:** the other 4,500 problems of the MATH test split, ordered by the same algorithm with seed `"2026-extra"`.
-- **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so per-task seeds never collide with MATH-500.
+- **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so MATH-500 tasks keep their seeds on both queues and, within a repeat, no extra task shares a seed with a MATH-500 task.
 - **Not redistributed:** the problem texts are downloaded per machine by `scripts/fetch_math_extra.py`, SHA-256 checked. The original MATH dataset was taken down from Hugging Face after a DMCA notice, so `data/math_extra/` is gitignored; only the ids are committed.
 
 **Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 ran on the 500-task queue and is reported unchanged. The early E3 runs were replaced by E3x runs at every N (§13, 2026-12-06); E3 runs that used up the 500 tasks were never reported. Every later technique sweep (E1–E6) uses the long queue (start from an `E3x_*.yaml`-style config).

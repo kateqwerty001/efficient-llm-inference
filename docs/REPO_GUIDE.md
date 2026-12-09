@@ -26,7 +26,7 @@ Follow this once per person. You end up with the repo on your laptop and on Eden
 ### 1. Laptop: get the code
 
 ```bash
-git clone git@github.com:<owner>/efficient-llm-inference.git
+git clone git@github.com:kateqwerty001/efficient-llm-inference.git
 cd efficient-llm-inference
 uv sync                    # Python 3.12 environment in .venv (on macOS vLLM is skipped by design)
 uv run pytest -q           # all tests must pass
@@ -56,7 +56,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh   # installs uv into ~/.local/bi
 exec bash                                          # reload PATH
 
 mkdir -p ~/projects && cd ~/projects
-git clone git@github.com:<owner>/efficient-llm-inference.git
+git clone git@github.com:kateqwerty001/efficient-llm-inference.git
 cd efficient-llm-inference
 ```
 
@@ -282,7 +282,7 @@ Allow about 100 min per run in the time limit: the 1-hour budget plus 2–20 min
 
 ### Quantisation experiments (E1 and E2)
 
-The quantisation configs inherit the E3x protocol: the 5,000-task queue, the 1-hour budget and the 48 GB memory budget. E1 replaces the BF16 weights by the official FP8 or AWQ (INT4) checkpoint of the same model; E2 keeps the BF16 weights and stores the KV cache in FP8 (E4M3). `tests/test_quantisation.py` checks that nothing else differs from E3x. FP8 weights need the CUDA compiler set-up in [`cluster/EDEN.md`](../cluster/EDEN.md#cuda-toolchain-compatibility-for-fp8-quantisation).
+The quantisation configs inherit the E3x protocol: the 5,000-task queue, the 1-hour budget and the 48 GB memory budget. E1 replaces the BF16 weights by the official FP8 or AWQ (INT4) checkpoint of the same model; E2 keeps the BF16 weights and stores the KV cache in FP8 (E4M3). `tests/test_quantisation.py` checks that nothing else differs from E3x. FP8 weights need the CUDA compiler set-up in [`cluster/EDEN.md`](../cluster/EDEN.md#10-cuda-toolchain-compatibility-for-fp8-quantisation).
 
 The 18 runs (2026-11-30 to 2026-12-01, one repeat each) used N = 1, the best N known at the time (N\* = 32 for Qwen3-8B, 64 for Qwen3-14B) and 4·N\*:
 
@@ -371,7 +371,7 @@ uv run pytest                            # tests
 uv run ruff check . && uv run ruff format .
 ```
 
-**Windows.** `uv sync` refuses to run there, because the lockfile covers only Linux x86_64 and macOS arm64. Tests and the CPU-only scripts (`rescore.py`, `plot_results.py`) still run with the pinned versions in a throw-away environment (Git Bash):
+**Windows.** `uv sync` refuses to run there, because the lockfile covers only Linux x86_64 and macOS arm64. The tests, every CPU-only script and both notebooks still run with the versions pinned in `uv.lock`, in a throw-away environment (Git Bash, from the repository root):
 
 ```bash
 PYTHONPATH=src uv run --no-project --with pytest==9.2.0 --with pyyaml==6.0.4 --with openai==3.60.0 \
@@ -379,7 +379,20 @@ PYTHONPATH=src uv run --no-project --with pytest==9.2.0 --with pyyaml==6.0.4 --w
 uv run --no-project --with pyyaml==6.0.4 --with "math-verify[antlr4-13-2]==0.9.0" \
     python scripts/rescore.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_results.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_quantisation.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 \
+    python scripts/plot_speculative_offloading.py
+uv run --no-project --with pyyaml==6.0.4 python scripts/runtime_table.py
+uv run --no-project --with pyyaml==6.0.4 python scripts/latex_tables.py
+uv run --no-project python scripts/fetch_math_extra.py
+uv run --no-project --with jupyter --with matplotlib==3.11.2 --with pyyaml==6.0.4 \
+    jupyter nbconvert --to notebook --execute --inplace notebooks/eda.ipynb
+uv run --no-project --with jupyter --with matplotlib==3.11.2 --with pyyaml==6.0.4 \
+    --with "math-verify[antlr4-13-2]==0.9.0" \
+    jupyter nbconvert --to notebook --execute --inplace notebooks/error_analysis.ipynb
 ```
+
+`fetch_math_extra.py` downloads the 4,500 extra MATH problems, which only the EDA notebook needs on a laptop.
 
 Rules for changes:
 - **Configs:** every run is defined by a config, so there are no hard-coded hyperparameters.

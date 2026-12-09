@@ -101,13 +101,13 @@ The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timese
 | Speculative decoding (E4) | off / draft model, k ∈ {3, 5, 7} / MTP, k ∈ {1, 2, 3, 5, 7} |
 | CPU offloading (E5) | off / on, under a GPU memory cap |
 
-The best settings are then combined into joint configurations. Key runs are repeated ≥ 3 times.
+The best settings will then be combined into joint configurations (E6, next phase). B0, every point of the concurrency sweep and the best setting of E4 and E5 are repeated 3 times; E1 and E2 have one run per setting so far.
 
 **Metrics:** correct answers within 1 h (primary); throughput (tokens/s); per-task latency (median, p95); time to first token; peak VRAM; KV-cache utilisation; draft acceptance rate; host RAM and PCIe usage. Every task gets one status: correct, incorrect, parse error (no `\boxed{}` answer), truncated (hit the 32,768-token limit or never finished thinking), error (server error), timeout (still running when the hour ended) or not started.
 
 ## Status
 
-Status on 2026-12-09: 154 one-hour runs in `results/`, all on the 5,000-task queue (MATH-500 first) and scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+Status on 2026-12-09: 154 one-hour runs in `results/`, all counted as runs on the 5,000-task queue (MATH-500 first; the 9 B0 runs used the 500-task MATH-500 queue, which is the same first 500 tasks with the same seeds and which none of them used up) and scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 B0 baselines and the concurrency sweep (E3) are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 1–256, 3 repeats at every N, 81 runs (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep's runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`); its runs at the best N serve as B1. Charts: `figures/concurrency/`.
 
