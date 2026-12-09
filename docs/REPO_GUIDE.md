@@ -117,7 +117,7 @@ tail -f logs/slurm-<jobid>-*.log     # Ctrl+C to stop watching (the job keeps ru
 ```
 
 What to expect:
-- **Start-up.** The first start of a model on a node takes up to ~30 min: vLLM compiles and caches kernels in `~/.cache/vllm`. Later starts took 2–20 min in our runs (median about 5 min), and 11–26 min with CPU offloading (E5).
+- **Start-up.** The first start of a model on a node takes up to ~30 min: vLLM compiles and caches kernels in `~/.cache/vllm`. In our runs the server start-up took 2–30 min (median about 6 min, under 20 min in 94 % of the runs), and 11–26 min with CPU offloading (E5).
 - **Success.** The log ends with `== done ...: S=... finished=...`, and `results/smoke/<run_id>/` contains `summary.json`.
 - **Clean up.** Delete smoke results afterwards; they are not part of the study:
   `rm -rf results/smoke ~/runs/efficient-llm-inference/outputs/smoke`.
@@ -278,7 +278,7 @@ tail -f logs/slurm-<jobid>-*.log               # live log of a job
 
 For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`. Charts of E4/E5 against the runs without the technique at the same model and N (B0 at N = 1, E3x above): `uv run --group plots python scripts/plot_speculative_offloading.py`, which writes `figures/speculative_offloading/` (`runs.csv`, `e4_<model>.png`, `e5_<model>.png`).
 
-Allow about 100 min per run in the time limit: the 1-hour budget plus 2–20 min of server start-up in our runs (11–26 min with CPU offloading), and up to 30 min for the first start of a model on a node. Limits: 20 submitted jobs per person.
+Allow about 100 min per run in the time limit: the 1-hour budget plus the server start-up (median about 6 min in our runs, up to 30 min for the first start of a model on a node, 11–26 min with CPU offloading). Limits: 20 submitted jobs per person.
 
 ### Quantisation experiments (E1 and E2)
 

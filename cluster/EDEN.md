@@ -159,7 +159,7 @@ rsync -av eden:~/projects/efficient-llm-inference/results/ results/
 |---|---|---|
 | Home `/home2/faculty/<user>` (Lustre, shared by the access host and all nodes) | **200 GiB soft / 220 GiB hard**, 200k / 220k files, 1-week grace period | **default for everything**: code, `.env`, `.venv`, uv and Hugging Face caches, run outputs |
 | Course folder `/mnt/evafs/students/<course-group>/` (owner root, group = course group, mode `drwxrws---`) | 512 GB, 120k files, **shared by the whole course (~26 students)**; every course member can write | optional `TEAM_STORAGE` (use a team subfolder, only by team agreement) |
-| `/mnt/evafs/vllm/` (provided by the admins, read-only) | n/a | `images/vllm-openai.sif`: an Apptainer image of vLLM (a fallback if our own install fails; never needed, every run used our own environment). `hf_cache/` holds other models (Gemma 4 31B, Qwen2.5-7B), not ours. |
+| `/mnt/evafs/vllm/` (provided by the admins, read-only) | n/a | `images/vllm-openai.sif`: an Apptainer image of vLLM (a fallback if our own install fails; never needed, every run used our own environment). `hf_cache/` holds other models (Gemma 4 31B, Qwen2.5-7B), none of which this project uses. |
 | Group directory `/mnt/evafs/groups/students` (from the welcome email) | not found on 2026-11-26 | not used |
 | `/scratch` | not mounted on stud nodes | not used |
 

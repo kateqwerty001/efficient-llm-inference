@@ -1,7 +1,7 @@
 # Experiment Plan
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
-**Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs, all counted as runs on the 5,000-task queue (§4.4). GPTQ, the E1/E2 repeats, E6 and E7 are planned for Phase 3 (§9). Measured values are added below and marked *Measured* or *Checked*. Results so far: [`PROGRESS.md`](PROGRESS.md).
+**Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs, all counted as runs on the 5,000-task queue (§4.4). GPTQ, the E1/E2 repeats, E6 and E7 are planned for Phase 3 (§9). Measured values are added below and marked *Measured* or *Checked*. Results: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 ---
@@ -146,7 +146,7 @@ MATH-500 (`HuggingFaceH4/MATH-500`, revision `6e4ed1a2a79af7d8630a6b768ec859cb5a
 | Prompt | System prompt: none. User: `{problem}\n\nPlease reason step by step, and put your final answer within \boxed{}.` | Qwen's recommended math prompt. |
 | Chat template | the model's own, from the pinned revision | |
 | Per-request seed | `seed = 1000 × repeat_id + task_index` | Reproducible sampling per task. Batching still adds small numerical non-determinism. |
-| Repeats | `repeat_id ∈ {0, 1, 2}` | 3 repeats for every key configuration: B0, every N of the sweep and the best E4/E5 setting. The other E4/E5 settings and E1/E2 ran once in Phase 2; E1/E2 repeats follow in Phase 3 (§9). |
+| Repeats | `repeat_id ∈ {0, 1, 2}` | 3 repeats for every key configuration: B0, every N of the sweep and the best E4/E5 setting, plus the settings that were best before the E4/E5 grids were extended (§13, 2026-12-07). The other E4/E5 settings and E1/E2 ran once in Phase 2; E1/E2 repeats follow in Phase 3 (§9). |
 
 ### 3.4 Server settings (constant unless the technique itself changes them)
 
@@ -236,7 +236,7 @@ Fix: `data/math5000_order.json`, built by `scripts/make_order_5000.py`.
 - **Source:** OpenAI PRM800K, `prm800k/math_splits/train.jsonl`, ids starting with `test/`, commit `7ecc794`, MIT, one duplicate removed. Task indices are 500–4999, so MATH-500 tasks keep their seeds on both queues and, within a repeat, no extra task shares a seed with a MATH-500 task.
 - **Not redistributed:** the problem texts are downloaded per machine by `scripts/fetch_math_extra.py`, SHA-256 checked. The original MATH dataset was taken down from Hugging Face after a DMCA notice, so `data/math_extra/` is gitignored; only the ids are committed.
 
-**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 ran on the 500-task queue and is reported unchanged. The early E3 runs were replaced by E3x runs at every N (§13, 2026-12-06); E3 runs that used up the 500 tasks were never reported. Every later technique sweep (E1–E6) uses the long queue (start from an `E3x_*.yaml`-style config).
+**Consequence:** a run that never reaches task 500 sees exactly the same tasks, order and seeds on either queue, so its result is valid for both. Since 2026-11-29 the 5,000-task queue is the queue for every scored run, and every reported result counts as a 5,000-task run (§13). The concurrency sweep runs on it as experiment `E3x` (configs `E3x_*.yaml`). B0 ran on the 500-task queue and is reported unchanged. The early E3 runs were replaced by E3x runs at every N (§13, 2026-12-06); E3 runs that used up the 500 tasks were never reported. Every technique sweep (E1, E2, E4, E5, and E6 in Phase 3) uses the long queue.
 
 ---
 
@@ -285,7 +285,7 @@ correct answers in 1 h ≈ (tasks finished in 1 h) × (accuracy on finished task
 |---|---|
 | **S(T)**: correct answers within budget | number of tasks with status `correct` and finish time ≤ T, for T = 3600 s. Also report S(900), S(1800) and the full curve S(t). |
 
-A run is **saturated** if no task is left `not_started`. Its S(3600) is then capped by the queue, not by speed. On the 5,000-task queue no run comes close (the most any run started in 1 h is 1,464 tasks: E2, Qwen3-8B at N = 128). Runs on the old 500-task queue that were saturated are not reported (§4.4, §13 2026-11-29).
+A run is **saturated** if no task is left `not_started`. Its S(3600) is then capped by the queue length. On the 5,000-task queue no run comes close (the most any run started in 1 h is 1,464 tasks: E2, Qwen3-8B at N = 128). Runs on the old 500-task queue that were saturated are not reported (§4.4, §13 2026-11-29).
 
 ### 6.2 Decomposition metrics (explain *why* S changes)
 
@@ -425,7 +425,7 @@ Concurrency is the lever through which memory-saving techniques pay off. Quantis
 | Qwen3-8B | `configs/E2_qwen3-8b_fp8.yaml` |
 | Qwen3-14B | `configs/E2_qwen3-14b_fp8.yaml` |
 
-**Deviation from the proposal.** The proposal mentions 2-bit and 4-bit KV (KIVI, KVQuant). These are **not available in mainline vLLM**. The options were:
+**Deviation from the proposal.** The proposal mentions 2-bit and 4-bit KV (KIVI, KVQuant). vLLM 0.33.0 implements neither method and has no 2-bit KV cache; its 3- and 4-bit cache formats were not tested in Phase 2. The options were:
 
 - (a) FP8 KV only (same serving stack, fair comparison), with 2/4-bit discussed as related work; or
 - (b) an additional small side experiment with HF Transformers' quantised KV cache (2/4-bit, `QuantizedCache`). It cannot be compared on throughput with vLLM, only on accuracy.
@@ -498,7 +498,7 @@ Phase 2 used (a); KIVI and KVQuant are discussed as related work in the report.
 
 The jobs need 128 GB of host RAM instead of 64 GB: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...` (an environment variable overrides the `#SBATCH --mem` line of `run.sbatch`). With more KV room the best N can move up, so the grid was extended to N ∈ {1, 32, 64, 128, 256} for both models (§13, 2026-11-29 and 2026-12-07); the E3x runs at every N are the references.
 
-KV-cache offloading (via LMCache or vLLM's offloading connector) is an optional extension, not run.
+KV-cache offloading (via LMCache or vLLM's offloading connector) was not run; E5 offloads model weights only.
 
 **Cost estimate.** At about 50 GB/s (PCIe Gen5, verified), streaming 12 GB takes about **0.25 s per decode step**, so at N = 1 that is about 4 tokens/s. Very slow. *Measured:* about 40 GiB/s at N = 1, and 2.7 tok/s for Qwen3-8B and 1.5 tok/s for Qwen3-14B at N = 1.
 
@@ -593,7 +593,7 @@ Techniques act on different resources, so some combine well and some conflict.
 | **Speculative decoding + KV quant** | Neutral to positive | Long-context speculation benefits from a smaller KV cache (MagicDec idea). |
 | **Offloading + weight quant** | Mostly substitutes | Both solve "the model does not fit". Compare them head to head: *quantise or offload?* Combine only if INT4 alone still does not fit. |
 | **Offloading + high concurrency** | Required synergy | The fixed PCIe cost per step is shared across the batch. Without high N, offloading is not viable. |
-| **Offloading + speculative decoding** | Interesting synergy (hypothesis) | Speculation reduces the number of target forward passes per token, and with them the number of weight transfers. Optional experiment. |
+| **Offloading + speculative decoding** | Interesting synergy (hypothesis) | Speculation reduces the number of target forward passes per token, and with them the number of weight transfers. Not planned: E5 is complete (§13, 2026-12-09). |
 
 ### 8.2 Joint configurations to run (E6)
 
@@ -620,7 +620,7 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors from the scored runs (one parse error in the 81 B0/E3x runs, Qwen3.5-9B); and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
 | 2 Baselines | B0 done for all three models (3 repeats: S = 54.0 ± 2.0, 30.0 ± 1.0 and 24.3 ± 1.5, scorer version 2). Qwen3.5-9B: the first run looped with the Qwen3 sampling settings and is not reported (§13 2026-11-29) |
-| 3 Sweeps | E3 done with 3 repeats at every N for all three models (72 runs; N\* = 32 for 8B, 128 for 14B with a plateau at 32–128, 64 for Qwen3.5-9B); its runs at N\* are B1. E1 (FP8, AWQ) and E2 done once per setting (18 runs). E4 and E5 done on extended grids with 3 repeats of the best setting (39 and 16 runs). Phase 3: E1/E2 repeats and extended grids, GPTQ |
+| 3 Sweeps | E3 done with 3 repeats at every N for all three models (72 runs; N\* = 32 for 8B, 128 for 14B with a plateau at 32–128, 64 for Qwen3.5-9B); its runs at N\* are B1. E1 (FP8, AWQ) and E2 done once per setting (18 runs). E4 and E5 done on extended grids with 3 repeats of the best setting and of the settings that were best before the extension (39 and 16 runs). Phase 3: E1/E2 repeats and extended grids, GPTQ |
 | 4, 5 | E7 and E6: Phase 3 |
 
 ### Stage 0: infrastructure (no results yet)
@@ -844,7 +844,7 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-12-04 | Concurrency sweep extended to N ∈ {2, …, 256} with 3 repeats at every N for all three models, all on the 5,000-task queue (`E3x`). N = 256 is 4·N\* for 14B and the reference for E1, E2 and E5 at that N; for 8B and Qwen3.5-9B it shows what happens past the KV-cache limit. Repeats use the same config hash as repeat 0 (only `run.repeat` changes) | Bokhan |
 | 2026-12-04 | E1/E2 configs aligned with the validated GPU runs of 2026-11-30 to 2026-12-01: FP8 weights with DeepGEMM (`VLLM_USE_DEEP_GEMM: 1`) and vLLM's default kernel and attention-backend selection, no extra flags; the CUDA compiler fix is in `cluster/EDEN.md`. Every E1/E2 run reproduces its config hash from these configs. GPTQ not run in Phase 2 | Frydrysiak |
 | 2026-12-06 | Sweep done (72 runs). The last five E3 runs on the 500-task queue (8B N = 2, 4; 14B N = 2, 4, 8) were removed from `results/`, because every N now has 3 E3x runs; they remain in git history. Best N by mean S: 8B 32 (736 ± 19), 14B 128 (523 ± 29), Qwen3.5-9B 64 (898 ± 13). For 14B, N = 32–128 is a plateau (N = 64: 502 ± 20, within 1 SD of N = 128), so the E1/E5 runs at N\* = 64 and 4·N\* = 256 stay as they are | team (Bokhan) |
-| 2026-12-07 | E4/E5 grids extended beyond §9 and filled completely: draft model k ∈ {3, 5, 7} × N ∈ {1, 8, 32, 64}; MTP k ∈ {1, 2, 3, 5, 7} × N ∈ {1, 8, 32, 64}, plus one earlier run at k = 3, N = 128; E5 N ∈ {1, 32, 64, 128, 256} for both models. Reasons: the Qwen3.5-9B N\* = 64 lies outside the §9 grid, so MTP had no comparison with B1 (§5.2), and several best settings lay on the last measured N or k. Rule: a full column (new N) or row (new k) is added when the best result at the edge of the grid exceeds its neighbour by more than 2 SD of the E3x repeats at that N; limits N ≤ 256 (no E3x reference above) and k ≤ 7 (§7.4); within noise, the N of B1 is preferred. Best settings, 3 repeats each: draft 8B N = 32, k = 5, S = 589 ± 7 (B1 736 ± 19); MTP N = 64, k = 3, S = 892 ± 9 (B1 898 ± 13); E5 8B N = 128, S = 85 ± 7; E5 14B N = 32, S = 34 ± 0 | team (Pergała) |
+| 2026-12-07 | E4/E5 grids extended beyond §9 and filled completely: draft model k ∈ {3, 5, 7} × N ∈ {1, 8, 32, 64}; MTP k ∈ {1, 2, 3, 5, 7} × N ∈ {1, 8, 32, 64}, plus one earlier run at k = 3, N = 128; E5 N ∈ {1, 32, 64, 128, 256} for both models. Reasons: the Qwen3.5-9B N\* = 64 lies outside the §9 grid, so MTP had no comparison with B1 (§5.2), and several best settings lay on the last measured N or k. Rule: a full column (new N) or row (new k) is added when the best result at the edge of the grid exceeds its neighbour by more than 2 SD of the E3x repeats at that N; limits N ≤ 256 (no E3x reference above) and k ≤ 7 (§7.4); within noise, the N of B1 is preferred. Best settings, 3 repeats each: draft 8B N = 32, k = 5, S = 589 ± 7 (B1 736 ± 19); MTP N = 64, k = 3, S = 892 ± 9 (B1 898 ± 13); E5 8B N = 128, S = 85 ± 7; E5 14B N = 32, S = 34 ± 0. The settings that were best on the §9 grid before it was extended also have 3 repeats: MTP N = 32, k = 3 (868 ± 12) and E5 14B N = 64 (29.7 ± 1.5) | team (Pergała) |
 | 2026-12-08 | The GitHub repository is public, so that anyone can reproduce the results from the repository alone (course requirement for Phase 2) and the course merge request can point to it. The generated answers (`results/<exp>/<run_id>/outputs.jsonl.gz`) of all runs stay committed, also those on the 5,000-task queue (E3x, E4, E5), although they often restate problems of the 4,500 extra MATH test problems: these problems are MIT-licensed and public in OpenAI PRM800K, from which `scripts/fetch_math_extra.py` downloads them, and the answers are needed by `scripts/rescore.py` and the error analysis. The problem files themselves (`data/math_extra/`) stay uncommitted. Replaces the rule of 2026-11-28 that E3x answers may be committed only while the repository is private | team (Kukla) |
 | 2026-12-09 | The generated answers of the 18 E1/E2 runs are committed (`outputs.jsonl.gz`), so `scripts/rescore.py` re-scores all 154 runs; it changes no answer | Frydrysiak |
 | 2026-12-09 | Plan for Phase 3, from the Phase-2 results (Phase 2 report, Section 7; §8.2 and the §9 timeline here): E1/E2 three repeats with extended grids, and GPTQ; E4 tests a Qwen3.5-0.8B draft model and an EAGLE-3 head for Qwen3-8B; E5 is complete; J2 uses MTP; J3 runs once per side | team (Kukla) |

@@ -24,10 +24,10 @@ Status as of **2026-12-09**. This page summarises what has been run, what it sho
 | B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | done (the first attempt with the Qwen3 settings looped and is not reported, section 5) |
 | E3 | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | N ∈ {2, 4, …, 256} | 3 | done (48 runs) |
 | E3 | concurrency sweep on the 5,000-task queue | Qwen3.5-9B | N ∈ {2, 4, …, 256}, own sampling, start-up timeout 3,000 s | 3 | done (24 runs) |
-| E1 | weight quantisation (plan §7.2) | Qwen3-8B, Qwen3-14B | FP8, AWQ; N ∈ {1, 32, 128} for 8B, {1, 64, 256} for 14B; GPTQ not run | 1 | done (12 runs) |
+| E1 | weight quantisation (plan §7.2) | Qwen3-8B, Qwen3-14B | FP8, AWQ; N ∈ {1, 32, 128} for 8B, {1, 64, 256} for 14B; GPTQ in Phase 3 | 1 | done (12 runs) |
 | E2 | KV-cache quantisation (plan §7.3) | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV cache; same N as E1 | 1 | done (6 runs) |
-| E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64}, and MTP k = 3 also at N = 128 | 1; 3 for the best setting | done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
-| E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting | done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
+| E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64}, and MTP k = 3 also at N = 128 | 1; 3 for the best setting and for MTP N = 32, k = 3 | done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
+| E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting and for 14B N = 64 | done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
 
 **Naming:** E3 is the concurrency sweep. Its runs on the 5,000-task queue are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`), because the experiment name is part of each run's config hash; the charts and this page call them E3.
 
@@ -71,7 +71,7 @@ Numbers come from `figures/concurrency/runs.csv`, which `scripts/plot_results.py
 | **128** | E3 | **522.7 ± 28.5** | **276** | 534 | 98 % | **728** | 797 | 99 % | 3,399 | **0.77** |
 | 256 | E3 | 483.7 ± 37.0 | 258 | 495 | 98 % | 683 | 1,616 | 99 % | 2,838 | 0.84 |
 
-From N = 32 to N = 128 the means differ by less than 1 SD: for 14B the sweep shows a plateau rather than a single best N.
+From N = 32 to N = 128 the means (489–523) lie within about 1 SD (20–33) of each other, so for 14B the sweep shows a plateau with no single best N.
 
 ### Qwen3.5-9B (KV cache at 48 GB: 785k tokens in 27.3 GiB)
 
@@ -87,13 +87,13 @@ From N = 32 to N = 128 the means differ by less than 1 SD: for 14B the sweep sho
 | 128 | E3 | 886.0 ± 31.2 | 453 | 913 | 97 % | 4 / 23 | 2,198 | 366 | 98 % | 7,228 | 0.47 |
 | 256 | E3 | 882.0 ± 16.6 | **460** | 909 | 97 % | 5 / 21 | 2,181 | 874 | 99 % | 6,860 | 0.46 |
 
-Mean answer length: 10.8k tokens in B0, 7.9k–9.3k in the sweep (Qwen3: 4.7k–5.9k; means over the repeats at each N). Almost every lost answer is a truncation at 32,768 tokens, not a wrong answer.
+Mean answer length: 10.8k tokens in B0, 7.9k–9.3k in the sweep (Qwen3: 4.7k–5.9k; means over the repeats at each N). Most lost answers are truncations at 32,768 tokens; wrong answers are at most 5 per run on average (table above).
 
 Qwen3.5-9B stores about 4× more tokens per GiB of KV cache than Qwen3-8B (≈ 36 vs 144 KiB per token). That fits a hybrid architecture in which only some layers keep a growing KV cache (plan §2.3).
 
 ### Quantisation (E1, E2)
 
-One one-hour run per setting on the 5,000-task queue, 48 GB, at N = 1, a middle N (32 for 8B, 64 for 14B) and 4× that N. The BF16 column is the B0/E3 mean ± SD from the tables above. The answers of these 18 runs were committed on 2026-12-09; re-scoring them with scorer version 2 changes no answer. GPTQ was not run. Charts: `uv run --group plots python scripts/plot_quantisation.py` → `figures/quantisation/`.
+One one-hour run per setting on the 5,000-task queue, 48 GB, at N = 1, a middle N (32 for 8B, 64 for 14B) and 4× that N. The BF16 column is the B0/E3 mean ± SD from the tables above. The answers of these 18 runs were committed on 2026-12-09; re-scoring them with scorer version 2 changes no answer. GPTQ follows in Phase 3. Charts: `uv run --group plots python scripts/plot_quantisation.py` → `figures/quantisation/`.
 
 | Model | N | BF16 | FP8 weights (E1) | AWQ weights (E1) | FP8 KV cache (E2) |
 |---|---|---|---|---|---|
@@ -114,7 +114,7 @@ Accuracy on finished tasks is 91–98 % in these runs. Smaller weights help in t
 
 ### Speculative decoding and CPU offloading (E4, E5)
 
-One run per setting, 3 repeats of the best setting (mean ± SD). The reference is the B0/E3 mean at the same N. Charts: `uv run --group plots python scripts/plot_speculative_offloading.py` → `figures/speculative_offloading/`.
+One run per setting; 3 repeats (mean ± SD) of the best setting and of the settings that were best before the grids were extended (MTP N = 32, k = 3; 14B offloading at N = 64). The reference is the B0/E3 mean at the same N. Charts: `uv run --group plots python scripts/plot_speculative_offloading.py` → `figures/speculative_offloading/`.
 
 E4, Qwen3-8B with the Qwen3-0.6B draft model (k = tokens proposed per step):
 
@@ -145,7 +145,7 @@ E5, CPU offloading (12 GB of Qwen3-8B, 22 GB of Qwen3-14B):
 | 128 | **84.7 ± 7.2** | 700 | 25 | 523 |
 | 256 | 5 | 678 | 6 | 484 |
 
-Speculative decoding spends spare compute: it pays off while the GPU is memory-bandwidth-bound at low N and stops paying once batching already fills the GPU. The draft model also takes KV memory from the main model, so with Qwen3-8B it loses from N = 32 on. MTP on Qwen3.5-9B needs no extra model and stays on a par with BF16 at N = 64–128. CPU offloading streams the offloaded weights over PCIe at every step, so S drops by about 90 % at every N.
+Speculative decoding spends spare compute: it pays off while the GPU is memory-bandwidth-bound at low N and stops paying once batching already fills the GPU. The draft model also takes KV memory from the main model, so with Qwen3-8B it loses from N = 32 on. MTP on Qwen3.5-9B needs no extra model and stays on a par with BF16 at N = 64–128. CPU offloading streams the offloaded weights over PCIe at every step, so S drops by 88–99 % at every N.
 
 ### Charts
 
@@ -165,23 +165,23 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 | `08_energy_per_correct.png` | GPU energy per correct answer (mean, ±1 SD) |
 | `09_output_len_by_level.png` | reasoning length by level: median generated tokens per run, mean over all runs of the model (every N and repeat), ±1 SD over those runs |
 
-## 3. What we learned so far
+## 3. What we learned
 
-1. **Batching is by far the biggest lever.** From N = 1 to the best N, S grows **13.6×** for 8B (54 → 736), **17.4×** for 14B (30 → 523) and **36.9×** for Qwen3.5-9B (24 → 898). Throughput grows about as much. Decoding is memory-bandwidth-bound, so one weight read serves N sequences (plan §2.2), exactly as expected.
+1. **Batching is by far the biggest lever.** From N = 1 to the best N, S grows **13.6×** for 8B (54 → 736), **17.4×** for 14B (30 → 523) and **36.9×** for Qwen3.5-9B (24 → 898). Throughput grows 14× for 8B, 15× for 14B and 28× for Qwen3.5-9B, whose answers are also shorter in the sweep than in B0. Decoding is memory-bandwidth-bound, so one weight read serves N sequences (plan §2.2).
 2. **S stops growing once the KV cache is full (H2).** All points have 3 repeats.
    - 8B: at N = 32 the KV cache is 70 % full on average and almost nothing is preempted (4 per run); S = 736 ± 19. At N = 64 the cache is full (97 %), vLLM preempts and recomputes requests about 2,800 times, and S drops to 655 ± 56. N = 128 and 256 (700 ± 32, 678 ± 62) stay below N = 32. N\* = 32 is clear.
    - 14B: the cache is already 94 % full at N = 32. From N = 32 to 128, S is a plateau (489–523, SD 20–33); the highest mean is at N = 128 (523 ± 29), but N = 64 (502 ± 20) is within 1 SD. N = 256 drops to 484 ± 37.
-   - Qwen3.5-9B: the cache is 70 % full at N = 64 with no preemption (S = 898 ± 13). At N = 128 and 256 it is full (98–99 %), vLLM preempts about 7,000 times per run, and S stays at 886 ± 31 and 882 ± 17: a plateau, not a drop.
+   - Qwen3.5-9B: the cache is 70 % full at N = 64 with no preemption (S = 898 ± 13). At N = 128 and 256 it is full (98–99 %), vLLM preempts about 7,000 times per run, and S stays on a plateau: 886 ± 31 and 882 ± 17.
    - So under the 48 GB budget the KV cache is full for 8B from N = 64, for 14B from N = 32 and for Qwen3.5-9B from N = 128. This agrees with the plan's estimate of N ≈ 40 for 8B and N ≈ 20 for 14B (plan §7.1), which assumed 5k tokens per sequence: at N = 32 an 8B sequence holds about 4.9k tokens of KV cache on average (70 % of 220–225k tokens over 32 sequences).
    - Past the memory limit the runs also vary more: for 8B the SD of S is 2–19 up to N = 32 and 32–62 above it.
 3. **The 500-task queue was too short.** On it, N = 32 finished all 500 tasks before the hour ended (8B in 43 min, 14B in 57 min), so S was capped at about 96 % × 500 ≈ 480 and fast configurations looked the same. On the 5,000-task queue the same configurations reach S = 489 ± 33 (14B) and 736 ± 19 (8B).
-4. **Latency is the price.** Median per-task latency stays around 40–110 s up to N = 32 for 8B, then grows to about 10 min at N = 128 and 21 min at N = 256, because each sequence gets a smaller share of the GPU and is preempted more.
+4. **Higher N raises latency.** Median per-task latency stays around 40–110 s up to N = 32 for 8B, then grows to about 10 min at N = 128 and 21 min at N = 256, because each sequence gets a smaller share of the GPU and is preempted more.
 5. **Quality does not depend on N.** For Qwen3, accuracy on finished tasks is 95–98 % at every N > 1 (98–99 % for B0, which finishes only the first 30–55 tasks of the order), truncation (hitting `max_tokens`) is at most 5 tasks per run, and no run had a parse error. Qwen3.5-9B stays at 94–97 % for N > 1 (92 % in B0); it loses up to 27 answers per run to truncation and had one parse error in its 27 runs. No run had a server error.
-6. **Bigger is not better under a time budget.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every N (736 vs 523 at each model's best N). What matters is KV memory per token: Qwen3.5-9B overtakes 8B from N = 64 on (898 vs 655), although it loses at N ≤ 32.
+6. **Under the time budget 14B solves fewer tasks than 8B.** 14B is 1.7× slower than 8B (47 vs 82 tok/s at N = 1) and at most about 1 point more accurate, so 8B solves more tasks at every N (736 vs 523 at each model's best N). Qwen3.5-9B, which needs about 4× less KV cache per token, overtakes 8B from N = 64 on (898 vs 655), although it loses at N ≤ 32.
 7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.7 → 0.55 Wh), 17× for 14B (13.3 → 0.77 Wh) and 35× for Qwen3.5-9B (15.3 → 0.44 Wh).
-8. **Qwen3.5-9B: same speed, twice the thinking.** It decodes as fast as Qwen3-8B (80 vs 82 tok/s at N = 1) but writes answers about twice as long, so it finishes half as many tasks (26 vs 55) and S is 24 instead of 54. In B0 it never answers wrongly: everything it loses is 2 answers per run that hit `max_tokens` (32,768, the card's recommendation; its 81,920 for hard math does not fit the 40,960 context). Because its KV cache per token is about 4× smaller, it gains more from concurrency than Qwen3: the sweep confirms this, with S = 898 at N = 64 (point 1). Its throughput at N = 64 (2,236 tok/s) is about twice the best of Qwen3-8B (1,157 tok/s), which more than makes up for the longer answers.
+8. **Qwen3.5-9B writes answers about twice as long as Qwen3.** It decodes as fast as Qwen3-8B (80 vs 82 tok/s at N = 1), so it finishes half as many tasks (26 vs 55) and S is 24 instead of 54. In B0 it never answers wrongly: everything it loses is 2 answers per run that hit `max_tokens` (32,768, the card's recommendation; its 81,920 for hard math does not fit the 40,960 context). Because its KV cache per token is about 4× smaller, it gains more from concurrency than Qwen3: the sweep confirms this, with S = 898 at N = 64 (point 1). Its throughput at N = 64 (2,236 tok/s) is about twice the best of Qwen3-8B (1,157 tok/s), which more than makes up for the longer answers.
 9. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B, ±1.0 for 14B and ±1.5 for Qwen3.5-9B (SD). In the sweep the SD of S is at most about 9 % of the mean at any N (8B at N = 256: 678 ± 62; 14B at N = 8: 225 ± 21).
-10. **Memory per token decides the technique too.** Every technique that frees GPU memory (FP8 or AWQ weights, FP8 KV cache) raises S at high N, because the freed memory becomes KV cache and pushes the point where preemption starts to a higher N. Weight quantisation also speeds up N = 1, because decoding reads fewer bytes per token. These are single runs, so differences below about 2 SD of the BF16 runs at the same N (2–4 tasks at N = 1, 38–74 at the higher N) are not conclusive.
+10. **Quantisation frees memory for the KV cache.** Every technique that frees GPU memory (FP8 or AWQ weights, FP8 KV cache) raises S at high N, because the freed memory becomes KV cache and pushes the point where preemption starts to a higher N. Weight quantisation also speeds up N = 1, because decoding reads fewer bytes per token. These are single runs, so differences below about 2 SD of the BF16 runs at the same N (2–4 tasks at N = 1, 38–74 at the higher N) are not conclusive.
 11. **Techniques that add work help only where the GPU idles.** Speculative decoding (E4) gains at N = 1–8 and loses or breaks even once batching fills the GPU. CPU offloading (E5) makes every step wait for PCIe and is never worth it under this budget: memory saved this way costs far more speed than the extra KV cache gains.
 
 ## 4. Why every result counts as a 5,000-task run

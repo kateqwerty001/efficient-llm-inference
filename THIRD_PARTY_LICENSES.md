@@ -64,12 +64,12 @@ Versions are the ones pinned in `uv.lock` (2026-11-26). Licences were read from 
 | `antlr4-python3-runtime` | 4.13.2 | BSD-3-Clause | LaTeX parser runtime (math-verify extra `antlr4-13-2`) | verified (2026-12-09) |
 | CUDA compiler packages: `nvidia-cuda-nvcc`, `nvidia-cuda-crt`, `nvidia-nvvm`; `nvidia-cuda-cccl` | 13.0.88; 13.0.85 | NVIDIA proprietary (CUDA EULA) | compiling the FP8 kernels on Eden; installed by hand, not in `uv.lock` (`cluster/EDEN.md`) | verified (2026-12-09): `crt` and `cccl` state `LicenseRef-NVIDIA-Proprietary` on PyPI, `nvcc` and `nvvm` state none |
 | `wandb` (client SDK) | 0.31.2 | MIT | live monitoring | verified (2026-11-26) |
-| PyYAML | 6.0.x | MIT | configs | verified (2026-11-26) |
+| PyYAML | 6.0.4 | MIT | configs | verified (2026-11-26) |
 | `nvidia-ml-py` | 13.615.71 | BSD | GPU metrics (Linux only) | verified (2026-11-26) |
-| `psutil` | 7.x | BSD-3-Clause | host metrics | verified (2026-11-26) |
-| `pytest` (dev) | 9.x | MIT | tests | verified (2026-11-26) |
-| `ruff` (dev) | 0.17.x | MIT | linting and formatting | verified (2026-11-26) |
-| `hatchling` (build) | 1.x | MIT | build backend | verified (2026-11-26) |
+| `psutil` | 7.2.2 | BSD-3-Clause | host metrics | verified (2026-11-26) |
+| `pytest` (dev) | 9.2.0 | MIT | tests | verified (2026-11-26) |
+| `ruff` (dev) | 0.17.6 | MIT | linting and formatting | verified (2026-11-26) |
+| `hatchling` (build) | ≥ 1.27 (build requirement, not in `uv.lock`) | MIT | build backend | verified (2026-11-26) |
 | `llm-compressor` (Phase 3, for GPTQ) | | Apache-2.0 | self-quantisation | Phase 3 |
 
 ## Services

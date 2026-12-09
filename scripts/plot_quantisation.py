@@ -193,7 +193,7 @@ def plot_metric(rows: list[dict], field: str, out: Path) -> None:
             ax.set_xticks(ns, labels=[str(n) for n in ns])
             ax.set_xlabel("Concurrency (N)")
             ax.set_ylabel(label)
-            ax.set_title(f"{model} — {label}")
+            ax.set_title(f"{model}: {label}")
             ax.grid(alpha=0.25)
             ax.legend()
             fig.tight_layout()
