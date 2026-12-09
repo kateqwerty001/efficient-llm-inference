@@ -15,7 +15,7 @@ Inference optimisations (quantisation, speculative decoding, CPU offloading, con
 | Benchmark | MATH-500 (`HuggingFaceH4/MATH-500`), extended by the other 4,500 MATH test problems into a 5,000-task queue so that fast configurations do not run out of tasks within the hour |
 | Serving | vLLM |
 | Scoring | Final answer extracted from `\boxed{}` (adjacent boxes count as one list answer, scorer version 2), checked for mathematical equivalence with Math-Verify |
-| Memory budget | 48 GB GPU memory cap for main experiments (sensitivity checks at 86 GB and 24 GB planned for the next phase, E7) |
+| Memory budget | 48 GB GPU memory cap for main experiments (sensitivity checks at 86 GB and 24 GB planned for Phase 3, E7) |
 | Monitoring | Weights & Biases (live dashboards); local result files are the source of truth |
 
 Full experiment design: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md).
@@ -101,7 +101,7 @@ The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timese
 | Speculative decoding (E4) | off / draft model, k ∈ {3, 5, 7} / MTP, k ∈ {1, 2, 3, 5, 7} |
 | CPU offloading (E5) | off / on, under a GPU memory cap |
 
-The best settings will then be combined into joint configurations (E6, next phase). B0, every point of the concurrency sweep and the best setting of E4 and E5 are repeated 3 times; E1 and E2 have one run per setting so far.
+The best settings will then be combined into joint configurations (E6, Phase 3). B0, every point of the concurrency sweep and the best setting of E4 and E5 are repeated 3 times; E1 and E2 have one run per setting so far.
 
 **Metrics:** correct answers within 1 h (primary); throughput (tokens/s); per-task latency (median, p95); time to first token; peak VRAM; KV-cache utilisation; draft acceptance rate; host RAM and PCIe usage. Every task gets one status: correct, incorrect, parse error (no `\boxed{}` answer), truncated (hit the 32,768-token limit or never finished thinking), error (server error), timeout (still running when the hour ended) or not started.
 
@@ -117,7 +117,7 @@ E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the 
 
 E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded and Qwen3-14B with 22 GB offloaded, N ∈ {1, 32, 64, 128, 256}, 3 repeats of the best setting (best N: 128 for 8B with S = 85 ± 7, 32 for 14B with S = 34 ± 0). Charts: `figures/speculative_offloading/`.
 
-Not run yet: the joint configurations of the best techniques (E6) and the memory-sensitivity runs (E7); they are planned for the next phase.
+Not run yet: the joint configurations of the best techniques (E6) and the memory-sensitivity runs (E7); they are planned for Phase 3.
 
 ## Licence
 

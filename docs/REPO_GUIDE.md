@@ -295,7 +295,7 @@ cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_awq.yaml --grid run.concurrency=
 cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml --grid run.concurrency=1,64,256
 ```
 
-They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for the next phase.
+They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for Phase 3.
 
 ## Run outputs
 

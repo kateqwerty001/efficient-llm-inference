@@ -5,7 +5,6 @@ Rule: **anything new (dataset, model checkpoint, library, copied code) is added 
 
 Status column:
 - **verified (2026-11-26)**: licence read from the source (repository LICENSE file or Hugging Face metadata).
-- **check at pinning**: re-confirm when the version is pinned in `uv.lock`.
 
 ## Data (redistributed in this repo)
 
@@ -33,7 +32,7 @@ The full notices are in [`data/math500/LICENSE`](data/math500/LICENSE). The Hugg
 | `Qwen/Qwen3-8B-FP8`, `Qwen/Qwen3-14B-FP8` | Apache-2.0 | weight quantisation (FP8) | verified (2026-11-26) |
 | `Qwen/Qwen3-8B-AWQ`, `Qwen/Qwen3-14B-AWQ` | Apache-2.0 | weight quantisation (AWQ INT4) | verified (2026-11-26) |
 | `Qwen/Qwen3-0.6B` | Apache-2.0 | speculative-decoding draft model | verified (2026-11-26) |
-| GPTQ checkpoints (next phase) | not chosen yet | weight quantisation (GPTQ INT4) | add when chosen. A self-quantised model is a derivative of an Apache-2.0 model: keep its licence and NOTICE. |
+| GPTQ checkpoints (Phase 3) | not chosen yet | weight quantisation (GPTQ INT4) | add when chosen. A self-quantised model is a derivative of an Apache-2.0 model: keep its licence and NOTICE. |
 
 The models' generated answers (`results/*/*/outputs.jsonl.gz`) are committed with the run records and released under the repository's MIT licence; the Apache-2.0 licence of the models sets no terms for their outputs. The answers often restate MATH problems, which are MIT-licensed (see above).
 

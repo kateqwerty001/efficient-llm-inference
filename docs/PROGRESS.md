@@ -199,11 +199,11 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 |---|---|---|
 | `VLLM_USE_FLASHINFER_SAMPLER=0` in every run (decision log, 2026-11-27) | FlashInfer has no ready kernels for this GPU on Eden, and vLLM crashed at start-up | same sampling parameters; vLLM's own sampler; identical for all runs |
 | Per-job private `TMPDIR` | vLLM's lock files in `/tmp` clashed with another user's job on the same node, so the first Qwen3.5-9B B0 job failed | none on results; the job was resubmitted |
-| Sampling settings per model (decision log, 2026-11-29) | Qwen3.5-9B with the Qwen3 settings (temperature 0.6, presence penalty 0) fell into endless repetition: 7 of 12 finished answers hit 32,768 tokens, mostly on level 1–2 problems, S = 5. Its model card recommends temperature 1.0 and presence penalty 1.5 for thinking mode | Qwen3 runs unchanged; Qwen3.5 rerun with its own settings. The looping run is kept on Eden as a diagnostic and not reported. **Proposed, needs team confirmation** |
-| Scorer version 2; every run existing at the time re-scored (`scripts/rescore.py`, decision log 2026-11-28 and 2026-11-29); all later runs were scored with version 2 by the runner | version 1 scored only the last `\boxed{}`, so list answers written as `\boxed{-2}, \boxed{1}` counted as wrong (e.g. MATH-500 `intermediate_algebra/1102`, `/428`, `/1388`, `/662`). Separately, on Windows math-verify's timeout fails and every answer was scored wrong; version 2 verifies without a timeout there | first 20 runs: +34 correct answers (+0 to +4 per run); runs reported on 2026-11-29: +33 (+0 to +5 per run); none lost; N\* unchanged. Timing, throughput, memory and energy unchanged. **Proposed, needs team confirmation** |
+| Sampling settings per model (decision log, 2026-11-29) | Qwen3.5-9B with the Qwen3 settings (temperature 0.6, presence penalty 0) fell into endless repetition: 7 of 12 finished answers hit 32,768 tokens, mostly on level 1–2 problems, S = 5. Its model card recommends temperature 1.0 and presence penalty 1.5 for thinking mode | Qwen3 runs unchanged; Qwen3.5 rerun with its own settings. The looping run is kept on Eden as a diagnostic and not reported. |
+| Scorer version 2; every run existing at the time re-scored (`scripts/rescore.py`, decision log 2026-11-28 and 2026-11-29); all later runs were scored with version 2 by the runner | version 1 scored only the last `\boxed{}`, so list answers written as `\boxed{-2}, \boxed{1}` counted as wrong (e.g. MATH-500 `intermediate_algebra/1102`, `/428`, `/1388`, `/662`). Separately, on Windows math-verify's timeout fails and every answer was scored wrong; version 2 verifies without a timeout there | first 20 runs: +34 correct answers (+0 to +4 per run); runs reported on 2026-11-29: +33 (+0 to +5 per run); none lost; N\* unchanged. Timing, throughput, memory and energy unchanged. |
 | 5,000-task queue for every scored run (decision log, 2026-11-27 and 2026-11-29) | the 500-task queue capped fast configurations (section 3, point 3) | earlier non-saturated runs stay valid; saturated ones are not reported |
 | E1/E2 answers committed late | the `outputs.jsonl.gz` of the 18 quantisation runs reached the repository on 2026-12-09, after the analysis | re-scoring all 18 changes no answer, so no number changes |
-| Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from the scored runs; the per-model accuracy ceiling (plan §5.3) from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B. Marked *proposed* in the decision log |
+| Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage (decision log, 2026-11-28) | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from the scored runs; the per-model accuracy ceiling (plan §5.3) from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B. |
 
 ## 6. Next steps
 
@@ -211,15 +211,14 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 |---|---|
 | Update the two notebooks for the 5,000-task runs (B0 + E3 of Qwen3-8B/14B, MATH-500 answers) | ✅ done 2026-12-08; all 49 problems with wrong answers are read and described |
 | Concurrency sweep with 3 repeats at every N ∈ {2, …, 256} for all three models (E3, stored as `E3x`) | ✅ done 2026-12-06 |
-| Decide N\* for 14B for the technique sweeps: N = 128 has the highest mean, N = 64 (used by E1, E2 and E5) is within 1 SD | team |
+| N\* for 14B in the technique sweeps: N = 64 (used by E1, E2 and E5), within 1 SD of the best mean at N = 128 on the plateau N = 32–128 (plan §13, 2026-12-06) | ✅ decided 2026-12-06 |
 | **B1** = B0 at N\*, 3 repeats (plan §5.2) | covered by the 3 E3 runs at each model's N\* |
 | E4/E5 on the extended grids, with 3 repeats of the best setting (plan §13, 2026-12-07; charts in `figures/speculative_offloading/`) | ✅ done 2026-12-07 |
 | E3 run of Qwen3-14B at N = 256, as the reference for E5 at 4·N\* | ✅ done (3 repeats, S = 484 ± 37) |
 | E1: FP8 and AWQ weight quantisation; E2: FP8 KV cache (1 run per setting) | ✅ done 2026-12-01 |
-| E1: GPTQ weight quantisation | not run; next phase |
-| E1/E2: repeats | next phase |
-| E6 joint configurations (plan §8.2), E7 memory sensitivity checks (plan §7.6) | next phase |
-| Team decisions: per-model sampling settings, scorer version 2, skipping the separate Stage 1 (marked *proposed* in plan §13); committing the generated answers was decided on 2026-12-08 | next team meeting |
+| E1: GPTQ weight quantisation | Phase 3 |
+| E1/E2: repeats | Phase 3 |
+| E6 joint configurations (plan §8.2), E7 memory sensitivity checks (plan §7.6) | Phase 3 |
 
 ## 7. How to look at the data yourself
 
