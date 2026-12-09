@@ -70,8 +70,7 @@ Versions are the ones pinned in `uv.lock` (2026-11-26). Licences were read from 
 | `pytest` (dev) | 9.x | MIT | tests | verified (2026-11-26) |
 | `ruff` (dev) | 0.17.x | MIT | linting and formatting | verified (2026-11-26) |
 | `hatchling` (build) | 1.x | MIT | build backend | verified (2026-11-26) |
-| `lm-evaluation-harness` (if used) | | MIT | reference evaluation code | check when added |
-| `llm-compressor` (if used for GPTQ) | | Apache-2.0 | self-quantisation | check when added |
+| `llm-compressor` (Phase 3, for GPTQ) | | Apache-2.0 | self-quantisation | Phase 3 |
 
 ## Services
 

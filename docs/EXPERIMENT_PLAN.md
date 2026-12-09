@@ -4,11 +4,6 @@
 **Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs, all counted as runs on the 5,000-task queue (§4.4). GPTQ, the E1/E2 repeats, E6 and E7 are planned for Phase 3 (§9). Measured values are added below and marked *Measured* or *Checked*. Results so far: [`PROGRESS.md`](PROGRESS.md).
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
-Markers used in this document:
-
-- **DECISION**: the team must agree before the stage starts.
-- **VERIFY**: depends on the exact vLLM version or model card. Check it once and record the answer here.
-
 ---
 
 ## Contents
@@ -206,7 +201,7 @@ Unit-test the extractor on edge cases: nested braces, `\boxed` inside thinking, 
 ### 4.1 Principles
 
 1. **Use all 500 tasks as the queue.** Fast configurations must not run out of tasks before T; if they do, they hit a ceiling and become indistinguishable. *Measured:* 500 was not enough, so the queue was extended to 5,000 tasks, with MATH-500 unchanged as its first 500 (§4.4).
-2. **Do not choose tasks based on our models' results.** Removing "too easy" or "too hard" tasks after seeing results is selection bias. If a difficulty restriction is wanted, it is a **DECISION** taken *before* Stage 1, with a stated reason.
+2. **Do not choose tasks based on our models' results.** Removing "too easy" or "too hard" tasks after seeing results is selection bias. If a difficulty restriction is wanted, it is a team decision taken *before* Stage 1, with a stated reason.
 3. **Every prefix of the order must be representative.** A slow configuration only processes the first part of the queue, and that part must have the same mix of levels and subjects as the full set. Otherwise slow and fast configurations face different difficulty.
 
 ### 4.2 Ordering algorithm (stratified interleaving)
@@ -317,9 +312,9 @@ A run is **saturated** if no task is left `not_started`. Its S(3600) is then cap
 | Preemptions | `vllm:num_preemptions_total`. **Shows when memory is binding.** | `/metrics` |
 | GPU memory used | NVML, 1 s sampling. Mostly reflects vLLM's reservation, so do not interpret it as "real" usage. | NVML |
 | GPU utilisation, power | NVML, 1 s sampling | NVML |
-| Energy per correct answer (optional) | ∫ power dt ÷ S(T) | NVML |
+| Energy per correct answer | ∫ power dt ÷ S(T) | NVML |
 
-**VERIFY** the metric names against the pinned vLLM version. Older versions use `gpu_cache_usage_perc`. *Checked for vLLM 0.33.0:* `vllm:kv_cache_usage_perc`, `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:num_preemptions_total` and `vllm:generation_tokens_total` are all present and sampled in every run (`timeseries.csv`).
+Metric names differ between vLLM versions (older versions use `gpu_cache_usage_perc`). *Checked for vLLM 0.33.0:* `vllm:kv_cache_usage_perc`, `vllm:num_requests_running`, `vllm:num_requests_waiting`, `vllm:num_preemptions_total` and `vllm:generation_tokens_total` are all present and sampled in every run (`timeseries.csv`).
 
 ### 6.4 Technique-specific metrics
 
@@ -371,7 +366,7 @@ Symbols in the expected-effect tables: ↑ increases, ↓ decreases, ≈ roughly
 
 **H2 holds:** S peaks at an intermediate N, just below the point where the KV cache fills up (8B: 4 preemptions per run at N = 32, about 2,800 at N = 64). For 14B (N = 32–128) and Qwen3.5-9B (N = 64–256) the peak is a plateau: neighbouring means differ by less than 1 SD. The estimate above holds: the cache fills between the grid points around it (8B: 70 % full at N = 32, full at 64; 14B: 62 % at N = 16, 94 % at 32), and at N = 32 an 8B sequence holds about 4.9k tokens of KV cache on average, close to the 5k assumed. Qwen3.5-9B, with about 4× less KV memory per token (§2.3), fills its cache only at N = 128 and reaches the highest S of the three models despite answers about 1.6× longer. For 14B the technique sweeps (E1, E2, E5) used N\* = 64, which is within 1 SD of the best mean at N = 128 (§13, 2026-12-06).
 
-**Important.** Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
+Concurrency is the lever through which memory-saving techniques pay off. Quantisation alone at N = 1 mostly shows speed and accuracy effects. Its memory benefit becomes visible only at high N. That is why the sweeps in §9 cross every technique with several N.
 
 ### 7.2 Weight quantisation: E1
 
@@ -458,7 +453,7 @@ Phase 2 used (a); KIVI and KVQuant are discussed as related work in the report.
 |---|---|---|
 | **Draft model** | small model with the same tokenizer: `Qwen/Qwen3-0.6B` or `Qwen3-1.7B` | Qwen3-8B, Qwen3-14B |
 | **MTP** | extra prediction heads built into the model | Qwen3.5-9B |
-| *(optional)* n-gram / prompt lookup | copies spans from the context; no model | any; cheap, and maths reasoning repeats expressions |
+| n-gram / prompt lookup (not run) | copies spans from the context; no model | any; cheap, and maths reasoning repeats expressions |
 
 **How we apply it.** `--speculative-config '{"method": ..., "model": ..., "num_speculative_tokens": k}'` with k ∈ {3, 5, 7}. *Checked:* vLLM 0.33.0 supports draft-model speculation in its V1 engine (`method: draft_model`) and Qwen3.5's MTP (`method: qwen3_next_mtp`); the pinned Qwen3.5-9B has one MTP layer, so k > 1 reuses it recursively and acceptance drops as k grows.
 
@@ -556,7 +551,7 @@ These match the estimate above (~200k and ~100k tokens) within about 20 %.
 
 For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exactly the effect H1 predicts, and it would be invisible at 96 GB.
 
-**Honest limitation (state it in the report).** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an NVIDIA RTX PRO 6000 Blackwell Server Edition"*, not as a simulation of another GPU.
+**Limitation.** The cap limits memory *capacity* only. Bandwidth (~1.8 TB/s) and compute remain those of the Blackwell card, so absolute speeds are higher than on a real 48 GB GPU. We describe the setting as *"a 48 GB memory budget on an NVIDIA RTX PRO 6000 Blackwell Server Edition"*, not as a simulation of another GPU.
 
 **Sensitivity checks (E7).** These are small and show how the conclusions depend on memory:
 
@@ -823,7 +818,7 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 
 | Date | Decision | By |
 |---|---|---|
-| 2026-11-26 | Plan v1 drafted | — |
+| 2026-11-26 | Plan v1 drafted | team |
 | | Thinking mode ON (§3.3) | adopted: every run |
 | | All 500 tasks, stratified order seed 2026 (§4) | adopted; extended to 5,000 tasks on 2026-11-29 |
 | | Add B1 strong baseline (§5.2) | adopted: the E3 runs at N\* |

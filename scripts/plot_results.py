@@ -54,8 +54,7 @@ DEFAULT_EXPERIMENTS = "B0,E3,E3x"  # all counted as 5,000-task runs (plan §13)
 # but it is the E3 concurrency sweep, run on the 5,000-task queue (plan §7.1).
 DISPLAY = {"E3x": "E3"}
 
-# Colours: the team's model colours (identity = model) and one validated ordinal blue ramp
-# (magnitude = N). Fixed order, never cycled: a model keeps its colour in every figure.
+# Colours: one fixed colour per model, the same in every figure, and an ordinal blue ramp for N.
 MODEL_COLORS = {"qwen3-8b": "#2E86AB", "qwen3-14b": "#F24236", "qwen3.5-9b": "#564138"}
 EXTRA_COLORS = ["#6a4ce2", "#008a17", "#ec4647"]
 N_RAMP = ["#84b9f3", "#5aa2ee", "#338ced", "#2370cd", "#1b5cb4", "#0f4a96", "#0a3168", "#051a38"]

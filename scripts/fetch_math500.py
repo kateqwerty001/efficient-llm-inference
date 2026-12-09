@@ -224,7 +224,7 @@ The levels are **not balanced**: level 1 has only 43 tasks, level 5 has 134. Ref
 
 ### Other notes
 
-- **{sum(diag.values())} problems contain an Asymptote (`[asy]`) diagram** as source code in the problem text. Text-only models see the code, not a picture. Consider this in the error analysis (status breakdown by `has_diagram`).
+- **{sum(diag.values())} problems contain an Asymptote (`[asy]`) diagram** as source code in the problem text. Text-only models see the code, not a picture. The error analysis reports these problems separately (`notebooks/error_analysis.ipynb`, Section 7).
 - Problem length: median {med(plen)} characters, max {plen[-1]}. Prompts are short, so prefill is negligible compared with decode.
 
 ## Example (level 3, {ex["subject"]})
