@@ -6,7 +6,7 @@
 # The freed GPU memory goes to the KV cache.
 # Reference without offloading: B0_qwen3-8b.yaml (N = 1) and E3x_qwen3-8b.yaml (N > 1).
 # Needs 128 GB of host RAM instead of the default 64 GB:
-#   SBATCH_MEM_PER_NODE=128G cluster/submit.sh 04:30:00 configs/E5_qwen3-8b.yaml --grid run.concurrency=1,32,128
+#   SBATCH_MEM_PER_NODE=128G cluster/submit.sh 08:00:00 configs/E5_qwen3-8b.yaml --grid run.concurrency=1,32,64,128,256
 base: E3x_qwen3-8b.yaml
 experiment: E5
 

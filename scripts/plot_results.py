@@ -26,9 +26,9 @@ Figures:
 Runs: by default B0 (N = 1) and the concurrency sweep (N >= 2), all counted as 5,000-task runs
 (docs/EXPERIMENT_PLAN.md §13). The first 500 tasks of the 5,000-task queue are the 500-task queue,
 with the same seeds, so a run on the 500-task queue that still had unstarted tasks at the end of
-the hour is identical to a 5,000-task run. Such runs are used (B0; E3 at N without an E3x run,
-none left since 2026-12-06);
-runs that used up the 500-task queue before the hour ended are left out.
+the hour is identical to a 5,000-task run. Such runs are used (B0; E3 at an N without an E3x
+run, none left since 2026-12-06); runs that used up the 500-task queue before the hour ended are
+left out.
 """
 
 from __future__ import annotations

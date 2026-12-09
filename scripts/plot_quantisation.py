@@ -106,7 +106,8 @@ def load_runs(results: Path) -> list[dict]:
             continue
         ident = identify(cfg)
         if ident is None:
-            print(f"Skip unrecognised variant: {path.parent.name}")
+            if exp in ("E1", "E2"):  # other models (Qwen3.5-9B) are not part of E1/E2: skip quietly
+                print(f"Skip unrecognised variant: {path.parent.name}")
             continue
         model, method = ident
         n, repeat = int(run["concurrency"]), int(run.get("repeat", 0))

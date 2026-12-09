@@ -4,7 +4,7 @@
 #
 # One Slurm job = one config, one or more repeats run back to back (docs/EXPERIMENT_PLAN.md §9).
 # Submit with cluster/submit.sh (it sets partition, account, allowed nodes and e-mail), e.g.
-#   cluster/submit.sh 04:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2
+#   cluster/submit.sh 05:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2
 # Everything after the config is passed to the runner unchanged.
 #SBATCH --partition=student
 #SBATCH --gres=gpu:1

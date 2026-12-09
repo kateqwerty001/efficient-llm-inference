@@ -87,7 +87,7 @@ cd ~/projects/efficient-llm-inference && source cluster/env.sh    # must print a
 uv sync                                         # vLLM + PyTorch into .venv (slow on Lustre; be patient)
 uv run --no-sync pytest -q                      # all tests must pass
 
-uv run --no-sync python scripts/fetch_math_extra.py      # 4,500 extra MATH problems (for E3x)
+uv run --no-sync python scripts/fetch_math_extra.py      # 4,500 extra MATH problems (queue of every run but B0)
 uv run --no-sync python scripts/make_order_5000.py --check   # must print "order file matches"
 
 # models at the exact pinned revisions (from configs/B0_*.yaml), into ~/.cache/huggingface
@@ -96,9 +96,14 @@ uv run --no-sync hf download Qwen/Qwen3-14B   --revision 40c069824f4251a91eefaf2
 uv run --no-sync hf download Qwen/Qwen3.5-9B  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
 # draft model for E4 (configs/E4_qwen3-8b_draft.yaml)
 uv run --no-sync hf download Qwen/Qwen3-0.6B  --revision c1899de289a04d12100db370d81485cdf75e47ca
+# quantised checkpoints for E1 (configs/E1_*.yaml)
+uv run --no-sync hf download Qwen/Qwen3-8B-FP8   --revision 220b46e3b2180893580a4454f21f22d3ebb187d3
+uv run --no-sync hf download Qwen/Qwen3-8B-AWQ   --revision 4da05a8edb55c6046cce958586c33b61da07bb79
+uv run --no-sync hf download Qwen/Qwen3-14B-FP8  --revision 9a283b4a5efbc09ce247e0ae5b02b744739e525a
+uv run --no-sync hf download Qwen/Qwen3-14B-AWQ  --revision 31c69efc29464b6bb0aee1398b5a7b50a99340c3
 ```
 
-The models take about 16, 30, 20 and 1.5 GB. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
+The first four models take about 16, 30, 20 and 1.5 GB, the four E1 checkpoints about 42 GB together. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
 
 ### 6. Eden: first test run
 
@@ -112,7 +117,7 @@ tail -f logs/slurm-<jobid>-*.log     # Ctrl+C to stop watching (the job keeps ru
 ```
 
 What to expect:
-- **Start-up.** The first start of a model on a node takes up to ~30 min: vLLM compiles and caches kernels in `~/.cache/vllm`. Later starts take 4–9 min.
+- **Start-up.** The first start of a model on a node takes up to ~30 min: vLLM compiles and caches kernels in `~/.cache/vllm`. Later starts took 2–20 min in our runs (median about 5 min), and 11–26 min with CPU offloading (E5).
 - **Success.** The log ends with `== done ...: S=... finished=...`, and `results/smoke/<run_id>/` contains `summary.json`.
 - **Clean up.** Delete smoke results afterwards; they are not part of the study:
   `rm -rf results/smoke ~/runs/efficient-llm-inference/outputs/smoke`.
@@ -121,7 +126,7 @@ What to expect:
 
 Every run is defined by a config plus command-line overrides; see [How one run works](#how-one-run-works) below. Before submitting:
 - **Coordinate with the team.** Check what's already done in [`PROGRESS.md`](PROGRESS.md) and agree who runs what, so nobody duplicates a run.
-- **Set the time limit.** Allow about 70 min per run, plus 30 min if the model has not been started on that node before (cold compile cache). Jobs cannot be extended once submitted; a job that hits its limit is killed and its last run is lost.
+- **Set the time limit.** Allow about 100 min per run (the 1-hour budget, the server start-up and a margin), plus 30 min if the model has not been started on that node before (cold compile cache). Jobs cannot be extended once submitted; a job that hits its limit is killed and its last run is lost.
 - **Count your jobs.** The limit is 20 submitted jobs per person; `--grid` and `--repeats` pack several runs into one job.
 - **Don't edit code on Eden.** Change it on your laptop, push, then `git pull` on Eden. The protocol settings in `configs/base.yaml` and the order files are fixed (plan §3); changes go through the team and the decision log (plan §13).
 
@@ -190,6 +195,7 @@ efficient-llm-inference/
 │   └── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
 │
 ├── notebooks/                committed with outputs; both use B0 and E3x of Qwen3-8B and Qwen3-14B
+│   │                         (the EDA also the three B0 runs of Qwen3.5-9B)
 │   ├── eda.ipynb             exploratory data analysis: MATH-500 composition and lengths,
 │   │                         duplicates and leakage, comparison with the rest of the MATH test
 │   │                         split, task order, the baseline B0 (problems and time per hour,
@@ -203,7 +209,9 @@ efficient-llm-inference/
 │   ├── submit.sh             submit a run to Slurm (partition student, only nodes stud-2/stud-3)
 │   └── slurm/run.sbatch      the Slurm job script (1 GPU, 8 CPUs, 64 GB RAM)
 │
-├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server
+├── tests/                    pytest: scorer edge cases, task order, end-to-end runner with a fake server,
+│                             vLLM command line and shutdown, technique configs (each differs from its
+│                             reference only in the technique), re-scoring, runtime table
 │
 ├── results/                  committed run results, one folder per run (see "Run outputs")
 ├── figures/                  charts and tables made by scripts/, one folder per experiment group
@@ -268,103 +276,26 @@ tail -f logs/slurm-<jobid>-*.log               # live log of a job
 | `server.speculative` (dict) | `--speculative-config <json>` | `--grid server.speculative.num_speculative_tokens=3,5,7` |
 | `server.cpu_offload_gb` | `--cpu-offload-gb` | `--set server.cpu_offload_gb=12` |
 
-For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`. Charts of E4/E5 against the runs without the technique at the same model and N (B0 at N = 1, E3x above): `uv run --group plots python scripts/plot_speculative_offloading.py`, which writes `figures/speculative_offloading/` (`runs.csv`, `e4_<model>.png`, `e5_<model>.png`); before the first E4/E5 run it only says there is nothing to plot.
+For these runs `summary.json` gets a `speculative` block (acceptance rate, mean acceptance length) or an `offload` block (peak server RAM, mean PCIe traffic). Offloading runs need more host RAM than the default 64 GB job: `SBATCH_MEM_PER_NODE=128G cluster/submit.sh ...`. Charts of E4/E5 against the runs without the technique at the same model and N (B0 at N = 1, E3x above): `uv run --group plots python scripts/plot_speculative_offloading.py`, which writes `figures/speculative_offloading/` (`runs.csv`, `e4_<model>.png`, `e5_<model>.png`).
 
-Allow about 70 min per run in the time limit: the 1-hour budget plus 4–9 min of server start-up, and up to 30 min more for the first start of a model on a node. Limits: 20 submitted jobs per person.
+Allow about 100 min per run in the time limit: the 1-hour budget plus 2–20 min of server start-up in our runs (11–26 min with CPU offloading), and up to 30 min for the first start of a model on a node. Limits: 20 submitted jobs per person.
 
-### Running quantisation experiments (E1 and E2)
+### Quantisation experiments (E1 and E2)
 
-All quantisation configurations inherit the extended E3x
-benchmark protocol: a 5,000-task queue, a one-hour time
-budget and a nominal 48 GB GPU memory budget.
+The quantisation configs inherit the E3x protocol: the 5,000-task queue, the 1-hour budget and the 48 GB memory budget. E1 replaces the BF16 weights by the official FP8 or AWQ (INT4) checkpoint of the same model; E2 keeps the BF16 weights and stores the KV cache in FP8 (E4M3). `tests/test_quantisation.py` checks that nothing else differs from E3x. FP8 weights need the CUDA compiler set-up in [`cluster/EDEN.md`](../cluster/EDEN.md#cuda-toolchain-compatibility-for-fp8-quantisation).
 
-- E1 changes model weight precision using official
-  FP8 or AWQ checkpoints.
-- E2 keeps the original BF16 checkpoint and changes
-  KV-cache precision to FP8.
-
-#### Local validation (no GPU required)
+The 18 runs (2026-11-30 to 2026-12-01, one repeat each) used N = 1, the best N known at the time (N\* = 32 for Qwen3-8B, 64 for Qwen3-14B) and 4·N\*:
 
 ```bash
-uv run pytest tests/test_quantisation.py -v
-uv run pytest -q
+cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_fp8.yaml  --grid run.concurrency=1,32,128
+cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_awq.yaml  --grid run.concurrency=1,32,128
+cluster/submit.sh 05:00:00 configs/E2_qwen3-8b_fp8.yaml  --grid run.concurrency=1,32,128
+cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_fp8.yaml --grid run.concurrency=1,64,256
+cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_awq.yaml --grid run.concurrency=1,64,256
+cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml --grid run.concurrency=1,64,256
 ```
 
-#### GPU smoke tests
-
-Run on Eden before submitting full experiments:
-
-```bash
-cluster/submit.sh 01:30:00 configs/E1_qwen3-8b_fp8.yaml \
-    --set experiment=smoke \
-    --set run.limit_tasks=20 \
-    --set run.budget_s=900 \
-    --set run.concurrency=4
-
-cluster/submit.sh 01:30:00 configs/E1_qwen3-8b_awq.yaml \
-    --set experiment=smoke \
-    --set run.limit_tasks=20 \
-    --set run.budget_s=900 \
-    --set run.concurrency=4
-
-cluster/submit.sh 01:30:00 configs/E2_qwen3-8b_fp8.yaml \
-    --set experiment=smoke \
-    --set run.limit_tasks=20 \
-    --set run.budget_s=900 \
-    --set run.concurrency=4
-```
-
-Repeat the smoke tests for Qwen3-14B.
-
-Check the server logs for the actual quantisation method,
-attention backend, effective KV-cache dtype and FP8 scales.
-Check that answers are generated and scored successfully.
-
-#### Full benchmark runs
-
-The provisional concurrency grids are:
-
-| Model | Concurrency |
-|---|---|
-| Qwen3-8B | 1, 32, 128 |
-| Qwen3-14B | 1, 64, 256 |
-
-Confirm N* after the E3x repetitions before submitting
-the final sweep.
-
-```bash
-cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_fp8.yaml \
-    --grid run.concurrency=1,32,128
-
-cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_awq.yaml \
-    --grid run.concurrency=1,32,128
-
-cluster/submit.sh 05:00:00 configs/E2_qwen3-8b_fp8.yaml \
-    --grid run.concurrency=1,32,128
-
-cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_fp8.yaml \
-    --grid run.concurrency=1,64,256
-
-cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_awq.yaml \
-    --grid run.concurrency=1,64,256
-
-cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml \
-    --grid run.concurrency=1,64,256
-```
-
-Results are saved in `results/E1/` and `results/E2/`
-using the existing result format. The 18 runs of this grid
-(2026-11-30 to 2026-12-01, one repeat each) are committed
-with their `outputs.jsonl.gz` (added 2026-12-09); for new
-runs, pack the outputs with the `gzip` loop in "Copying
-new results from Eden". FP8 weights need the
-CUDA toolchain described in [`cluster/EDEN.md`](../cluster/EDEN.md).
-Charts: `uv run --group plots python scripts/plot_quantisation.py`
-writes `figures/quantisation/`.
-
-Keep GPTQ pending until suitable checkpoints have
-been verified. Repeat the best configurations according
-to the experiment plan.
+They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for the next phase.
 
 ## Run outputs
 
@@ -394,7 +325,7 @@ The earlier sweep on the 500-task queue (`E3`) was removed on 2026-12-06 (plan �
 | `timeseries.csv` | one row per second: KV usage, running / waiting requests, preemptions, generated tokens, GPU memory / utilisation / power / temperature, PCIe, host RAM |
 | `outputs.jsonl.gz` | the full generated text per task: `reasoning` (thinking) and `content` (final answer) |
 
-Statuses (plan §3.7): `correct`, `incorrect`, `parse_error`, `truncated` (hit `max_tokens`), `error`, `timeout` (started, not finished in 1 h), `not_started`.
+Statuses (plan §3.7): `correct`, `incorrect`, `parse_error` (no `\boxed{}` answer), `truncated` (hit `max_tokens` or never closed `</think>`), `error` (server error), `timeout` (started, not finished in 1 h), `not_started`.
 
 ### Only on Eden (not committed)
 

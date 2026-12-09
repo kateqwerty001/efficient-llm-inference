@@ -5,7 +5,7 @@
 # (docs/EXPERIMENT_PLAN.md §7.4). The pinned Qwen3.5-9B has one MTP layer; method and k = 2 are
 # the vLLM settings from its model card. Sampling: Qwen3.5's own, from B0_qwen3.5-9b.yaml.
 # Reference without speculation: B0_qwen3.5-9b.yaml (N = 1) and the Qwen3.5-9B E3x runs (N > 1).
-# Set k with --grid server.speculative.num_speculative_tokens=1,2,3 and N with --set / --grid.
+# Set k with --grid server.speculative.num_speculative_tokens=1,2,3,5,7 and N with --set / --grid.
 base: B0_qwen3.5-9b.yaml
 experiment: E4
 

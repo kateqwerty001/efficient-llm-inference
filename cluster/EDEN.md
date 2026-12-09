@@ -66,7 +66,7 @@ git clone git@github.com:<org>/efficient-llm-inference.git
 | `stud-2` | 2× NVIDIA RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
 | `stud-3` | 2× NVIDIA RTX PRO 6000 Blackwell Server Edition (97,887 MiB) | 48 | ~755 GB | `gpu:rtx6000` |
 
-Checked on stud-2 (2026-11-26): NVIDIA driver 615.71.09 (supports CUDA up to 13.4), PCIe Gen5, Ubuntu 24.04.4, glibc 2.39. **Internet access from compute nodes works** (W&B online mode possible). No `/scratch` on stud nodes; local `/` has about 320 GB free and `/dev/shm` (RAM-backed) about 378 GB. stud-3 not yet checked; assume it is identical, and verify before comparing results across nodes.
+Checked on stud-2 (2026-11-26): NVIDIA driver 615.71.09 (supports CUDA up to 13.4), PCIe Gen5, Ubuntu 24.04.4, glibc 2.39. **Internet access from compute nodes works** (W&B online mode possible). No `/scratch` on stud nodes; local `/` has about 320 GB free and `/dev/shm` (RAM-backed) about 378 GB. stud-3 was checked on 2026-11-28 and is identical (GPU, driver, CUDA, PCIe; decision log in `docs/EXPERIMENT_PLAN.md` §13); every run records its node, GPU and driver in `meta.json`.
 
 (from `scontrol show node`, the faculty HPC site https://hpc.mini.pw.edu.pl/description/ and the admin's welcome email, 2026-11-26.) Our course group has access for this semester. Each job uses **1 of the 2 GPUs** on a node. A fair share per GPU is about 24 cores and about 375 GB of RAM; our jobs request far less (8 cores, 64–128 GB). Another user's job can take a whole node (all GPUs, CPUs and RAM), so check before submitting:
 
@@ -159,7 +159,7 @@ rsync -av eden:~/projects/efficient-llm-inference/results/ results/
 |---|---|---|
 | Home `/home2/faculty/<user>` (Lustre, shared by the access host and all nodes) | **200 GiB soft / 220 GiB hard**, 200k / 220k files, 1-week grace period | **default for everything**: code, `.env`, `.venv`, uv and Hugging Face caches, run outputs |
 | Course folder `/mnt/evafs/students/<course-group>/` (owner root, group = course group, mode `drwxrws---`) | 512 GB, 120k files, **shared by the whole course (~26 students)**; every course member can write | optional `TEAM_STORAGE` (use a team subfolder, only by team agreement) |
-| `/mnt/evafs/vllm/` (provided by the admins, read-only) | n/a | `images/vllm-openai.sif`: an Apptainer image of vLLM (fallback if our own install fails; version to check). `hf_cache/` holds other models (Gemma 4 31B, Qwen2.5-7B), not ours. |
+| `/mnt/evafs/vllm/` (provided by the admins, read-only) | n/a | `images/vllm-openai.sif`: an Apptainer image of vLLM (a fallback if our own install fails; never needed, every run used our own environment). `hf_cache/` holds other models (Gemma 4 31B, Qwen2.5-7B), not ours. |
 | Group directory `/mnt/evafs/groups/students` (from the welcome email) | not found on 2026-11-26 | not used |
 | `/scratch` | not mounted on stud nodes | not used |
 
@@ -181,7 +181,7 @@ Large deletions (`rm -rf` of many files) are also slow on Lustre. Run them in th
 
 - [x] Storage layout decided (§6, §8): everything in personal home by default
 - [x] Course folder found: `/mnt/evafs/students/<course-group>/` (§8)
-- [ ] vLLM version inside the admins' `vllm-openai.sif` image
+- [x] vLLM version inside the admins' `vllm-openai.sif` image: not needed, every run used our own `uv` environment (vLLM 0.33.0)
 - [x] Node specs, driver, CUDA, PCIe, internet (§4)
 - [x] Slurm account, partition, max time (24 h) and limits (§5)
 
@@ -250,6 +250,6 @@ All reported E1 and E2 runs used automatic vLLM backend selection:
 - E1 AWQ: default backend selection.
 - E2 FP8 KV-cache: no explicit attention backend. FlashInfer with FP8 E4M3 was confirmed in the Qwen3-8B server log.
 
-This procedure was validated by successful execution of the full 18-configuration E1/E2 sweep.
+This procedure was validated by the full E1/E2 sweep (18 runs).
 
 **Important:** Until the CUDA dependency versions are incorporated into the project lockfile, subsequent runs of `uv sync` may restore incompatible compiler versions. Do not modify the environment while GPU jobs are running.
