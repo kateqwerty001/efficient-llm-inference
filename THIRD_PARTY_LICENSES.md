@@ -5,7 +5,6 @@ Rule: **anything new (dataset, model checkpoint, library, copied code) is added 
 
 Status column:
 - **verified (2026-11-26)**: licence read from the source (repository LICENSE file or Hugging Face metadata).
-- **check at pinning**: re-confirm when the version is pinned in `uv.lock`.
 
 ## Data (redistributed in this repo)
 
@@ -33,9 +32,9 @@ The full notices are in [`data/math500/LICENSE`](data/math500/LICENSE). The Hugg
 | `Qwen/Qwen3-8B-FP8`, `Qwen/Qwen3-14B-FP8` | Apache-2.0 | weight quantisation (FP8) | verified (2026-11-26) |
 | `Qwen/Qwen3-8B-AWQ`, `Qwen/Qwen3-14B-AWQ` | Apache-2.0 | weight quantisation (AWQ INT4) | verified (2026-11-26) |
 | `Qwen/Qwen3-0.6B` | Apache-2.0 | speculative-decoding draft model | verified (2026-11-26) |
-| GPTQ checkpoints | TBD | weight quantisation (GPTQ INT4) | add when chosen. A self-quantised model is a derivative of an Apache-2.0 model: keep its licence and NOTICE. |
+| GPTQ checkpoints (Phase 3) | not chosen yet | weight quantisation (GPTQ INT4) | add when chosen. A self-quantised model is a derivative of an Apache-2.0 model: keep its licence and NOTICE. |
 
-If model outputs (generated reasoning) are ever published, they are subject to the model licence (Apache-2.0).
+The models' generated answers (`results/*/*/outputs.jsonl.gz`) are committed with the run records and released under the repository's MIT licence; the Apache-2.0 licence of the models sets no terms for their outputs. The answers often restate MATH problems, which are MIT-licensed (see above).
 
 ## Software (installed via `uv`, not redistributed)
 
@@ -44,9 +43,9 @@ Versions are the ones pinned in `uv.lock` (2026-11-26). Licences were read from 
 | Package | Version | Licence | Use | Status |
 |---|---|---|---|---|
 | vLLM | 0.33.0 | Apache-2.0 | serving engine (Linux only) | verified (2026-11-26) |
-| PyTorch | 2.14.0 | BSD-3-Clause | backend of vLLM | check at first sync on Eden |
-| Hugging Face `transformers` / `huggingface_hub` | 5.20.2 / 2.4.0 | Apache-2.0 | model loading | check at first sync on Eden |
-| FlashInfer | 0.7.2.post1 | Apache-2.0 | attention kernels used by vLLM | check at first sync on Eden |
+| PyTorch | 2.14.0 | BSD-3-Clause (the wheel's metadata also lists the licences of bundled components: Apache-2.0, BSD-2-Clause, BSL-1.0, MIT) | backend of vLLM | verified (2026-12-09) |
+| Hugging Face `transformers` / `huggingface_hub` | 5.20.2 / 2.4.0 | Apache-2.0 | model loading | verified (2026-12-09) |
+| FlashInfer (`flashinfer-python`) | 0.7.2.post1 | Apache-2.0 | attention kernels used by vLLM | verified (2026-12-09) |
 | `openai` | 3.60.0 | Apache-2.0 | client for the vLLM server | verified (2026-11-26) |
 | `httpx` | 0.28.1 | BSD-3-Clause | HTTP client used by the runner (dependency of `openai`) | verified (2026-11-26) |
 | `matplotlib` | 3.11.2 | Matplotlib License (PSF-based, BSD-compatible) | charts (`scripts/plot_results.py`, `plots` dependency group) | verified (2026-11-28) |
@@ -60,15 +59,18 @@ Versions are the ones pinned in `uv.lock` (2026-11-26). Licences were read from 
 | `python-dateutil` | 4.0.0 | Apache-2.0 OR BSD-3-Clause | dependency of matplotlib | verified (2026-11-28) |
 | `jupyter` / `ipython` / `nbconvert` | 1.1.1 / 9.19.1 / 7.17.2 | BSD-3-Clause | running the notebooks (`notebooks/*.ipynb`; not in `uv.lock`, added with `uv run --with jupyter`) | verified (2026-11-29) |
 | `math-verify` | 0.9.0 | Apache-2.0 | answer equivalence | verified (2026-11-26) |
+| `latex2sympy2_extended` | 1.11.0 | MIT | LaTeX parsing (dependency of math-verify) | verified (2026-12-09) |
+| `sympy` / `mpmath` | 1.14.0 / 1.3.0 | BSD-3-Clause | symbolic comparison (dependencies of math-verify) | verified (2026-12-09) |
+| `antlr4-python3-runtime` | 4.13.2 | BSD-3-Clause | LaTeX parser runtime (math-verify extra `antlr4-13-2`) | verified (2026-12-09) |
+| CUDA compiler packages: `nvidia-cuda-nvcc`, `nvidia-cuda-crt`, `nvidia-nvvm`; `nvidia-cuda-cccl` | 13.0.88; 13.0.85 | NVIDIA proprietary (CUDA EULA) | compiling the FP8 kernels on Eden; installed by hand, not in `uv.lock` (`cluster/EDEN.md`) | verified (2026-12-09): `crt` and `cccl` state `LicenseRef-NVIDIA-Proprietary` on PyPI, `nvcc` and `nvvm` state none |
 | `wandb` (client SDK) | 0.31.2 | MIT | live monitoring | verified (2026-11-26) |
-| PyYAML | 6.0.x | MIT | configs | verified (2026-11-26) |
+| PyYAML | 6.0.4 | MIT | configs | verified (2026-11-26) |
 | `nvidia-ml-py` | 13.615.71 | BSD | GPU metrics (Linux only) | verified (2026-11-26) |
-| `psutil` | 7.x | BSD-3-Clause | host metrics | verified (2026-11-26) |
-| `pytest` (dev) | 9.x | MIT | tests | verified (2026-11-26) |
-| `ruff` (dev) | 0.17.x | MIT | linting and formatting | verified (2026-11-26) |
-| `hatchling` (build) | 1.x | MIT | build backend | verified (2026-11-26) |
-| `lm-evaluation-harness` (if used) | | MIT | reference evaluation code | check when added |
-| `llm-compressor` (if used for GPTQ) | | Apache-2.0 | self-quantisation | check when added |
+| `psutil` | 7.2.2 | BSD-3-Clause | host metrics | verified (2026-11-26) |
+| `pytest` (dev) | 9.2.0 | MIT | tests | verified (2026-11-26) |
+| `ruff` (dev) | 0.17.6 | MIT | linting and formatting | verified (2026-11-26) |
+| `hatchling` (build) | ≥ 1.27 (build requirement, not in `uv.lock`) | MIT | build backend | verified (2026-11-26) |
+| `llm-compressor` (Phase 3, for GPTQ) | | Apache-2.0 | self-quantisation | Phase 3 |
 
 ## Services
 

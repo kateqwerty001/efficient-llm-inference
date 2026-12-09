@@ -14,12 +14,12 @@ KV cache ($10^3$ tokens) & $220.7$--$224.6$ & $115.9$--$119.7$ & $785.3$ \\
 Max GPU memory (GiB)$^{b}$ & $47.7$--$51.1$ & $47.3$--$51.7$ & $47.2$--$50.7$ \\
 Throughput, $N=1$ (tok/s) & $82.1$ & $47.0$ & $79.8$ \\
 TPOT, $N=1$ (ms) & $11.9$ & $20.9$ & $12.2$ \\
-Peak tok/s (at $N$) & $1{,}182$ (256) & $760$ (128) & $2{,}247$ (64) \\
+Peak tok/s (at $N$) & $1{,}157$ (32) & $728$ (128) & $2{,}236$ (64) \\
 Energy per run (Wh) & $347$--$406$ & $376$--$422$ & $337$--$415$ \\
 Energy per correct (Wh) & $0.51$--$6.96$ & $0.73$--$13.76$ & $0.43$--$16.08$ \\
-Correct per $10^6$ tokens & $149$--$188$ & $171$--$209$ & $80$--$115$ \\
+Correct per $10^6$ tokens & $149$--$188$ & $172$--$209$ & $99$--$115$ \\
 \bottomrule
 \end{tabular}
-\caption{Runtime and GPU memory of every reported B0 and concurrency-sweep run (ranges over the runs), each on one NVIDIA RTX PRO 6000 Blackwell Server Edition GPU with vLLM limited to 50\% of its 96~GB. There is no training: all times are inference. $N$: requests in flight. TPOT: median time per output token. Energy: GPU energy, per one-hour run and per correct answer. $^{a}$Until the vLLM server answers; not part of the one-hour budget. $^{b}$Whole device, from NVML samples every second; it includes memory that vLLM allocates outside its limit.}
+\caption{Runtime and GPU memory of every reported B0 and concurrency-sweep run (ranges over the runs), each on one NVIDIA RTX PRO 6000 Blackwell Server Edition GPU with vLLM limited to 50\% of its 96~GB. There is no training: all times are inference. $N$: requests in flight. TPOT: median time per output token. Peak tok/s: highest mean throughput over the repeats at one $N$. Energy: GPU energy, per one-hour run and per correct answer. Correct per $10^6$ tokens: correct answers per million generated tokens, in runs with at least 50 finished answers. $^{a}$Until the vLLM server answers; not part of the one-hour budget. $^{b}$Whole device, from NVML samples every second; it includes memory that vLLM allocates outside its limit.}
 \label{tab:runtime}
 \end{table}

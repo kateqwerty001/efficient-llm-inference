@@ -1,9 +1,27 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The efficient-llm-inference authors
-"""Plot E1/E2 quantisation results against matched BF16 baselines.
+"""Charts of E1 (weight quantisation) and E2 (FP8 KV cache) against BF16 runs at the same N.
 
-Run from the repository with:
-    uv run --group plots python scripts/plot_quantisation.py
+Reads config.yaml and summary.json of the committed run folders (results/<experiment>/<run_id>/)
+of Qwen3-8B and Qwen3-14B. A run's method comes from its checkpoint id and KV-cache dtype, not
+from its served name: BF16 = B0 and the concurrency sweep (E3x) with the original checkpoint;
+FP8 / AWQ / GPTQ weights = E1 with that checkpoint; FP8 KV = E2 with the original checkpoint.
+Only runs of the fixed protocol count (1-hour budget, 48 GB memory budget, no task limit, scorer
+version 2). A run on the 500-task queue counts only if it still had unstarted tasks when the hour
+ended, as in scripts/plot_results.py (docs/EXPERIMENT_PLAN.md §13).
+
+Usage (laptop):
+  uv run --group plots python scripts/plot_quantisation.py
+  uv run --group plots python scripts/plot_quantisation.py --out figs/
+
+Output (default figures/quantisation/):
+  runs.csv               one row per run: model, method, N, repeat, experiment, checkpoint id
+                         and revision, KV-cache dtype, run id and the metrics below
+  <model>_<metric>.png   one chart per model and metric against N (log scale), one line per
+                         method; metrics: score (S), throughput, accuracy, latency, kv_capacity,
+                         kv_usage, preemptions, weight_memory, reasoning_length, energy.
+                         Points are means over repeats, with +-1 SD error bars where a point has
+                         at least 2 repeats (the BF16 runs; E1 and E2 have one run per setting).
 """
 
 from __future__ import annotations
@@ -106,7 +124,10 @@ def load_runs(results: Path) -> list[dict]:
             continue
         ident = identify(cfg)
         if ident is None:
-            print(f"Skip unrecognised variant: {path.parent.name}")
+            # Baselines of other models (Qwen3.5-9B) have no E1/E2 counterpart and are skipped
+            # quietly; an E1/E2 run that matches no known method is reported.
+            if exp in ("E1", "E2"):
+                print(f"Skip unrecognised variant: {path.parent.name}")
             continue
         model, method = ident
         n, repeat = int(run["concurrency"]), int(run.get("repeat", 0))
@@ -172,7 +193,7 @@ def plot_metric(rows: list[dict], field: str, out: Path) -> None:
             ax.set_xticks(ns, labels=[str(n) for n in ns])
             ax.set_xlabel("Concurrency (N)")
             ax.set_ylabel(label)
-            ax.set_title(f"{model} — {label}")
+            ax.set_title(f"{model}: {label}")
             ax.grid(alpha=0.25)
             ax.legend()
             fig.tight_layout()
@@ -181,7 +202,9 @@ def plot_metric(rows: list[dict], field: str, out: Path) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawTextHelpFormatter
+    )
     parser.add_argument("--results", type=Path, default=ROOT / "results")
     parser.add_argument("--out", type=Path, default=ROOT / "figures" / "quantisation")
     args = parser.parse_args()

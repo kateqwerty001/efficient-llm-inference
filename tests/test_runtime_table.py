@@ -31,3 +31,13 @@ def test_model_without_b0_runs_gets_a_dash():
     assert rt.b0_mean("throughput_tok_s", "{:.1f}")(rows) == "–"
     assert rt.n1_mean("throughput_tok_s", "{:.1f}")(rows) == "–"
     assert rt.span([None], "{:.1f}") == "–"
+
+
+def test_peak_is_the_highest_mean_over_the_repeats_at_one_n():
+    rows = [
+        {"N": 32, "throughput_tok_s": 1150.0},
+        {"N": 32, "throughput_tok_s": 1160.0},
+        {"N": 256, "throughput_tok_s": 1180.0},
+        {"N": 256, "throughput_tok_s": 1000.0},
+    ]
+    assert rt.peak(rows) == "1,155 (N = 32)"

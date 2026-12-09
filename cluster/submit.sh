@@ -5,8 +5,8 @@
 # Submit a benchmark job that may only run on stud-2 or stud-3, whichever has a free GPU first.
 # Usage (on the Eden login node, in the repo):
 #   cluster/submit.sh TIME CONFIG [runner args...]
-#   cluster/submit.sh 04:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2
-#   cluster/submit.sh 02:45:00 configs/B0_qwen3-8b.yaml --repeats 0 --set experiment=E3 --set run.concurrency=16
+#   cluster/submit.sh 05:00:00 configs/B0_qwen3-8b.yaml --repeats 0,1,2
+#   cluster/submit.sh 01:45:00 configs/E3x_qwen3-8b.yaml --set run.concurrency=16
 # Account and optional e-mail (MAIL_USER) come from .env via cluster/env.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."

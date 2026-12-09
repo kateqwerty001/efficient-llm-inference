@@ -118,8 +118,12 @@ def n1_mean(key: str, fmt: str):
 
 
 def peak(rs: list[dict]) -> str:
-    b = max(rs, key=lambda r: r["throughput_tok_s"])
-    return f"{b['throughput_tok_s']:,.0f} (N = {b['N']})"
+    """Highest mean throughput over the repeats at one N, with that N."""
+    by_n: dict[int, list[float]] = {}
+    for r in rs:
+        by_n.setdefault(r["N"], []).append(r["throughput_tok_s"])
+    n = max(by_n, key=lambda k: st.fmean(by_n[k]))
+    return f"{st.fmean(by_n[n]):,.0f} (N = {n})"
 
 
 SPEC = [
@@ -132,7 +136,7 @@ SPEC = [
     ("throughput at N = 1 (B0), tokens/s", b0_mean("throughput_tok_s", "{:.1f}")),
     ("time per output token at N = 1 (B0), ms", b0_mean("tpot_median_ms", "{:.1f}")),
     ("median latency per problem at N = 1 (B0), s", b0_mean("latency_median_s", "{:.0f}")),
-    ("peak throughput, tokens/s (at N)", peak),
+    ("peak throughput (mean over repeats), tokens/s (at N)", peak),
     ("GPU energy per run, Wh", ranged("energy_wh", "{:,.0f}")),
     ("GPU energy per correct answer, Wh", ranged("energy_wh_per_correct", "{:.2f}")),
 ]
@@ -146,7 +150,7 @@ TECH_SPEC = [
     ("KV cache, tokens", ranged("kv_cache_tokens", "{:,.0f}")),
     ("GPU memory used, max, GiB", ranged("gpu_mem_max_gib", "{:.1f}")),
     ("throughput at N = 1, tokens/s", n1_mean("throughput_tok_s", "{:.1f}")),
-    ("peak throughput, tokens/s (at N)", peak),
+    ("peak throughput (mean over repeats), tokens/s (at N)", peak),
     ("GPU energy per correct answer, Wh", ranged("energy_wh_per_correct", "{:.2f}")),
 ]
 

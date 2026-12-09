@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The efficient-llm-inference authors
 #
 # B0, naive baseline (docs/EXPERIMENT_PLAN.md §5.1): BF16 weights and KV, N = 1, 48 GB budget.
-# E3 / B1 reuse this file with --set experiment=E3 --set run.concurrency=<N>.
+# The other configs of this model extend this file, directly or through its E3x config.
 base: base.yaml
 experiment: B0
 

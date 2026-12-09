@@ -274,12 +274,15 @@ def table_runtime(runs: list[dict]) -> str:
     def rng(key: str, d: int) -> Callable[[list[dict]], str]:
         return lambda rs: span([r[key] for r in rs], d)
 
-    def peak(rs: list[dict]) -> str:
-        b = max(rs, key=lambda r: r["tok_s"])
-        return f"${num(b['tok_s'], 0)}$ ({b['N']})"
+    def peak(rs: list[dict]) -> str:  # highest mean over the repeats at one N, as in tab:e3
+        by_n: dict[int, list[float]] = {}
+        for r in rs:
+            by_n.setdefault(r["N"], []).append(r["tok_s"])
+        n = max(by_n, key=lambda k: st.fmean(by_n[k]))
+        return f"${num(st.fmean(by_n[n]), 0)}$ ({n})"
 
-    def per_mtok(rs: list[dict]) -> str:
-        return span([1e6 * r["S"] / r["out_tokens"] for r in rs], 0)
+    def per_mtok(rs: list[dict]) -> str:  # runs with too few finished answers would be noise
+        return span([1e6 * r["S"] / r["out_tokens"] for r in rs if r["finished"] >= 50], 0)
 
     def kv_thousands(rs: list[dict]) -> str:
         return span([r["kv_tokens"] / 1000 for r in rs if r["kv_tokens"]], 1)
@@ -316,7 +319,9 @@ def table_runtime(runs: list[dict]) -> str:
         "(ranges over the runs), each on one NVIDIA RTX PRO 6000 Blackwell Server Edition GPU "
         "with vLLM limited to 50\\% of its 96~GB. There is "
         "no training: all times are inference. $N$: requests in flight. TPOT: median time per "
-        "output token. Energy: GPU energy, per one-hour run and per correct answer. "
+        "output token. Peak tok/s: highest mean throughput over the repeats at one $N$. Energy: "
+        "GPU energy, per one-hour run and per correct answer. Correct per $10^6$ tokens: correct "
+        "answers per million generated tokens, in runs with at least 50 finished answers. "
         "$^{a}$Until the vLLM server answers; not part of the one-hour budget. $^{b}$Whole "
         "device, from NVML samples every second; it includes memory that vLLM allocates outside "
         "its limit.}",

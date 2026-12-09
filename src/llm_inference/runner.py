@@ -8,8 +8,8 @@ and the rest are ``not_started``. Answers are scored live in a separate process.
 
 Usage (on a GPU node, after ``source cluster/env.sh``):
   uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml --repeats 0,1,2
-  uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml --repeats 0 \\
-      --set experiment=E3 --set run.concurrency=16
+  uv run python -m llm_inference.runner configs/E3x_qwen3-8b.yaml --repeats 0 \\
+      --set run.concurrency=16
   # several N values in one job (one fresh server per run):
   uv run python -m llm_inference.runner configs/E3x_qwen3-8b.yaml --grid run.concurrency=16,32
   # against an already running server (no launch):  --base-url http://127.0.0.1:8000
