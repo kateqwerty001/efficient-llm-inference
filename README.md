@@ -83,6 +83,14 @@ WANDB_MODE=disabled uv run python -m llm_inference.runner configs/B0_qwen3-8b.ya
 
 The run writes `results/smoke/<run_id>/` (`summary.json`, `tasks.jsonl`, `timeseries.csv`, ...; see [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md#run-outputs)). The protocol caps vLLM at `gpu_memory_utilization = 0.50` of a 96 GB GPU; on a GPU with less memory, change it with `--set server.gpu_memory_utilization=<fraction>`, and note that such results are not comparable with ours. The study's runs were submitted to a Slurm cluster with `cluster/submit.sh`; that workflow is described in [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md) and [`cluster/EDEN.md`](cluster/EDEN.md).
 
+To reproduce a reported result, run B0 for Qwen3-8B in full: three one-hour runs at N = 1, which solved 52, 54 and 56 problems in our study (54 ± 2, B0 in the Phase 2 report). B0 uses only MATH-500, which is in the repository:
+
+```bash
+WANDB_MODE=disabled uv run python -m llm_inference.runner configs/B0_qwen3-8b.yaml --repeats 0,1,2
+```
+
+Each run writes `results/B0/<run_id>/summary.json`; its field `S` is the number of problems solved within the hour.
+
 ## Research questions
 
 - **RQ1:** How do weight and KV-cache quantisation, alone and combined, affect memory, accuracy and the number of correct answers?
