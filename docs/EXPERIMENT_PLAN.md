@@ -2,6 +2,8 @@
 
 **Project:** Efficient LLM Inference for Mathematical Reasoning under a Fixed Budget
 **Status:** v1.4 (2026-12-09). Phase 2 is done: B0 and the concurrency sweep for all three models, E1 (FP8, AWQ), E2, E4 and E5, 154 runs, all counted as runs on the 5,000-task queue (§4.4). GPTQ, the E1/E2 repeats, E6 and E7 are planned for Phase 3 (§9). Measured values are added below and marked *Measured* or *Checked*. Results: [`PROGRESS.md`](PROGRESS.md).
+**Phase 3 update (2026-12-10):** The E1/E2 concurrency grids have been extended, adding 36 runs and bringing the total number of recorded runs to 190.
+
 **Rule:** anything in §3 *Fixed protocol* changes only by team decision, recorded in §13 *Decision log*. A change there invalidates all earlier runs.
 
 ---
@@ -620,7 +622,7 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 | 0 Infrastructure | done: environment, task order, runner, scorer, sampler, Slurm scripts, tests |
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors from the scored runs (one parse error in the 81 B0/E3x runs, Qwen3.5-9B); and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
 | 2 Baselines | B0 done for all three models (3 repeats: S = 54.0 ± 2.0, 30.0 ± 1.0 and 24.3 ± 1.5, scorer version 2). Qwen3.5-9B: the first run looped with the Qwen3 sampling settings and is not reported (§13 2026-11-29) |
-| 3 Sweeps | E3 done with 3 repeats at every N for all three models (72 runs; N\* = 32 for 8B, 128 for 14B with a plateau at 32–128, 64 for Qwen3.5-9B); its runs at N\* are B1. E1 (FP8, AWQ) and E2 done once per setting (18 runs). E4 and E5 done on extended grids with 3 repeats of the best setting and of the settings that were best before the extension (39 and 16 runs). Phase 3: E1/E2 repeats and extended grids, GPTQ |
+| 3 Sweeps | E3 done with 3 repeats at every N for all three models (72 runs; N\* = 32 for 8B, 128 for 14B with a plateau at 32–128, 64 for Qwen3.5-9B); its runs at N\* are B1. E1 (FP8, AWQ) and E2 done once per setting (18 runs). E4 and E5 done on extended grids with 3 repeats of the best setting and of the settings that were best before the extension (39 and 16 runs). Phase 3: E1/E2 extended grids done (36 additional runs, 54 in total); repeats and GPTQ pending |
 | 4, 5 | E7 and E6: Phase 3 |
 
 ### Stage 0: infrastructure (no results yet)
@@ -704,7 +706,8 @@ The `student` partition is shared. If the budget is too large, cut in this order
 | 26 Nov – 8 Dec (done) | E1 and E2 (18 runs) | Frydrysiak |
 | 26 Nov – 8 Dec (done) | E4 and E5 on extended grids (55 runs) | Pergała |
 | 26 Nov – 8 Dec (done) | scorer audit and re-scoring, exploratory and error analysis, Phase 2 report | Kukla |
-| 14–18 Dec | E1 and E2: three repeats, extended grids; GPTQ checkpoint | Frydrysiak |
+| 9–10 Dec (done) | E1 and E2: extended concurrency grids (36 additional runs) | Frydrysiak |
+| 14–18 Dec | E1 and E2: three repeats; GPTQ checkpoint | Frydrysiak |
 | 14–18 Dec | E4: Qwen3.5-0.8B draft test; EAGLE-3 head for Qwen3-8B | Pergała |
 | 14–18 Dec | E3 at 86 GB for E7 | Bokhan |
 | 14–23 Dec | analysis of E1–E5; choice of the joint configurations | Kukla |
@@ -848,3 +851,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-12-08 | The GitHub repository is public, so that anyone can reproduce the results from the repository alone (course requirement for Phase 2) and the course merge request can point to it. The generated answers (`results/<exp>/<run_id>/outputs.jsonl.gz`) of all runs stay committed, also those on the 5,000-task queue (E3x, E4, E5), although they often restate problems of the 4,500 extra MATH test problems: these problems are MIT-licensed and public in OpenAI PRM800K, from which `scripts/fetch_math_extra.py` downloads them, and the answers are needed by `scripts/rescore.py` and the error analysis. The problem files themselves (`data/math_extra/`) stay uncommitted. Replaces the rule of 2026-11-28 that E3x answers may be committed only while the repository is private | team (Kukla) |
 | 2026-12-09 | The generated answers of the 18 E1/E2 runs are committed (`outputs.jsonl.gz`), so `scripts/rescore.py` re-scores all 154 runs; it changes no answer | Frydrysiak |
 | 2026-12-09 | Plan for Phase 3, from the Phase-2 results (Phase 2 report, Section 7; §8.2 and the §9 timeline here): E1/E2 three repeats with extended grids, and GPTQ; E4 tests a Qwen3.5-0.8B draft model and an EAGLE-3 head for Qwen3-8B; E5 is complete; J2 uses MTP; J3 runs once per side | team (Kukla) |
+| 2026-12-10 | E1 and E2 concurrency grids extended to N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256} for Qwen3-8B and Qwen3-14B, matching the BF16 baseline. Added 36 runs (24 E1 and 12 E2), bringing E1/E2 to 54 runs in total. The experimental protocol remains unchanged. Additional repeats and GPTQ remain planned for Phase 3 | Frydrysiak |
