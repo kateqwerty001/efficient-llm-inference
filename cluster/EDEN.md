@@ -244,12 +244,16 @@ uv pip check
 
 ### Experimental configuration
 
-All reported E1 and E2 runs used automatic vLLM backend selection:
+The initial Phase-2 E1 and E2 experiments used DeepGEMM for FP8 weights and automatic attention backend selection for FP8 KV cache.
 
-- E1 FP8: DeepGEMM enabled, no explicit linear backend.
+The final Phase-3 E1/E2 configurations use:
+
+- E1 FP8: CUTLASS linear backend (`--linear-backend cutlass`) with `VLLM_USE_DEEP_GEMM=0`.
 - E1 AWQ: default backend selection.
-- E2 FP8 KV-cache: no explicit attention backend. FlashInfer with FP8 E4M3 was confirmed in the Qwen3-8B server log.
+- E2 FP8 KV-cache: Triton attention (`--attention-backend TRITON_ATTN`).
 
-This procedure was validated by the full E1/E2 sweep (18 runs).
+All 54 experimental configurations have three matching repeats (162 runs in total). Twelve initial runs were replaced to ensure consistent backend settings across repeats.
+
+The resolved configurations and their hashes were checked against the configurations saved during the benchmark runs.
 
 **Important:** Until the CUDA dependency versions are incorporated into the project lockfile, subsequent runs of `uv sync` may restore incompatible compiler versions. Do not modify the environment while GPU jobs are running.

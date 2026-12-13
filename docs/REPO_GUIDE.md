@@ -282,20 +282,52 @@ Allow about 100 min per run in the time limit: the 1-hour budget plus the server
 
 ### Quantisation experiments (E1 and E2)
 
-The quantisation configs inherit the E3x protocol: the 5,000-task queue, the 1-hour budget and the 48 GB memory budget. E1 replaces the BF16 weights by the official FP8 or AWQ (INT4) checkpoint of the same model; E2 keeps the BF16 weights and stores the KV cache in FP8 (E4M3). `tests/test_quantisation.py` checks that nothing else differs from E3x. FP8 weights need the CUDA compiler set-up in [`cluster/EDEN.md`](../cluster/EDEN.md#10-cuda-toolchain-compatibility-for-fp8-quantisation).
+The quantisation configs inherit the E3x protocol: the 5,000-task queue, the 1-hour budget and the 48 GB memory budget. E1 replaces the BF16 weights by the official FP8 or AWQ (INT4) checkpoint of the same model; E2 keeps the BF16 weights and stores the KV cache in FP8 (E4M3).
 
-The 18 runs (2026-11-30 to 2026-12-01, one repeat each) used N = 1, the best N known at the time (N\* = 32 for Qwen3-8B, 64 for Qwen3-14B) and 4·N\*:
+The final configurations use:
+
+- E1 FP8: CUTLASS linear backend with DeepGEMM disabled.
+- E1 AWQ: default backend selection.
+- E2 FP8 KV-cache: TRITON_ATTN attention backend.
+
+`tests/test_quantisation.py` checks that the remaining protocol settings match E3x. The CUDA environment is described in [`cluster/EDEN.md`](../cluster/EDEN.md#10-cuda-toolchain-compatibility-for-fp8-quantisation).
+
+The initial 18 Phase-2 runs were extended by 36 runs on 2026-12-09–2026-12-10 and by 108 additional repeats on 2026-12-11–2026-12-12. Twelve initial runs were replaced on 2026-12-12–2026-12-13 to ensure consistent backend settings across repeats.
+
+Both E1 and E2 now cover N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256}, with three repeats per setting and 162 runs in total (108 E1 and 54 E2).
+
+To reproduce the complete quantisation sweep on Eden from scratch:
 
 ```bash
-cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_fp8.yaml  --grid run.concurrency=1,32,128
-cluster/submit.sh 05:00:00 configs/E1_qwen3-8b_awq.yaml  --grid run.concurrency=1,32,128
-cluster/submit.sh 05:00:00 configs/E2_qwen3-8b_fp8.yaml  --grid run.concurrency=1,32,128
-cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_fp8.yaml --grid run.concurrency=1,64,256
-cluster/submit.sh 05:00:00 configs/E1_qwen3-14b_awq.yaml --grid run.concurrency=1,64,256
-cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml --grid run.concurrency=1,64,256
+GRID=1,2,4,8,16,32,64,128,256
+
+for config in \
+    configs/E1_qwen3-8b_fp8.yaml \
+    configs/E1_qwen3-8b_awq.yaml \
+    configs/E1_qwen3-14b_fp8.yaml \
+    configs/E1_qwen3-14b_awq.yaml \
+    configs/E2_qwen3-8b_fp8.yaml \
+    configs/E2_qwen3-14b_fp8.yaml
+do
+    for repeat in 0 1 2
+    do
+        bash cluster/submit.sh 22:00:00 \
+            "$config" \
+            --grid run.concurrency="$GRID" \
+            --repeats "$repeat"
+    done
+done
 ```
 
-They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for Phase 3.
+This submits 18 jobs with nine runs each. Run it only when reproducing the entire sweep in a fresh results directory.
+
+All reported runs are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz`. The original 12 superseded runs remain in Git history and on Eden.
+
+Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses.
+
+Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`, with means and standard deviations across repeats.
+
+GPTQ remains planned for Phase 3.
 
 ## Run outputs
 
@@ -303,13 +335,13 @@ Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `2026112
 
 ### `results/<experiment>/<run_id>/` (committed)
 
-Experiments in `results/` (154 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
+Experiments in `results/` (298 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
 
 | Folder | Experiment | Runs |
 |---|---|---|
 | `B0/` | baseline, N = 1, BF16, three models | 9 |
-| `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B | 12 |
-| `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B | 6 |
+| `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B, 3 repeats per setting | 108 |
+| `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B, 3 repeats per setting | 54 |
 | `E3x/` | concurrency sweep (E3), N = 2–256, three models, 3 repeats | 72 |
 | `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model, Qwen3.5-9B with MTP | 39 |
 | `E5/` | CPU offloading, Qwen3-8B (12 GB) and Qwen3-14B (22 GB) | 16 |

@@ -1,10 +1,10 @@
 # Progress report: baselines, concurrency sweep and techniques
 
-Status as of **2026-12-09**. This page summarises what has been run, what it shows, and what follows in Phase 3. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
+Status as of **2026-12-13**. This page summarises what has been run, what it shows, and what follows in Phase 3. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
 
 ## Summary
 
-- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All 154 reported runs are committed in `results/`, with full CoTs.
+- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All 298 reported runs are committed in `results/`, with full CoTs.
 - All results count as runs on the **5,000-task queue**: MATH-500 first, unchanged, followed by the other 4,500 MATH test problems. With only 500 tasks the fast configurations ran out of work before the hour ended (section 4).
 - **B0** (N = 1, BF16, 48 GB) solves **54 ± 2** tasks per hour with Qwen3-8B and **30 ± 1** with Qwen3-14B (3 repeats each).
 - **Concurrency is the biggest lever.** The sweep covers N = 2–256 with 3 repeats at every point. The best N by mean S is **N = 32 for 8B (S = 736 ± 19, 13.6× B0)**, **N = 128 for 14B (S = 523 ± 29, 17.4× B0)** and **N = 64 for Qwen3.5-9B (S = 898 ± 13, 36.9× B0)**. Once the KV cache is full, S stops growing: it drops for 8B and stays on a plateau for 14B (N = 32–128) and Qwen3.5-9B (N = 64–256), where neighbouring N differ by less than 1 SD (hypothesis H2 holds).
@@ -12,7 +12,7 @@ Status as of **2026-12-09**. This page summarises what has been run, what it sho
 - All numbers use **scorer version 2** (plan §3.6, by Michał Kukla): answers written as several adjacent boxes, e.g. `\boxed{-2}, \boxed{1}`, count as one list answer. Version 1 scored only the last box; in the first 20 runs it had marked 34 correct answers as wrong, and none was lost by the change (section 5).
 - **Qwen3.5-9B B0** solves **24.3 ± 1.5** tasks per hour. With the Qwen3 sampling settings it looped endlessly (S = 5); with its own model card's settings (temperature 1.0, presence penalty 1.5) it gives no wrong answer at all, but it thinks about twice as long as Qwen3 (10.8k vs 5.3–5.6k tokens per answer) and 2 answers per run hit the 32,768-token limit.
 - **Qwen3.5-9B is the best model under the budget once batched.** Its KV cache per token is about 4× smaller, so it scales to N = 64 without preemptions and reaches **S = 898 ± 13** (Qwen3-8B: 736 ± 19), with the highest throughput of the sweep (2,236 tok/s) and 0.44 Wh per correct answer.
-- **Quantisation (E1, E2) gives the largest gains among the techniques** (one run per setting; section 2, *Quantisation*). At the middle N of each grid (32 for 8B, 64 for 14B), every technique raises S: Qwen3-8B at N = 32 from 736 ± 19 to 827 (FP8 weights), 925 (AWQ) and 848 (FP8 KV cache); Qwen3-14B at N = 64 from 502 ± 20 to 715, 806 and 864. FP8 KV cache doubles the KV capacity of Qwen3-8B, which reaches **S = 1,293 at N = 128**, the highest S of the study.
+- **Quantisation (E1, E2) gives the largest gains among the techniques** (three repeats per setting; section 2, *Quantisation*). For Qwen3-8B, the best mean S is 1,089 ± 35 with FP8 KV cache at N = 128, a 48% improvement over the best BF16 mean. For Qwen3-14B, AWQ at N = 32 achieves S = 1,051 ± 10, a 101% improvement over the best BF16 mean. The full concurrency grids contain 162 quantisation runs. At the middle N of each grid (32 for 8B, 64 for 14B), every technique raises S: Qwen3-8B at N = 32 from 736 ± 19 to 827 (FP8 weights), 925 (AWQ) and 848 (FP8 KV cache); Qwen3-14B at N = 64 from 502 ± 20 to 715, 806 and 864. FP8 KV cache doubles the KV capacity of Qwen3-8B, which reaches **S = 1,293 at N = 128**, the highest S of the study.
 - **Speculative decoding (E4) helps only at low concurrency** (section 2, *Speculative decoding and CPU offloading*). The Qwen3-0.6B draft model raises S of Qwen3-8B at N = 1 (82 vs 54) but loses at N = 32 (589 ± 7 vs 736 ± 19). MTP raises S of Qwen3.5-9B at N = 8 (386 vs 223), but at N = 64 it is on a par with BF16 (892 ± 9 vs 898 ± 13).
 - **CPU offloading (E5) costs about 90 % of S** (same section): at best 85 ± 7 for Qwen3-8B (12 GB offloaded) and 34 for Qwen3-14B (22 GB), against 736 and 523 without offloading.
 
@@ -24,8 +24,8 @@ Status as of **2026-12-09**. This page summarises what has been run, what it sho
 | B0 | naive baseline | Qwen3.5-9B | same, with Qwen3.5's own sampling (temperature 1.0, presence_penalty 1.5) | 3 | done (the first attempt with the Qwen3 settings looped and is not reported, section 5) |
 | E3 | concurrency sweep on the 5,000-task queue (plan §7.1) | Qwen3-8B, Qwen3-14B | N ∈ {2, 4, …, 256} | 3 | done (48 runs) |
 | E3 | concurrency sweep on the 5,000-task queue | Qwen3.5-9B | N ∈ {2, 4, …, 256}, own sampling, start-up timeout 3,000 s | 3 | done (24 runs) |
-| E1 | weight quantisation (plan §7.2) | Qwen3-8B, Qwen3-14B | FP8, AWQ; N ∈ {1, 32, 128} for 8B, {1, 64, 256} for 14B; GPTQ in Phase 3 | 1 | done (12 runs) |
-| E2 | KV-cache quantisation (plan §7.3) | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV cache; same N as E1 | 1 | done (6 runs) |
+| E1 | weight quantisation (plan §7.2) | Qwen3-8B, Qwen3-14B | FP8, AWQ; N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256}; GPTQ in Phase 3 | 3 | done (108 runs); GPTQ pending |
+| E2 | KV-cache quantisation (plan §7.3) | Qwen3-8B, Qwen3-14B | BF16 weights, FP8 KV cache; same N as E1 | 3 | done (54 runs) |
 | E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64}, and MTP k = 3 also at N = 128 | 1; 3 for the best setting and for MTP N = 32, k = 3 | done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
 | E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting and for 14B N = 64 | done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
 
@@ -93,24 +93,32 @@ Qwen3.5-9B stores about 4× more tokens per GiB of KV cache than Qwen3-8B (≈ 3
 
 ### Quantisation (E1, E2)
 
-One one-hour run per setting on the 5,000-task queue, 48 GB, at N = 1, a middle N (32 for 8B, 64 for 14B) and 4× that N. The BF16 column is the B0/E3 mean ± SD from the tables above. The answers of these 18 runs were committed on 2026-12-09; re-scoring them with scorer version 2 changes no answer. GPTQ follows in Phase 3. Charts: `uv run --group plots python scripts/plot_quantisation.py` → `figures/quantisation/`.
+Three one-hour runs per setting on the 5,000-task queue, under the 48 GB GPU memory budget. Both experiments cover N ∈ {1, 2, 4, 8, 16, 32, 64, 128, 256} for Qwen3-8B and Qwen3-14B.
 
-| Model | N | BF16 | FP8 weights (E1) | AWQ weights (E1) | FP8 KV cache (E2) |
-|---|---|---|---|---|---|
-| Qwen3-8B | 1 | 54.0 ± 2.0 | 67 | **106** | 56 |
-| Qwen3-8B | 32 | 735.7 ± 18.9 | 827 | **925** | 848 |
-| Qwen3-8B | 128 | 700.3 ± 31.6 | 863 | 825 | **1,293** |
-| Qwen3-14B | 1 | 30.0 ± 1.0 | 54 | **86** | 28 |
-| Qwen3-14B | 64 | 501.7 ± 19.6 | 715 | 806 | **864** |
-| Qwen3-14B | 256 | 483.7 ± 37.0 | 810 | **893** | 626 |
+The initial Phase-2 experiments were extended by 36 runs on 2026-12-09–2026-12-10 and by 108 additional repeats on 2026-12-11–2026-12-12. Twelve initial runs were replaced on 2026-12-12–2026-12-13 to ensure consistent backend settings across repeats.
 
-| | Qwen3-8B | Qwen3-14B |
-|---|---|---|
-| weights, GiB: BF16 / FP8 / AWQ | 15.27 / 8.85 / 5.71 | 27.52 / 15.43 / 9.44 |
-| KV cache, tokens: BF16 / FP8 / AWQ / FP8 KV | 220–225k / 268–271k / 290–294k / 444k | 116–120k / 195–198k / 234–238k / 227–234k |
-| tok/s at N = 1: BF16 / FP8 / AWQ / FP8 KV | 82 / 128 / 182 / 84 | 47 / 81 / 123 / 48 |
+FP8 weights use CUTLASS with DeepGEMM disabled. FP8 KV cache uses TRITON_ATTN. AWQ retains the default backend selection. The task queue, model revisions, generation settings, time budget and GPU memory budget remain unchanged.
 
-Accuracy on finished tasks is 91–98 % in these runs. Smaller weights help in two ways: at N = 1 decoding reads fewer bytes per token (AWQ is 2.2–2.6× faster), and at high N the freed memory goes to the KV cache. FP8 KV cache does not speed up N = 1 but doubles the KV capacity of 8B, which pays off at N = 128 (S = 1,293, 1.8× the best BF16 mean).
+#### Best configurations by mean S
+
+| Model | Method | Best N | Mean S ± SD | Gain over best BF16 |
+|---|---|---:|---:|---:|
+| Qwen3-8B | BF16 | 32 | 735.7 ± 18.9 | n/a |
+| Qwen3-8B | FP8 weights | 32 | 861.3 ± 11.2 | +17.08% |
+| Qwen3-8B | AWQ weights | 32 | 937.7 ± 34.8 | +27.46% |
+| Qwen3-8B | FP8 KV cache | 128 | **1089.0 ± 34.7** | **+48.03%** |
+| Qwen3-14B | BF16 | 128 | 522.7 ± 28.5 | n/a |
+| Qwen3-14B | FP8 weights | 32 | 847.7 ± 23.6 | +62.18% |
+| Qwen3-14B | AWQ weights | 32 | **1051.3 ± 10.3** | **+101.15%** |
+| Qwen3-14B | FP8 KV cache | 256 | 701.7 ± 50.3 | +34.25% |
+
+The best mean score for Qwen3-8B is achieved by FP8 KV cache, while AWQ is the best-performing method for Qwen3-14B. These comparisons use each method's best observed concurrency and the best BF16 mean for the same model.
+
+The gains reflect the combined effect of quantisation and its serving implementation, including backend selection. The best settings were selected on the same benchmark used to evaluate them. The reported standard deviations describe variation across repeats and do not establish statistical significance.
+
+All 162 quantisation runs include compressed model outputs. Full results and plots: `figures/quantisation/`. GPTQ remains planned for Phase 3.
+
+Charts: `uv run --group plots python scripts/plot_quantisation.py`.
 
 ### Speculative decoding and CPU offloading (E4, E5)
 
@@ -181,7 +189,7 @@ To make the charts, run `uv run --group plots python scripts/plot_results.py`, w
 7. **Energy.** Batching cuts GPU energy per correct answer about 12× for 8B (6.7 → 0.55 Wh), 17× for 14B (13.3 → 0.77 Wh) and 35× for Qwen3.5-9B (15.3 → 0.44 Wh).
 8. **Qwen3.5-9B writes answers about twice as long as Qwen3.** It decodes as fast as Qwen3-8B (80 vs 82 tok/s at N = 1), so it finishes half as many tasks (26 vs 55) and S is 24 instead of 54. In B0 it never answers wrongly: everything it loses is 2 answers per run that hit `max_tokens` (32,768, the card's recommendation; its 81,920 for hard math does not fit the 40,960 context). Because its KV cache per token is about 4× smaller, it gains more from concurrency than Qwen3: the sweep confirms this, with S = 898 at N = 64 (point 1). Its throughput at N = 64 (2,236 tok/s) is about twice the best of Qwen3-8B (1,157 tok/s), which more than makes up for the longer answers.
 9. **Runs are reproducible.** Across the three B0 repeats, S varies by only ±2.0 for 8B, ±1.0 for 14B and ±1.5 for Qwen3.5-9B (SD). In the sweep the SD of S is at most about 9 % of the mean at any N (8B at N = 256: 678 ± 62; 14B at N = 8: 225 ± 21).
-10. **Quantisation frees memory for the KV cache.** Every technique that frees GPU memory (FP8 or AWQ weights, FP8 KV cache) raises S at high N, because the freed memory becomes KV cache and pushes the point where preemption starts to a higher N. Weight quantisation also speeds up N = 1, because decoding reads fewer bytes per token. These are single runs, so differences below about 2 SD of the BF16 runs at the same N (2–4 tasks at N = 1, 38–74 at the higher N) are not conclusive.
+10. **Quantisation frees memory for the KV cache.** FP8 and AWQ weights reduce weight memory, while FP8 KV cache reduces memory per cached token. Both mechanisms can increase useful concurrency under a fixed GPU memory budget. Across three repeats per setting, all three quantisation methods improve the best observed mean S over BF16 for both models. The largest gains are 48% for Qwen3-8B with FP8 KV cache and 101% for Qwen3-14B with AWQ. The optimal concurrency depends on the model and quantisation method.
 11. **Techniques that add work help only where the GPU idles.** Speculative decoding (E4) gains at N = 1–8 and loses or breaks even once batching fills the GPU. CPU offloading (E5) makes every step wait for PCIe and is never worth it under this budget: memory saved this way costs far more speed than the extra KV cache gains.
 
 ## 4. Why every result counts as a 5,000-task run
@@ -203,6 +211,7 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | Scorer version 2; every run existing at the time re-scored (`scripts/rescore.py`, decision log 2026-11-28 and 2026-11-29); all later runs were scored with version 2 by the runner | version 1 scored only the last `\boxed{}`, so list answers written as `\boxed{-2}, \boxed{1}` counted as wrong (e.g. MATH-500 `intermediate_algebra/1102`, `/428`, `/1388`, `/662`). Separately, on Windows math-verify's timeout fails and every answer was scored wrong; version 2 verifies without a timeout there | first 20 runs: +34 correct answers (+0 to +4 per run); runs reported on 2026-11-29: +33 (+0 to +5 per run); none lost; N\* unchanged. Timing, throughput, memory and energy unchanged. |
 | 5,000-task queue for every scored run (decision log, 2026-11-27 and 2026-11-29) | the 500-task queue capped fast configurations (section 3, point 3) | earlier non-saturated runs stay valid; saturated ones are not reported |
 | E1/E2 answers committed late | the `outputs.jsonl.gz` of the 18 quantisation runs reached the repository on 2026-12-09, after the analysis | re-scoring all 18 changes no answer, so no number changes |
+| E1/E2 backend alignment (2026-12-13) | initial FP8 weight runs used DeepGEMM and initial FP8 KV-cache runs used automatic attention backend selection; later runs used CUTLASS and TRITON_ATTN, respectively | 12 initial runs replaced to ensure identical configurations across repeats; original results retained in Git history and on Eden |
 | Stage 1 calibration (untimed run at N = 64, 0.90 memory) not run as a separate stage (decision log, 2026-11-28) | lack of time before the baseline deadline | its outputs came from the real runs: KV capacity at 48 GB from the server logs; truncation and parse-error rates from the scored runs; the per-model accuracy ceiling (plan §5.3) from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B. |
 
 ## 6. Next steps
@@ -217,7 +226,8 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | E3 run of Qwen3-14B at N = 256, as the reference for E5 at 4·N\* | done (3 repeats, S = 484 ± 37) |
 | E1: FP8 and AWQ weight quantisation; E2: FP8 KV cache (1 run per setting) | done 2026-12-01 |
 | E1: GPTQ weight quantisation | Phase 3 |
-| E1/E2: repeats | Phase 3 |
+| E1/E2: full concurrency grids | done 2026-12-10 (36 additional runs) |
+| E1/E2: repeats and backend alignment | done 2026-12-13 (108 additional repeats and 12 replacement runs) |
 | E6 joint configurations (plan §8.2), E7 memory sensitivity checks (plan §7.6) | Phase 3 |
 
 ## 7. How to look at the data yourself

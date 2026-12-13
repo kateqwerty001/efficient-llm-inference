@@ -41,16 +41,22 @@ def test_weight_quantisation_changes_only_the_checkpoint(size, method):
     assert len(cfg["model"]["revision"]) == 40
     assert cfg["generation"] == reference["generation"]
     assert cfg["run"] == reference["run"]
-    # BF16 KV cache as in E3x; FP8 weights also switch on DeepGEMM
-    deep_gemm = {"VLLM_USE_DEEP_GEMM": 1} if method == "fp8" else {}
+    # BF16 KV cache as in E3x; FP8 weights use CUTLASS
+    deep_gemm = {"VLLM_USE_DEEP_GEMM": 0} if method == "fp8" else {}
     env = {**reference["server"]["env"], **deep_gemm}
-    assert cfg["server"] == {**reference["server"], "env": env}
+    extra_args = ["--linear-backend", "cutlass"] if method == "fp8" else []
+
+    assert cfg["server"] == {
+        **reference["server"],
+        "env": env,
+        "extra_args": extra_args,
+    }
     assert cfg["server"]["kv_cache_dtype"] == "auto"
 
     # so the vLLM command line differs only in the checkpoint (id, revisions, served name)
     swap = {reference["model"][k]: cfg["model"][k] for k in ("id", "revision", "served_name")}
     expected = [swap.get(arg, arg) for arg in vllm_command(reference, port=8000)]
-    assert vllm_command(cfg, port=8000) == expected
+    assert vllm_command(cfg, port=8000) == expected + extra_args
 
 
 @pytest.mark.parametrize("size", ["8b", "14b"])
@@ -61,9 +67,15 @@ def test_kv_cache_quantisation_changes_only_the_kv_cache_dtype(size):
     assert cfg["model"] == reference["model"]  # BF16 weights
     assert cfg["generation"] == reference["generation"]
     assert cfg["run"] == reference["run"]
-    assert cfg["server"] == {**reference["server"], "kv_cache_dtype": "fp8"}
+    assert cfg["server"] == {
+        **reference["server"],
+        "kv_cache_dtype": "fp8",
+        "extra_args": ["--attention-backend", "TRITON_ATTN"],
+    }
 
     reference_cmd = vllm_command(reference, port=8000)
     i = reference_cmd.index("--kv-cache-dtype") + 1
     expected = [*reference_cmd[:i], "fp8", *reference_cmd[i + 1 :]]
-    assert vllm_command(cfg, port=8000) == expected
+    assert vllm_command(cfg, port=8000) == expected + [
+        "--attention-backend", "TRITON_ATTN"
+    ]
