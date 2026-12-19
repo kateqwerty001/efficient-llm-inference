@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E6 joint configuration (docs/EXPERIMENT_PLAN.md §8.2, §13 2026-12-19), Qwen3-14B:
+# official FP8 weights, FP8 (E4M3) KV cache, no speculative decoding.
+# Grid N ∈ {8, 64}, 3 repeats: --grid run.concurrency=8,64 --repeats 0,1,2.
+# Backends as in the final E1/E2 runs (cluster/EDEN.md §10): FP8 weights use CUTLASS
+# with DeepGEMM off, FP8 KV cache uses Triton attention, so each cell compares with them.
+# Model licences: Apache-2.0 (THIRD_PARTY_LICENSES.md).
+base: E3x_qwen3-14b.yaml
+experiment: E6
+model:
+  id: Qwen/Qwen3-14B-FP8
+  revision: 9a283b4a5efbc09ce247e0ae5b02b744739e525a
+  served_name: qwen3-14b-fp8
+  licence: Apache-2.0
+server:
+  kv_cache_dtype: fp8
+  env:
+    VLLM_USE_DEEP_GEMM: 0
+  extra_args:
+    - --linear-backend
+    - cutlass
+    - --attention-backend
+    - TRITON_ATTN

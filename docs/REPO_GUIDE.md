@@ -170,7 +170,8 @@ efficient-llm-inference/
 │   ├── E4_qwen3-8b_draft.yaml    speculative decoding, Qwen3-0.6B draft model (server.speculative)
 │   ├── E4_qwen3.5-9b_mtp.yaml    speculative decoding with Qwen3.5's own MTP layer (5,000-task queue)
 │   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
-│   └── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   ├── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   └── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
