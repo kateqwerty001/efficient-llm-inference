@@ -253,3 +253,17 @@ All reported E1 and E2 runs used automatic vLLM backend selection:
 This procedure was validated by the full E1/E2 sweep (18 runs).
 
 **Important:** Until the CUDA dependency versions are incorporated into the project lockfile, subsequent runs of `uv sync` may restore incompatible compiler versions. Do not modify the environment while GPU jobs are running.
+
+## 11. Slow vLLM start-up: run from a local copy of the environment
+
+Importing vLLM opens tens of thousands of small files. When Lustre is slow with small files (measured on 2026-12-19: about 10 ms per file, in home and in group folders alike), a cold vLLM start can spend more than the 30-minute start-up limit on imports alone, and the run fails with `vLLM not healthy after 1800 s`; the server log then ends in Python imports, before the vLLM banner. Precompiling with `compileall` does not help enough.
+
+The fix: pack `.venv` into one tar file on the login node; each job unpacks it into its private local temp dir (`/tmp/$USER-$SLURM_JOB_ID`, removed when the job ends) and runs from there (`cluster/slurm/run.sbatch`). A single large file reads fast from Lustre, and the many small files are then read from the node's local disk. The run configs and their hashes do not change.
+
+```bash
+source cluster/env.sh
+tar -C .venv/ -cf <storage>/venv-efficient-llm-inference.tar .
+echo "VENV_TARBALL=<storage>/venv-efficient-llm-inference.tar" >> .env
+```
+
+`<storage>` is any folder outside home with space for about 10 GB (§8). The job log then shows `== local venv in ...` with its size and unpacking time. **Rebuild the tar after every change to the environment** (`uv sync`, the CUDA packages of §10), and never while jobs are waiting or running, because they would unpack a half-written file. To stop using it, remove `VENV_TARBALL` from `.env`.
