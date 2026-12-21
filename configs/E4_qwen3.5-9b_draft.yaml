@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E4, speculative decoding with a draft model for Qwen3.5-9B (docs/EXPERIMENT_PLAN.md §7.4):
+# Qwen3.5-0.8B has the same tokenizer. Open question: does vLLM 0.33.0 accept it as a drafter?
+# If not, the run fails at server start-up. k = 3 is the best k of MTP on this model.
+# Reference without speculation: B0_qwen3.5-9b.yaml (N = 1) and E3x_qwen3.5-9b.yaml (N > 1).
+# Same N as MTP (E4_qwen3.5-9b_mtp.yaml):
+#   cluster/submit.sh 07:00:00 configs/E4_qwen3.5-9b_draft.yaml --grid run.concurrency=1,8,32,64
+base: E3x_qwen3.5-9b.yaml
+experiment: E4
+
+server:
+  speculative:                  # passed unchanged as vLLM --speculative-config
+    method: draft_model
+    model: Qwen/Qwen3.5-0.8B
+    revision: 2fc06364715b967f1860aea9cf38778875588b17   # pinned Hugging Face commit
+    num_speculative_tokens: 3

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E4, speculative decoding with an EAGLE-3 head (docs/EXPERIMENT_PLAN.md §7.4): a drafter with one
+# layer that reads the hidden states of Qwen3-8B. Its KV cache per token is 3 % of the target's,
+# against 78 % for Qwen3-0.6B. Method and k = 3 are the vLLM settings from its model card.
+# Reference without speculation: B0_qwen3-8b.yaml (N = 1) and E3x_qwen3-8b.yaml (N > 1).
+# Same N as the Qwen3-0.6B draft model (E4_qwen3-8b_draft.yaml):
+#   cluster/submit.sh 07:00:00 configs/E4_qwen3-8b_eagle3.yaml --grid run.concurrency=1,8,32,64
+base: E3x_qwen3-8b.yaml
+experiment: E4
+
+server:
+  speculative:                  # passed unchanged as vLLM --speculative-config
+    method: eagle3
+    model: RedHatAI/Qwen3-8B-speculator.eagle3
+    revision: 08610ffa01dd9f16731fe8f627b85905b6aa51c4   # pinned Hugging Face commit
+    num_speculative_tokens: 3
