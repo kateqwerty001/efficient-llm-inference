@@ -453,6 +453,7 @@ Phase 2 used (a); KIVI and KVQuant are discussed as related work in the report.
 |---|---|---|
 | **Draft model** | small model with the same tokenizer: `Qwen/Qwen3-0.6B` or `Qwen3-1.7B` | Qwen3-8B, Qwen3-14B |
 | **MTP** | extra prediction heads built into the model | Qwen3.5-9B |
+| **EAGLE-3** (Phase 3) | separate head with one layer that reads the target's hidden states | Qwen3-8B |
 | n-gram / prompt lookup (not run) | copies spans from the context; no model | any; cheap, and maths reasoning repeats expressions |
 
 **How we apply it.** `--speculative-config '{"method": ..., "model": ..., "num_speculative_tokens": k}'` with k ∈ {3, 5, 7}. *Checked:* vLLM 0.33.0 supports draft-model speculation in its V1 engine (`method: draft_model`) and Qwen3.5's MTP (`method: qwen3_next_mtp`); the pinned Qwen3.5-9B has one MTP layer, so k > 1 reuses it recursively and acceptance drops as k grows.
@@ -463,10 +464,12 @@ Phase 2 used (a); KIVI and KVQuant are discussed as related work in the report.
 |---|---|---|---|
 | Qwen3-8B | `configs/E4_qwen3-8b_draft.yaml` (inherits `E3x_qwen3-8b.yaml`) | `Qwen/Qwen3-0.6B`, pinned revision | 5; sweep {3, 5, 7} with `--grid` |
 | Qwen3.5-9B | `configs/E4_qwen3.5-9b_mtp.yaml` (inherits `B0_qwen3.5-9b.yaml`, adds the 5,000-task queue) | own MTP layer, `method: qwen3_next_mtp` | 2; sweep {1, 2, 3, 5, 7} (§13, 2026-11-29 and 2026-12-07) |
+| Qwen3-8B (Phase 3) | `configs/E4_qwen3-8b_eagle3.yaml` (inherits `E3x_qwen3-8b.yaml`) | `RedHatAI/Qwen3-8B-speculator.eagle3`, pinned revision, `method: eagle3` | 3 (§13, 2026-12-22) |
+| Qwen3.5-9B (Phase 3) | `configs/E4_qwen3.5-9b_draft.yaml` (inherits `E3x_qwen3.5-9b.yaml`) | `Qwen/Qwen3.5-0.8B`, pinned revision, `method: draft_model` | 3 (§13, 2026-12-22) |
 
 *Checked (2026-11-29):* the pinned Qwen3.5-9B has **one** MTP layer, and its model card gives `{"method": "qwen3_next_mtp", "num_speculative_tokens": 2}` for vLLM, so k ∈ {3, 5, 7} would mostly reuse one layer; we first used k ∈ {1, 2, 3} and added k = 5 and 7 on 2026-12-07, because the best result lay at the edge of the grid (§13). In vLLM 0.33 the rejection sampler applies presence/repetition penalties, so Qwen3.5's `presence_penalty: 1.5` does not switch speculation off. *Checked in the E4 runs:* vLLM 0.33 accepts `method: draft_model` with a `revision`, and the spec-decode counters reach `timeseries.csv` (acceptance rate and length in every E4 `summary.json`).
 
-**Drafter memory.** Qwen3-0.6B has 28 layers against 36 in Qwen3-8B, with the same 8 KV heads × 128 dims, so its KV cache per token is 78 % of the target's. Both share the 48 GB budget, so with the drafter the KV cache holds about **55 %** of the tokens of a run without it (about 120k instead of 220k; *measured:* 119–121k tokens, 54 %). The KV cache then fills at about N ≈ 18 instead of N\* = 32: at N = 32 a loss can come from memory, not only from compute. Report `kv_cache_tokens` and preemptions next to S for every N. MTP adds one layer to a model whose KV cache is already about 4× smaller per token (§2.3), so it costs little memory.
+**Drafter memory.** Qwen3-0.6B has 28 layers against 36 in Qwen3-8B, with the same 8 KV heads × 128 dims, so its KV cache per token is 78 % of the target's. Both share the 48 GB budget, so with the drafter the KV cache holds about **55 %** of the tokens of a run without it (about 120k instead of 220k; *measured:* 119–121k tokens, 54 %). The KV cache then fills at about N ≈ 18 instead of N\* = 32: at N = 32 a loss can come from memory, not only from compute. Report `kv_cache_tokens` and preemptions next to S for every N. MTP adds one layer to a model whose KV cache is already about 4× smaller per token (§2.3), so it costs little memory. The EAGLE-3 head has one layer with the same KV heads, so its KV cache per token is 3 % of the target's.
 
 **Why it works.** At low N the GPU is bandwidth-bound and has idle compute. Verifying k tokens costs about the same as generating 1. With acceptance rate α, one target pass yields on average 1 + α + α² + … + α^k tokens.
 
@@ -559,6 +562,14 @@ For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exac
 |---|---|---|---|
 | E7a | 86 GB (`0.90`) | B1 and J1 (best joint config), both main models | How much do the conclusions change when memory is plentiful? |
 | E7b | 24 GB (`0.25`) | Qwen3-14B: AWQ INT4 vs. BF16 + offloading (≥ 14 GB offloaded), N ∈ {1, best} | When the model does not fit: quantise or offload? |
+
+| Part | Config | Inherits | N |
+|---|---|---|---|
+| E7a, J1 | `configs/E7_qwen3-8b_86gb_awq_fp8kv.yaml`, `configs/E7_qwen3-14b_86gb_awq_fp8kv.yaml` | `E6_qwen3-<size>_awq_fp8kv.yaml` | 64, 128, 256 |
+| E7b, AWQ | `configs/E7_qwen3-14b_24gb_awq.yaml` | `E1_qwen3-14b_awq.yaml` | 1, 8, 16, 32, 64 |
+| E7b, offloading | `configs/E7_qwen3-14b_24gb_offload.yaml` (14 GB offloaded) | `E5_qwen3-14b.yaml` | 1, 8, 16, 32, 64 |
+
+B1 at 86 GB comes from the E3 runs at that budget (§9 timeline). Reasons for these settings: §13, 2026-12-22.
 
 Status: the 48 GB budget is used by every Phase-2 run (a change from the proposal, which used the full card; documented in the Phase 2 report). E7 follows in Phase 3.
 
@@ -674,7 +685,7 @@ After the sweep: **3 repeats** of the best 1–2 settings per experiment, plus B
 
 ### Stage 4: memory sensitivity checks (E7)
 
-E7a (86 GB) and E7b (24 GB) from §7.6. Run them after Stage 5, because E7a needs J1.
+E7a (86 GB) and E7b (24 GB) from §7.6. E7b does not depend on E6. E7a needs J1, whose parts are fixed by §8.2 and the E1 repeats, so it does not wait for the E6 grid either (§13, 2026-12-22).
 
 ### Stage 5: joint configurations (E6)
 
@@ -851,3 +862,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-12-09 | The generated answers of the 18 E1/E2 runs are committed (`outputs.jsonl.gz`), so `scripts/rescore.py` re-scores all 154 runs; it changes no answer | Frydrysiak |
 | 2026-12-09 | Plan for Phase 3, from the Phase-2 results (Phase 2 report, Section 7; §8.2 and the §9 timeline here): E1/E2 three repeats with extended grids, and GPTQ; E4 tests a Qwen3.5-0.8B draft model and an EAGLE-3 head for Qwen3-8B; E5 is complete; J2 uses MTP; J3 runs once per side | team (Kukla) |
 | 2026-12-19 | E6 for Qwen3-8B and Qwen3-14B as a factorial grid (proposed, needs team confirmation): weights {BF16, FP8, AWQ} × KV cache {BF16, FP8} × speculation {off, Qwen3-0.6B draft, k = 3} at N ∈ {8, 64}, 3 repeats per cell. Reasons: no run so far combines two techniques; the effect of speculation changes sign between N = 8 and N = 32–64 (E4), and the grid shows whether freeing memory by quantisation moves that point (E4 lost partly because the drafter shrinks the KV cache to 55 %). k = 3 is the best k at N = 1 and N = 64 and within 2 % of the best at N = 8. Cells measured earlier with 3 repeats are reused, so the new configs (`configs/E6_*.yaml`, 15 files) use the backend settings of the final E1/E2 runs (FP8 weights: CUTLASS, DeepGEMM off; FP8 KV: Triton attention); `tests/test_e6.py` checks that each file changes only its own factors. The 8B BF16 + draft cell reuses E4 (k = 3, N = 8 and 64) with repeats 1 and 2 added; the config hashes match the existing r0 runs. New runs: 15 configs × 2 N × 3 repeats + 4 = 94. J2 (Qwen3.5-9B, MTP + FP8 KV) and J3 stay as planned | Bokhan |
+| 2026-12-22 | Settings of the Phase 3 E4 and E7 runs (24 runs, `configs/E4_qwen3-8b_eagle3.yaml`, `configs/E4_qwen3.5-9b_draft.yaml`, `configs/E7_*.yaml`; each is checked in `tests/`). E4: both new drafters run at N ∈ {1, 8, 32, 64}, the E4 grid, so they compare with the Qwen3-0.6B draft model and with MTP; k = 3, the value of the EAGLE-3 model card and the best k of MTP on Qwen3.5-9B. The Qwen3.5-0.8B test has no separate smoke run: if vLLM rejects the drafter, the runs fail at start-up, which answers the question. E7b: the best N at 24 GB cannot be taken from the 48 GB runs, because the KV cache shrinks to about 80k tokens with AWQ and 55k with offloading (estimated from the 48 GB logs), so N ∈ {1, 8, 16, 32, 64} replaces {1, best}; 14 GB offloaded is the least of §7.6. E7a: J1 is AWQ weights + FP8 KV cache for both models, because AWQ beats FP8 weights at the best N in the three-repeat E1 runs (Qwen3-8B 938 ± 35 vs. 861 ± 11, Qwen3-14B 1,051 ± 10 vs. 848 ± 24; PR #19), so E7a does not wait for the E6 grid; N ∈ {64, 128, 256}, because N = 64 is also an E6 point at 48 GB and the larger cache can move the best N up. The best N of each configuration gets two more repeats | Pergała |

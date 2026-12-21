@@ -96,6 +96,9 @@ uv run --no-sync hf download Qwen/Qwen3-14B   --revision 40c069824f4251a91eefaf2
 uv run --no-sync hf download Qwen/Qwen3.5-9B  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
 # draft model for E4 (configs/E4_qwen3-8b_draft.yaml)
 uv run --no-sync hf download Qwen/Qwen3-0.6B  --revision c1899de289a04d12100db370d81485cdf75e47ca
+# drafters for E4 in Phase 3 (configs/E4_qwen3.5-9b_draft.yaml, configs/E4_qwen3-8b_eagle3.yaml)
+uv run --no-sync hf download Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17
+uv run --no-sync hf download RedHatAI/Qwen3-8B-speculator.eagle3 --revision 08610ffa01dd9f16731fe8f627b85905b6aa51c4
 # quantised checkpoints for E1 (configs/E1_*.yaml)
 uv run --no-sync hf download Qwen/Qwen3-8B-FP8   --revision 220b46e3b2180893580a4454f21f22d3ebb187d3
 uv run --no-sync hf download Qwen/Qwen3-8B-AWQ   --revision 4da05a8edb55c6046cce958586c33b61da07bb79
@@ -103,7 +106,7 @@ uv run --no-sync hf download Qwen/Qwen3-14B-FP8  --revision 9a283b4a5efbc09ce247
 uv run --no-sync hf download Qwen/Qwen3-14B-AWQ  --revision 31c69efc29464b6bb0aee1398b5a7b50a99340c3
 ```
 
-The first four models take about 16, 30, 20 and 1.5 GB, the four E1 checkpoints about 42 GB together. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
+The first four models take about 16, 30, 20 and 1.5 GB, the two Phase 3 drafters about 4 GB and the four E1 checkpoints about 42 GB together. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
 
 ### 6. Eden: first test run
 
@@ -168,10 +171,13 @@ efficient-llm-inference/
 │   ├── E2_qwen3-8b_fp8.yaml  BF16 weights, FP8 KV cache
 │   ├── E2_qwen3-14b_fp8.yaml
 │   ├── E4_qwen3-8b_draft.yaml    speculative decoding, Qwen3-0.6B draft model (server.speculative)
+│   ├── E4_qwen3-8b_eagle3.yaml   speculative decoding with an EAGLE-3 head
 │   ├── E4_qwen3.5-9b_mtp.yaml    speculative decoding with Qwen3.5's own MTP layer (5,000-task queue)
+│   ├── E4_qwen3.5-9b_draft.yaml  speculative decoding, Qwen3.5-0.8B draft model
 │   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
 │   ├── E5_qwen3-14b.yaml     CPU offloading, 22 GB
-│   └── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
+│   ├── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
+│   └── E7_qwen3-<size>_<budget>_<technique>.yaml     other memory budgets: 24 GB (AWQ, offloading), 86 GB (AWQ + FP8 KV cache) (4 files)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -297,6 +303,21 @@ cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml --grid run.concurrency=
 ```
 
 They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for Phase 3.
+
+### New drafters (E4) and other memory budgets (E7)
+
+Phase 3 tests two more drafters at 48 GB and repeats key configurations at 24 GB and 86 GB (plan §7.4, §7.6; choice of N and k: §13, 2026-12-22). An E7 config inherits the 48 GB config of the same technique and changes `server.gpu_memory_utilization` (0.25 or 0.90); the offloading config also keeps less in host RAM (14 GB instead of 22 GB). `tests/test_server.py` and `tests/test_e7.py` check that nothing else differs.
+
+```bash
+cluster/submit.sh 07:00:00 configs/E4_qwen3-8b_eagle3.yaml  --grid run.concurrency=1,8,32,64
+cluster/submit.sh 07:00:00 configs/E4_qwen3.5-9b_draft.yaml --grid run.concurrency=1,8,32,64
+cluster/submit.sh 08:30:00 configs/E7_qwen3-14b_24gb_awq.yaml --grid run.concurrency=1,8,16,32,64
+SBATCH_MEM_PER_NODE=128G cluster/submit.sh 08:30:00 configs/E7_qwen3-14b_24gb_offload.yaml --grid run.concurrency=1,8,16,32,64
+cluster/submit.sh 05:00:00 configs/E7_qwen3-8b_86gb_awq_fp8kv.yaml  --grid run.concurrency=64,128,256
+cluster/submit.sh 05:00:00 configs/E7_qwen3-14b_86gb_awq_fp8kv.yaml --grid run.concurrency=64,128,256
+```
+
+The best N of each configuration then gets repeats 1 and 2: the same command with `--set run.concurrency=<N> --repeats 1,2` instead of `--grid`.
 
 ## Run outputs
 
