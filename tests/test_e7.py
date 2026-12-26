@@ -23,6 +23,7 @@ E7_CONFIGS = {
         {"gpu_memory_utilization": 0.25, "cpu_offload_gb": 14},
     ),
     "E7_qwen3-8b_86gb_awq_fp8kv": ("E6_qwen3-8b_awq_fp8kv", {"gpu_memory_utilization": 0.9}),
+    "E7_qwen3-8b_86gb_fp8_fp8kv": ("E6_qwen3-8b_fp8_fp8kv", {"gpu_memory_utilization": 0.9}),
     "E7_qwen3-14b_86gb_awq_fp8kv": ("E6_qwen3-14b_awq_fp8kv", {"gpu_memory_utilization": 0.9}),
 }
 
