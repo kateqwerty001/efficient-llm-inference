@@ -177,7 +177,7 @@ efficient-llm-inference/
 │   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
 │   ├── E5_qwen3-14b.yaml     CPU offloading, 22 GB
 │   ├── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
-│   └── E7_qwen3-<size>_<budget>_<technique>.yaml     other memory budgets: 24 GB (AWQ, offloading), 86 GB (AWQ + FP8 KV cache) (4 files)
+│   └── E7_qwen3-<size>_<budget>_<technique>.yaml     other memory budgets: 24 GB (AWQ, offloading), 86 GB (AWQ or FP8 weights + FP8 KV cache) (5 files)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -314,6 +314,7 @@ cluster/submit.sh 07:00:00 configs/E4_qwen3.5-9b_draft.yaml --grid run.concurren
 cluster/submit.sh 08:30:00 configs/E7_qwen3-14b_24gb_awq.yaml --grid run.concurrency=1,8,16,32,64
 SBATCH_MEM_PER_NODE=128G cluster/submit.sh 08:30:00 configs/E7_qwen3-14b_24gb_offload.yaml --grid run.concurrency=1,8,16,32,64
 cluster/submit.sh 05:00:00 configs/E7_qwen3-8b_86gb_awq_fp8kv.yaml  --grid run.concurrency=64,128,256
+cluster/submit.sh 05:00:00 configs/E7_qwen3-8b_86gb_fp8_fp8kv.yaml  --grid run.concurrency=64,128,256
 cluster/submit.sh 05:00:00 configs/E7_qwen3-14b_86gb_awq_fp8kv.yaml --grid run.concurrency=64,128,256
 ```
 
