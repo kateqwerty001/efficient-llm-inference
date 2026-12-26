@@ -48,6 +48,7 @@ The charts of the other experiments are rebuilt the same way:
 ```bash
 uv run --group plots python scripts/plot_speculative_offloading.py   # E4, E5 -> figures/speculative_offloading/
 uv run --group plots python scripts/plot_quantisation.py             # E1, E2 -> figures/quantisation/
+uv run --group plots python scripts/plot_e6.py                       # E6 -> figures/e6/
 ```
 
 The two notebooks below are committed with their outputs. They analyse the baseline runs of Qwen3-8B and Qwen3-14B (B0 and the E3 sweep, 54 runs; the EDA also reads the three B0 runs of Qwen3.5-9B) and use the answers to the MATH-500 problems.
@@ -111,7 +112,7 @@ Each run writes `results/B0/<run_id>/summary.json`; its field `S` is the number 
 | Speculative decoding (E4) | off / draft model, k ∈ {3, 5, 7} / MTP, k ∈ {1, 2, 3, 5, 7} |
 | CPU offloading (E5) | off / on, under a GPU memory cap |
 
-The best settings will then be combined into joint configurations (E6, Phase 3). B0, every point of the concurrency sweep and the best setting of E4 and E5 are repeated 3 times. E1 and E2 have one run per setting; their repeats follow in Phase 3.
+Joint configurations (E6, Phase 3): a factorial grid of weights {BF16, FP8, AWQ} × KV cache {BF16, FP8} × draft model {off, Qwen3-0.6B} for Qwen3-8B and Qwen3-14B at N ∈ {8, 64}. B0, every point of the concurrency sweep and the best setting of E4 and E5 are repeated 3 times. E1 and E2 have one run per setting; their repeats follow in Phase 3.
 
 **Metrics:** correct answers within 1 h (primary); throughput (tokens/s); per-task latency (median, p95); time to first token; peak VRAM; KV-cache utilisation; draft acceptance rate; host RAM and PCIe usage. Every task gets one status: correct, incorrect, parse error (no `\boxed{}` answer), truncated (hit the 32,768-token limit or never finished thinking), error (server error), timeout (still running when the hour ended) or not started.
 
@@ -127,7 +128,9 @@ E4 (speculative decoding) on the 5,000-task queue is done for Qwen3-8B with the 
 
 E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offloaded and Qwen3-14B with 22 GB offloaded, N ∈ {1, 32, 64, 128, 256}, 3 repeats of the best setting (best N: 128 for 8B with S = 85 ± 7, 32 for 14B with S = 34 ± 0). Charts: `figures/speculative_offloading/`.
 
-Not run yet: the joint configurations of the best techniques (E6) and the memory-sensitivity runs (E7); they are planned for Phase 3.
+E6 (joint configurations) is done for Qwen3-8B and Qwen3-14B: the factorial grid weights × KV cache × draft model at N ∈ {8, 64}, 3 repeats per cell, 144 runs (94 new, the rest reused from E1, E2, E3x and E4). Table and charts: `figures/e6/`.
+
+Not run yet: the memory-sensitivity runs (E7), planned for Phase 3.
 
 ## Licence
 

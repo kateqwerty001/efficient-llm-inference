@@ -557,7 +557,7 @@ For 14B, INT4 roughly **doubles** the number of concurrent answers. That is exac
 
 | ID | Budget | What runs | Question |
 |---|---|---|---|
-| E7a | 86 GB (`0.90`) | B1 and J1 (best joint config), both main models | How much do the conclusions change when memory is plentiful? |
+| E7a | 86 GB (`0.90`) | B1 and the best E6 cell, both main models | How much do the conclusions change when memory is plentiful? |
 | E7b | 24 GB (`0.25`) | Qwen3-14B: AWQ INT4 vs. BF16 + offloading (≥ 14 GB offloaded), N ∈ {1, best} | When the model does not fit: quantise or offload? |
 
 Status: the 48 GB budget is used by every Phase-2 run (a change from the proposal, which used the full card; documented in the Phase 2 report). E7 follows in Phase 3.
@@ -595,19 +595,13 @@ Techniques act on different resources, so some combine well and some conflict.
 | **Offloading + high concurrency** | Required synergy | The fixed PCIe cost per step is shared across the batch. Without high N, offloading is not viable. |
 | **Offloading + speculative decoding** | Interesting synergy (hypothesis) | Speculation reduces the number of target forward passes per token, and with them the number of weight transfers. Not planned: E5 is complete (§13, 2026-12-09). |
 
-### 8.2 Joint configurations to run (E6)
+### 8.2 Joint configurations (E6)
 
-After the single-factor stages, take the best setting of each factor and run (updated after E4 and E5, as in the Phase 2 report):
+E6 is a full factorial grid for Qwen3-8B and Qwen3-14B: weights {BF16, FP8, AWQ} × KV cache {BF16, FP8} × speculation {off, Qwen3-0.6B draft with k = 3} at N ∈ {8, 64}, 3 repeats per cell (§13, 2026-12-19). It replaces J1 (best weight quantisation + FP8 KV + best N) and also answers its question: is the gain of the combination larger than the sum of the single gains (H1)? Cells measured earlier are reused: B0/E3x (BF16), E1 (FP8, AWQ weights), E2 (FP8 KV) and, for 8B, E4 (BF16 + draft, k = 3; repeats 1 and 2 added). The new cells are `configs/E6_*.yaml`: 7 for 8B and 8 for 14B.
 
-| ID | Configuration |
-|---|---|
-| J1 | best weight quant + FP8 KV + best N, for Qwen3-8B and Qwen3-14B. Is the gain over B1 larger than the sum of the single gains (H1)? |
-| J2 | Qwen3.5-9B with MTP (k = 3) + FP8 KV at its best N. E4 showed that the draft model loses from N = 32 on, so speculation is combined through MTP |
-| J3 | Qwen3-14B: INT4 + FP8 KV + best N vs. BF16 + offloading (22 GB) + FP8 KV + best N, at 48 GB. The same KV room is reached by two routes: which one wins? |
+*Status (2026-12-26):* done, 48 cells with 3 runs each (144 runs, 94 of them new). Table and charts: `scripts/plot_e6.py` → `figures/e6/`.
 
-J1 and J2 run 3 times; J3 once per side, because offloading lost 88–99 % of S in E5.
-
-*Proposed 2026-12-19 (§13), replaces J1 for Qwen3-8B and Qwen3-14B:* a full factorial grid weights {BF16, FP8, AWQ} × KV cache {BF16, FP8} × speculation {off, Qwen3-0.6B draft with k = 3} at N ∈ {8, 64}, 3 repeats per cell. Cells measured earlier are reused: B0/E3x (BF16), E1 (FP8, AWQ weights), E2 (FP8 KV) and, for 8B, E4 (BF16 + draft, k = 3; repeats 1 and 2 added). The new cells are `configs/E6_*.yaml`: 7 for 8B and 8 for 14B.
+*Out of scope (§13, 2026-12-26):* J2 (Qwen3.5-9B with MTP + FP8 KV at its best N) and J3 (Qwen3-14B: INT4 + FP8 KV vs. BF16 + offloading + FP8 KV, at 48 GB), planned on 2026-12-09, were not run and are no longer part of E6. If they are run later, they get their own experiment ID.
 
 ---
 
@@ -623,7 +617,8 @@ One "run" is 1 h of budget plus about 15–30 min of loading and shutdown, so ab
 | 1 Calibration | not run as a separate stage, because of time (§13). Its outputs came from the real runs instead: KV capacity from the start-up logs (§7.6); truncation rate and parse errors from the scored runs (one parse error in the 81 B0/E3x runs, Qwen3.5-9B); and the accuracy ceiling from the early E3 runs that finished all 500 tasks: about 96 % for 8B and 97 % for 14B (§5.3). |
 | 2 Baselines | B0 done for all three models (3 repeats: S = 54.0 ± 2.0, 30.0 ± 1.0 and 24.3 ± 1.5, scorer version 2). Qwen3.5-9B: the first run looped with the Qwen3 sampling settings and is not reported (§13 2026-11-29) |
 | 3 Sweeps | E3 done with 3 repeats at every N for all three models (72 runs; N\* = 32 for 8B, 128 for 14B with a plateau at 32–128, 64 for Qwen3.5-9B); its runs at N\* are B1. E1 (FP8, AWQ) and E2 done once per setting (18 runs). E4 and E5 done on extended grids with 3 repeats of the best setting and of the settings that were best before the extension (39 and 16 runs). Phase 3: E1/E2 repeats and extended grids, GPTQ |
-| 4, 5 | E7 and E6: Phase 3 |
+| 4 | E7: Phase 3 |
+| 5 | E6 done on 2026-12-26: the factorial grid of §8.2, 144 runs in 48 cells; J2 and J3 are out of scope (§13, 2026-12-26) |
 
 ### Stage 0: infrastructure (no results yet)
 
@@ -674,11 +669,11 @@ After the sweep: **3 repeats** of the best 1–2 settings per experiment, plus B
 
 ### Stage 4: memory sensitivity checks (E7)
 
-E7a (86 GB) and E7b (24 GB) from §7.6. Run them after Stage 5, because E7a needs J1.
+E7a (86 GB) and E7b (24 GB) from §7.6. Run them after Stage 5, because E7a needs the best E6 cell.
 
 ### Stage 5: joint configurations (E6)
 
-J1–J3 from §8.2: J1 and J2 with 3 repeats each, J3 once per side.
+The factorial grid from §8.2, 3 repeats per cell (done 2026-12-26).
 
 ### Stage 6: analysis and report
 
@@ -710,7 +705,7 @@ The `student` partition is shared. If the budget is too large, cut in this order
 | 14–18 Dec | E4: Qwen3.5-0.8B draft test; EAGLE-3 head for Qwen3-8B | Pergała |
 | 14–18 Dec | E3 at 86 GB for E7 | Bokhan |
 | 14–23 Dec | analysis of E1–E5; choice of the joint configurations | Kukla |
-| 3–9 Jan | E6 (J1–J3) with repeats | Bokhan |
+| 19–26 Dec (done) | E6 factorial grid with 3 repeats per cell (94 new runs) | Bokhan |
 | 3–9 Jan | E7 memory sensitivity (86 GB, 24 GB) | Pergała |
 | 3–9 Jan | error analysis across all experiments | Kukla |
 | 10–13 Jan | final report; presentation video; README and reproducibility | Kukla; Frydrysiak; Bokhan |
@@ -851,3 +846,4 @@ The x-axis is **budget time in seconds since t = 0** (`wandb.define_metric("*", 
 | 2026-12-09 | The generated answers of the 18 E1/E2 runs are committed (`outputs.jsonl.gz`), so `scripts/rescore.py` re-scores all 154 runs; it changes no answer | Frydrysiak |
 | 2026-12-09 | Plan for Phase 3, from the Phase-2 results (Phase 2 report, Section 7; §8.2 and the §9 timeline here): E1/E2 three repeats with extended grids, and GPTQ; E4 tests a Qwen3.5-0.8B draft model and an EAGLE-3 head for Qwen3-8B; E5 is complete; J2 uses MTP; J3 runs once per side | team (Kukla) |
 | 2026-12-19 | E6 for Qwen3-8B and Qwen3-14B as a factorial grid (proposed, needs team confirmation): weights {BF16, FP8, AWQ} × KV cache {BF16, FP8} × speculation {off, Qwen3-0.6B draft, k = 3} at N ∈ {8, 64}, 3 repeats per cell. Reasons: no run so far combines two techniques; the effect of speculation changes sign between N = 8 and N = 32–64 (E4), and the grid shows whether freeing memory by quantisation moves that point (E4 lost partly because the drafter shrinks the KV cache to 55 %). k = 3 is the best k at N = 1 and N = 64 and within 2 % of the best at N = 8. Cells measured earlier with 3 repeats are reused, so the new configs (`configs/E6_*.yaml`, 15 files) use the backend settings of the final E1/E2 runs (FP8 weights: CUTLASS, DeepGEMM off; FP8 KV: Triton attention); `tests/test_e6.py` checks that each file changes only its own factors. The 8B BF16 + draft cell reuses E4 (k = 3, N = 8 and 64) with repeats 1 and 2 added; the config hashes match the existing r0 runs. New runs: 15 configs × 2 N × 3 repeats + 4 = 94. J2 (Qwen3.5-9B, MTP + FP8 KV) and J3 stay as planned | Bokhan |
+| 2026-12-26 | E6 scope: E6 is the factorial grid of §8.2 only, and it is done (48 cells × 3 runs, 144 runs, 94 of them new; `figures/e6/`). J2 (Qwen3.5-9B, MTP + FP8 KV) and J3 (Qwen3-14B, INT4 vs. offloading) were not run and are removed from E6; if they are run later, they get their own experiment ID. E7a uses the best E6 cell in place of J1 | Bokhan |
