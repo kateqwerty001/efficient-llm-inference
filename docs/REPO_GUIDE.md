@@ -170,7 +170,8 @@ efficient-llm-inference/
 │   ├── E4_qwen3-8b_draft.yaml    speculative decoding, Qwen3-0.6B draft model (server.speculative)
 │   ├── E4_qwen3.5-9b_mtp.yaml    speculative decoding with Qwen3.5's own MTP layer (5,000-task queue)
 │   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
-│   └── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   ├── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   └── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -192,7 +193,9 @@ efficient-llm-inference/
 │   │                         (needs `--group plots`; which runs: plan §13)
 │   ├── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
 │   │                         -> figures/speculative_offloading/ (one figure per experiment and model)
-│   └── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
+│   ├── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
+│   └── plot_e6.py            E6 factorial grid (with the E1/E2/E3x/E4 cells it reuses): table,
+│                             runs.csv, cells.csv and charts -> figures/e6/
 │
 ├── notebooks/                committed with outputs; both use B0 and E3x of Qwen3-8B and Qwen3-14B
 │   │                         (the EDA also the three B0 runs of Qwen3.5-9B)
@@ -218,6 +221,7 @@ efficient-llm-inference/
 │   ├── concurrency/          B0 and the concurrency sweep (E3, E3x): scripts/plot_results.py
 │   ├── quantisation/         E1 and E2: scripts/plot_quantisation.py
 │   ├── speculative_offloading/  E4 and E5: scripts/plot_speculative_offloading.py
+│   ├── e6/                   E6, weights × KV cache × draft model: scripts/plot_e6.py
 │   ├── tables/               LaTeX tables for the report: scripts/latex_tables.py
 │   └── runtime_memory.csv    runtime and memory of every run: scripts/runtime_table.py
 ├── logs/                     (gitignored) Slurm job logs
@@ -380,6 +384,7 @@ uv run --no-project --with pyyaml==6.0.4 --with "math-verify[antlr4-13-2]==0.9.0
     python scripts/rescore.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_results.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_quantisation.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_e6.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 \
     python scripts/plot_speculative_offloading.py
 uv run --no-project --with pyyaml==6.0.4 python scripts/runtime_table.py
