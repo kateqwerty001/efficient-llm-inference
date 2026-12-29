@@ -218,7 +218,9 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | E1: FP8 and AWQ weight quantisation; E2: FP8 KV cache (1 run per setting) | done 2026-12-01 |
 | E1: GPTQ weight quantisation | Phase 3 |
 | E1/E2: repeats | Phase 3 |
-| E6 joint configurations (plan §8.2), E7 memory sensitivity checks (plan §7.6) | Phase 3 |
+| E6 joint configurations: factorial grid weights × KV cache × draft model for Qwen3-8B/14B, N ∈ {8, 64}, 3 repeats (plan §8.2; charts in `figures/e6/`) | done 2026-12-26 |
+| J2 (Qwen3.5-9B, MTP + FP8 KV) and J3 (Qwen3-14B, INT4 vs. offloading) | out of scope of E6 (plan §13, 2026-12-26) |
+| E7 memory sensitivity checks (plan §7.6) | Phase 3 |
 
 ## 7. How to look at the data yourself
 
