@@ -15,13 +15,14 @@ Output (default figures/speculative_offloading/):
   runs.csv          one row per E4/E5 run and per run without a technique: variant, N, S, TPOT,
                     KV capacity, acceptance rate, host RAM and PCIe traffic
   e4_<model>.png    S, TPOT, TPOT speed-up, throughput, accuracy, acceptance rate, KV capacity
-                    and preemptions per N: one bar per k and one without speculation
+                    and preemptions per N: one bar per drafter and k and one without speculation
                     (H3, docs/EXPERIMENT_PLAN.md §7.4)
   e5_<model>.png    S, TPOT, throughput, accuracy, KV capacity, preemptions, host RAM and PCIe
                     traffic per N, with and without offloading (H2, §7.5)
 Bars are means over repeats, with +-1 SD error bars where a bar has at least 2 repeats.
-A figure shows only the N at which every setting (every k) was measured, so the grid of bars
-has no gaps; runs at other N are named below the figure and kept in runs.csv.
+A figure shows only the settings (drafter and k) measured at more than one N and only the N at
+which all of them were measured, so the grid of bars has no gaps; the other runs are named below
+the figure and kept in runs.csv.
 Technique runs with no run to compare at the same model and N are listed on the console.
 """
 
@@ -83,10 +84,15 @@ FIGURES = {
 
 # ------------------------------------------------------------------------------------- loading
 def variant_label(speculative: dict, cpu_offload_gb: float) -> str:
-    """Short name of a technique setting: 'Qwen3-0.6B, k=5', 'MTP, k=2' or '12 GB offloaded'."""
+    """Short name of a setting: 'Qwen3-0.6B, k=5', 'EAGLE-3, k=3', 'MTP, k=2', '12 GB offloaded'."""
     if speculative:
-        is_mtp = "mtp" in speculative.get("method", "")
-        drafter = "MTP" if is_mtp else speculative.get("model", "draft model").split("/")[-1]
+        method = speculative.get("method", "")
+        if "mtp" in method:
+            drafter = "MTP"
+        elif method == "eagle3":
+            drafter = "EAGLE-3"
+        else:
+            drafter = speculative.get("model", "draft model").split("/")[-1]
         return f"{drafter}, k={speculative.get('num_speculative_tokens')}"
     if cpu_offload_gb:
         return f"{cpu_offload_gb:g} GB offloaded"
@@ -249,11 +255,11 @@ def complete_ns(technique_rows: list[dict], variants: list[str]) -> list[int]:
     return ns or all_ns
 
 
-def left_out_note(technique_rows: list[dict], ns: list[int]) -> str:
-    """Names the runs at N that not every setting reached, with their mean S."""
+def left_out_note(technique_rows: list[dict], variants: list[str], ns: list[int]) -> str:
+    """Names the runs outside the grid of drawn settings and N, with their mean S."""
     s_by_point = defaultdict(list)
     for row in technique_rows:
-        if row["N"] not in ns:
+        if row["variant"] not in variants or row["N"] not in ns:
             s_by_point[(row["variant"], row["N"])].append(row["S"])
     if not s_by_point:
         return ""
@@ -261,7 +267,7 @@ def left_out_note(technique_rows: list[dict], ns: list[int]) -> str:
         f"{variant} at N = {n} (S = {statistics.fmean(s):.0f})"
         for (variant, n), s in sorted(s_by_point.items(), key=lambda item: item[0][1])
     ]
-    return "Not drawn, because not every setting was measured at that N: " + "; ".join(points)
+    return "Not drawn, because outside the full grid of settings and N: " + "; ".join(points)
 
 
 def figure_rows(rows: list[dict], experiment: str, model: str) -> tuple[list[dict], list[dict]]:
@@ -288,10 +294,16 @@ def plot_experiment(rows: list[dict], experiment: str, model: str, out: Path) ->
     title, reference_label, panels = FIGURES[experiment]
     technique_rows, reference_rows = figure_rows(rows, experiment, model)
     k_of_variant = {row["variant"]: row["k"] or 0 for row in technique_rows}
-    variants = sorted(k_of_variant, key=lambda variant: (k_of_variant[variant], variant))
+    ns_of_variant = defaultdict(set)
+    for row in technique_rows:
+        ns_of_variant[row["variant"]].add(row["N"])
+    variants = sorted(
+        (variant for variant, ns in ns_of_variant.items() if len(ns) > 1),
+        key=lambda variant: (k_of_variant[variant], variant),
+    )
     colors = variant_colors(variants, model)
     ns = complete_ns(technique_rows, variants)
-    note = left_out_note(technique_rows, ns)
+    note = left_out_note(technique_rows, variants, ns)
     if note:
         print(f"{experiment} {model}: {note}")
     series = [(reference_label, reference_rows, plot_results.INK2)] + [

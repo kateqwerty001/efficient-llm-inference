@@ -32,6 +32,8 @@ The full notices are in [`data/math500/LICENSE`](data/math500/LICENSE). The Hugg
 | `Qwen/Qwen3-8B-FP8`, `Qwen/Qwen3-14B-FP8` | Apache-2.0 | weight quantisation (FP8) | verified (2026-11-26) |
 | `Qwen/Qwen3-8B-AWQ`, `Qwen/Qwen3-14B-AWQ` | Apache-2.0 | weight quantisation (AWQ INT4) | verified (2026-11-26) |
 | `Qwen/Qwen3-0.6B` | Apache-2.0 | speculative-decoding draft model | verified (2026-11-26) |
+| `Qwen/Qwen3.5-0.8B` | Apache-2.0 | speculative-decoding draft model for Qwen3.5-9B | verified (2026-12-22) |
+| `RedHatAI/Qwen3-8B-speculator.eagle3` | Apache-2.0 | speculative-decoding EAGLE-3 head for Qwen3-8B | verified (2026-12-22) |
 | GPTQ checkpoints (Phase 3) | not chosen yet | weight quantisation (GPTQ INT4) | add when chosen. A self-quantised model is a derivative of an Apache-2.0 model: keep its licence and NOTICE. |
 
 The models' generated answers (`results/*/*/outputs.jsonl.gz`) are committed with the run records and released under the repository's MIT licence; the Apache-2.0 licence of the models sets no terms for their outputs. The answers often restate MATH problems, which are MIT-licensed (see above).

@@ -60,7 +60,9 @@ TECHNIQUE_KEYS = ("speculative", "cpu_offload_gb")
 # config -> the config of the same model without the technique
 TECHNIQUE_CONFIGS = {
     "E4_qwen3-8b_draft.yaml": "E3x_qwen3-8b.yaml",
+    "E4_qwen3-8b_eagle3.yaml": "E3x_qwen3-8b.yaml",
     "E4_qwen3.5-9b_mtp.yaml": "B0_qwen3.5-9b.yaml",
+    "E4_qwen3.5-9b_draft.yaml": "E3x_qwen3.5-9b.yaml",
     "E5_qwen3-8b.yaml": "E3x_qwen3-8b.yaml",
     "E5_qwen3-14b.yaml": "E3x_qwen3-14b.yaml",
 }

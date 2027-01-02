@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E7b, memory sensitivity at 24 GB (docs/EXPERIMENT_PLAN.md §7.6): BF16 Qwen3-14B with CPU
+# offloading as in E5. 14 GB instead of 22 GB stay in host RAM: the least the plan allows at
+# 24 GB, so the least PCIe traffic per step. Compare with E7_qwen3-14b_24gb_awq.yaml.
+# Needs 128 GB of host RAM instead of the default 64 GB:
+#   SBATCH_MEM_PER_NODE=128G cluster/submit.sh 08:30:00 configs/E7_qwen3-14b_24gb_offload.yaml --grid run.concurrency=1,8,16,32,64
+base: E5_qwen3-14b.yaml
+experiment: E7
+
+server:
+  gpu_memory_utilization: 0.25
+  cpu_offload_gb: 14

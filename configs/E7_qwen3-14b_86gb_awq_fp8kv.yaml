@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E7a, memory sensitivity at 86 GB (docs/EXPERIMENT_PLAN.md §7.6): the joint configuration J1
+# (§8.2: AWQ weights and FP8 KV cache) of Qwen3-14B with 90 % of the card's memory.
+# Reference without a technique: E3 at 86 GB. Reference at 48 GB: E6_qwen3-14b_awq_fp8kv.yaml.
+#   cluster/submit.sh 05:00:00 configs/E7_qwen3-14b_86gb_awq_fp8kv.yaml --grid run.concurrency=64,128,256
+base: E6_qwen3-14b_awq_fp8kv.yaml
+experiment: E7
+
+server:
+  gpu_memory_utilization: 0.90

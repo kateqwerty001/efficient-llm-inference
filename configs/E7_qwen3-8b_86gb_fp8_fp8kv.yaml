@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The efficient-llm-inference authors
+#
+# E7a, memory sensitivity at 86 GB (docs/EXPERIMENT_PLAN.md §7.6): the best E6 cell of Qwen3-8B
+# (FP8 weights and FP8 KV cache) with 90 % of the card's memory.
+# Reference without a technique: E3 at 86 GB. Reference at 48 GB: E6_qwen3-8b_fp8_fp8kv.yaml.
+base: E6_qwen3-8b_fp8_fp8kv.yaml
+experiment: E7
+
+server:
+  gpu_memory_utilization: 0.90

@@ -96,6 +96,9 @@ uv run --no-sync hf download Qwen/Qwen3-14B   --revision 40c069824f4251a91eefaf2
 uv run --no-sync hf download Qwen/Qwen3.5-9B  --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a
 # draft model for E4 (configs/E4_qwen3-8b_draft.yaml)
 uv run --no-sync hf download Qwen/Qwen3-0.6B  --revision c1899de289a04d12100db370d81485cdf75e47ca
+# drafters for E4 in Phase 3 (configs/E4_qwen3.5-9b_draft.yaml, configs/E4_qwen3-8b_eagle3.yaml)
+uv run --no-sync hf download Qwen/Qwen3.5-0.8B --revision 2fc06364715b967f1860aea9cf38778875588b17
+uv run --no-sync hf download RedHatAI/Qwen3-8B-speculator.eagle3 --revision 08610ffa01dd9f16731fe8f627b85905b6aa51c4
 # quantised checkpoints for E1 (configs/E1_*.yaml)
 uv run --no-sync hf download Qwen/Qwen3-8B-FP8   --revision 220b46e3b2180893580a4454f21f22d3ebb187d3
 uv run --no-sync hf download Qwen/Qwen3-8B-AWQ   --revision 4da05a8edb55c6046cce958586c33b61da07bb79
@@ -103,7 +106,7 @@ uv run --no-sync hf download Qwen/Qwen3-14B-FP8  --revision 9a283b4a5efbc09ce247
 uv run --no-sync hf download Qwen/Qwen3-14B-AWQ  --revision 31c69efc29464b6bb0aee1398b5a7b50a99340c3
 ```
 
-The first four models take about 16, 30, 20 and 1.5 GB, the four E1 checkpoints about 42 GB together. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
+The first four models take about 16, 30, 20 and 1.5 GB, the two Phase 3 drafters about 4 GB and the four E1 checkpoints about 42 GB together. Check your quota with `lfs quota -hp $(id -u) /mnt/evafs`; the limit is 200 GiB.
 
 ### 6. Eden: first test run
 
@@ -168,9 +171,13 @@ efficient-llm-inference/
 │   ├── E2_qwen3-8b_fp8.yaml  BF16 weights, FP8 KV cache
 │   ├── E2_qwen3-14b_fp8.yaml
 │   ├── E4_qwen3-8b_draft.yaml    speculative decoding, Qwen3-0.6B draft model (server.speculative)
+│   ├── E4_qwen3-8b_eagle3.yaml   speculative decoding with an EAGLE-3 head
 │   ├── E4_qwen3.5-9b_mtp.yaml    speculative decoding with Qwen3.5's own MTP layer (5,000-task queue)
+│   ├── E4_qwen3.5-9b_draft.yaml  speculative decoding, Qwen3.5-0.8B draft model (not run, plan §7.4)
 │   ├── E5_qwen3-8b.yaml      CPU offloading, 12 GB of weights in host RAM (server.cpu_offload_gb)
-│   └── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   ├── E5_qwen3-14b.yaml     CPU offloading, 22 GB
+│   ├── E6_qwen3-<size>_<weights>_<kv>[_draft].yaml   joint configurations: weights × KV cache × draft model (15 files)
+│   └── E7_qwen3-<size>_<budget>_<technique>.yaml     other memory budgets: 24 GB (AWQ, offloading), 86 GB (AWQ or FP8 weights + FP8 KV cache) (5 files)
 │
 ├── data/
 │   ├── math500/              MATH-500 problems + gold answers (MIT, LICENSE next to them)
@@ -192,7 +199,10 @@ efficient-llm-inference/
 │   │                         (needs `--group plots`; which runs: plan §13)
 │   ├── plot_speculative_offloading.py   E4/E5 vs the runs without the technique at the same N
 │   │                         -> figures/speculative_offloading/ (one figure per experiment and model)
-│   └── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
+│   ├── plot_quantisation.py  E1/E2 vs BF16 (B0 and E3x) at the same N -> figures/quantisation/
+│   ├── plot_e6.py            E6 factorial grid (with the E1/E2/E3x/E4 cells it reuses): table,
+│   │                         runs.csv, cells.csv and charts -> figures/e6/
+│   └── plot_e7.py            E7 at 86 GB and 24 GB against 48 GB: table and charts -> figures/e7/
 │
 ├── notebooks/                committed with outputs; both use B0 and E3x of Qwen3-8B and Qwen3-14B
 │   │                         (the EDA also the three B0 runs of Qwen3.5-9B)
@@ -218,6 +228,8 @@ efficient-llm-inference/
 │   ├── concurrency/          B0 and the concurrency sweep (E3, E3x): scripts/plot_results.py
 │   ├── quantisation/         E1 and E2: scripts/plot_quantisation.py
 │   ├── speculative_offloading/  E4 and E5: scripts/plot_speculative_offloading.py
+│   ├── e6/                   E6, weights × KV cache × draft model: scripts/plot_e6.py
+│   ├── e7/                   E7, memory sensitivity: scripts/plot_e7.py
 │   ├── tables/               LaTeX tables for the report: scripts/latex_tables.py
 │   └── runtime_memory.csv    runtime and memory of every run: scripts/runtime_table.py
 ├── logs/                     (gitignored) Slurm job logs
@@ -297,13 +309,29 @@ cluster/submit.sh 05:00:00 configs/E2_qwen3-14b_fp8.yaml --grid run.concurrency=
 
 They are committed in `results/E1/` and `results/E2/` with their `outputs.jsonl.gz` (added 2026-12-09). Before a new quantised configuration, a smoke run as in step 6 (with its E1/E2 config) shows in the server log which quantisation method, attention backend and KV-cache dtype vLLM actually uses. Charts: `uv run --group plots python scripts/plot_quantisation.py` writes `figures/quantisation/`. GPTQ and repeats of E1/E2 are planned for Phase 3.
 
+### New drafters (E4) and other memory budgets (E7)
+
+Phase 3 tests an EAGLE-3 head at 48 GB and repeats key configurations at 24 GB and 86 GB (plan §7.4, §7.6; choice of N and k: §13). An E7 config inherits the 48 GB config of the same technique and changes `server.gpu_memory_utilization` (0.25 or 0.90); the offloading config also keeps less in host RAM (14 GB instead of 22 GB). `tests/test_server.py` and `tests/test_e7.py` check that nothing else differs.
+
+```bash
+cluster/submit.sh 07:00:00 configs/E4_qwen3-8b_eagle3.yaml --grid run.concurrency=1,8,32,64
+cluster/submit.sh 03:30:00 configs/E4_qwen3-8b_eagle3.yaml --set run.concurrency=32 --grid server.speculative.num_speculative_tokens=2,5
+cluster/submit.sh 10:00:00 configs/E7_qwen3-14b_24gb_awq.yaml --grid run.concurrency=1,8,16,32,64,128
+SBATCH_MEM_PER_NODE=128G cluster/submit.sh 10:00:00 configs/E7_qwen3-14b_24gb_offload.yaml --grid run.concurrency=1,8,16,32,64,128
+cluster/submit.sh 05:00:00 configs/E7_qwen3-8b_86gb_awq_fp8kv.yaml  --grid run.concurrency=64,128,256
+cluster/submit.sh 05:00:00 configs/E7_qwen3-8b_86gb_fp8_fp8kv.yaml  --grid run.concurrency=64,128,256
+cluster/submit.sh 05:00:00 configs/E7_qwen3-14b_86gb_awq_fp8kv.yaml --grid run.concurrency=64,128,256
+```
+
+The best N of each configuration then gets repeats 1 and 2: the same command with `--set run.concurrency=<N> --repeats 1,2` instead of `--grid`. For the 48 GB references at N = 128 and 256, submit the E6 configs that the 86 GB configs inherit, with `--set run.concurrency=<N> --repeats 0,1,2`; the runs go to `results/E6/` (plan §13, 2026-12-29). Table and charts: `uv run --group plots python scripts/plot_e7.py` writes `figures/e7/`.
+
 ## Run outputs
 
 Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `20261129-110242_qwen3-8b_44a86afb_r0`. The config hash covers all settings except the repeat, so repeats of the same configuration share it.
 
 ### `results/<experiment>/<run_id>/` (committed)
 
-Experiments in `results/` (154 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
+Experiments in `results/` (307 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
 
 | Folder | Experiment | Runs |
 |---|---|---|
@@ -311,8 +339,10 @@ Experiments in `results/` (154 runs, all on the 5,000-task queue or identical to
 | `E1/` | weight quantisation (FP8, AWQ), Qwen3-8B and Qwen3-14B | 12 |
 | `E2/` | FP8 KV cache, Qwen3-8B and Qwen3-14B | 6 |
 | `E3x/` | concurrency sweep (E3), N = 2–256, three models, 3 repeats | 72 |
-| `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model, Qwen3.5-9B with MTP | 39 |
+| `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model or an EAGLE-3 head, Qwen3.5-9B with MTP | 51 |
 | `E5/` | CPU offloading, Qwen3-8B (12 GB) and Qwen3-14B (22 GB) | 16 |
+| `E6/` | joint configurations: weights × KV cache × draft model, Qwen3-8B and Qwen3-14B | 108 |
+| `E7/` | memory sensitivity: Qwen3-8B and Qwen3-14B at 86 GB, Qwen3-14B at 24 GB | 33 |
 
 The earlier sweep on the 500-task queue (`E3`) was removed on 2026-12-06 (plan §13); it remains in git history.
 
@@ -380,6 +410,8 @@ uv run --no-project --with pyyaml==6.0.4 --with "math-verify[antlr4-13-2]==0.9.0
     python scripts/rescore.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_results.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_quantisation.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_e6.py
+uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 python scripts/plot_e7.py
 uv run --no-project --with matplotlib==3.11.2 --with pyyaml==6.0.4 \
     python scripts/plot_speculative_offloading.py
 uv run --no-project --with pyyaml==6.0.4 python scripts/runtime_table.py
