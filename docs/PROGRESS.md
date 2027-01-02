@@ -1,10 +1,10 @@
 # Progress report: baselines, concurrency sweep and techniques
 
-Status as of **2026-12-29**. This page summarises what has been run, what it shows, and what follows in Phase 3. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
+Status as of **2027-01-02**. This page summarises what has been run, what it shows, and what follows in Phase 3. The design behind it is in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md); where things are in the repo is in [`REPO_GUIDE.md`](REPO_GUIDE.md).
 
 ## Summary
 
-- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All 282 reported runs are committed in `results/`, with full CoTs.
+- The pipeline works end to end on Eden: one vLLM server per run, our own runner, a 1-hour budget, live scoring, and all metrics saved. All 307 reported runs are committed in `results/`, with full CoTs.
 - All results count as runs on the **5,000-task queue**: MATH-500 first, unchanged, followed by the other 4,500 MATH test problems. With only 500 tasks the fast configurations ran out of work before the hour ended (section 4).
 - **B0** (N = 1, BF16, 48 GB) solves **54 ± 2** tasks per hour with Qwen3-8B and **30 ± 1** with Qwen3-14B (3 repeats each).
 - **Concurrency is the biggest lever.** The sweep covers N = 2–256 with 3 repeats at every point. The best N by mean S is **N = 32 for 8B (S = 736 ± 19, 13.6× B0)**, **N = 128 for 14B (S = 523 ± 29, 17.4× B0)** and **N = 64 for Qwen3.5-9B (S = 898 ± 13, 36.9× B0)**. Once the KV cache is full, S stops growing: it drops for 8B and stays on a plateau for 14B (N = 32–128) and Qwen3.5-9B (N = 64–256), where neighbouring N differ by less than 1 SD (hypothesis H2 holds).
@@ -16,7 +16,7 @@ Status as of **2026-12-29**. This page summarises what has been run, what it sho
 - **Speculative decoding (E4) helps only at low concurrency** (section 2, *Speculative decoding and CPU offloading*). The Qwen3-0.6B draft model raises S of Qwen3-8B at N = 1 (82 vs 54) but loses at N = 32 (589 ± 7 vs 736 ± 19). MTP raises S of Qwen3.5-9B at N = 8 (386 vs 223), but at N = 64 it is on a par with BF16 (892 ± 9 vs 898 ± 13).
 - **The exception is an EAGLE-3 head (E4, Phase 3):** it raises S of Qwen3-8B at every N tested, at N = 32 to **927 ± 8** (736 ± 19 without speculation).
 - **CPU offloading (E5) costs about 90 % of S** (same section): at best 85 ± 7 for Qwen3-8B (12 GB offloaded) and 34 for Qwen3-14B (22 GB), against 736 and 523 without offloading.
-- **Memory budget (E7):** at 24 GB, where the BF16 weights of Qwen3-14B do not fit, AWQ weights reach S = 735 ± 33 and CPU offloading 25 ± 2. At 86 GB, AWQ weights + FP8 KV cache reach 1,636 ± 16 (8B) and 1,863 ± 106 (14B), both at N = 256.
+- **Memory budget (E7):** at 24 GB, where the BF16 weights of Qwen3-14B do not fit, AWQ weights reach S = 735 ± 33 and CPU offloading 25 ± 2. At 86 GB, AWQ weights + FP8 KV cache reach 1,636 ± 16 (8B) and 1,863 ± 106 (14B), both at N = 256. From 48 GB to 86 GB the best S goes from 1,230 ± 6 to 1,636 ± 16 (8B, AWQ weights), from 1,454 ± 40 to 2,016 ± 80 (8B, FP8 weights) and from 1,385 ± 72 to 1,863 ± 106 (14B, AWQ weights).
 
 ## 1. What has been run
 
@@ -31,7 +31,7 @@ Status as of **2026-12-29**. This page summarises what has been run, what it sho
 | E4 | speculative decoding (plan §7.4) | Qwen3-8B with the Qwen3-0.6B draft model; Qwen3.5-9B with MTP | draft k ∈ {3, 5, 7}, MTP k ∈ {1, 2, 3, 5, 7}; N ∈ {1, 8, 32, 64}, and MTP k = 3 also at N = 128 | 1; 3 for the best setting and for MTP N = 32, k = 3 | done (best: 8B N = 32, k = 5, S = 589 ± 7; Qwen3.5-9B N = 64, k = 3, S = 892 ± 9) |
 | E5 | CPU offloading (plan §7.5) | Qwen3-8B (12 GB offloaded), Qwen3-14B (22 GB) | N ∈ {1, 32, 64, 128, 256} | 1; 3 for the best setting and for 14B N = 64 | done (best: 8B N = 128, S = 85 ± 7; 14B N = 32, S = 34 ± 0) |
 | E4 | speculative decoding with an EAGLE-3 head | Qwen3-8B | k = 3, N ∈ {1, 8, 32, 64}; k = 2 and 5 at N = 32 | 1; 3 for the best setting | done (8 runs; best: N = 32, k = 3, S = 927 ± 8) |
-| E7 | memory sensitivity (plan §7.6) | Qwen3-8B, Qwen3-14B | 86 GB, N ∈ {64, 128, 256}: AWQ weights + FP8 KV cache; 24 GB, N ∈ {1, 8, 16, 32, 64, 128}: 14B with AWQ weights or 14 GB offloaded | 1; 3 for the best N of each configuration | 26 runs done; not run yet: section 6 |
+| E7 | memory sensitivity (plan §7.6) | Qwen3-8B, Qwen3-14B | 86 GB, N ∈ {64, 128, 256}: AWQ weights + FP8 KV cache, 8B also FP8 weights + FP8 KV cache; 24 GB, N ∈ {1, 8, 16, 32, 64, 128}: 14B with AWQ weights or 14 GB offloaded | 1; 3 for the best N of each configuration | done (33 runs) |
 
 **Naming:** E3 is the concurrency sweep. Its runs on the 5,000-task queue are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`), because the experiment name is part of each run's config hash; the charts and this page call them E3.
 
@@ -232,7 +232,7 @@ The rule is recorded in the plan's decision log (§13, 2026-11-29); `scripts/plo
 | E1/E2: repeats | Phase 3 |
 | E6 joint configurations: factorial grid weights × KV cache × draft model for Qwen3-8B/14B, N ∈ {8, 64}, 3 repeats (plan §8.2; charts in `figures/e6/`) | done 2026-12-26 |
 | J2 (Qwen3.5-9B, MTP + FP8 KV) and J3 (Qwen3-14B, INT4 vs. offloading) | out of scope of E6 (plan §13, 2026-12-26) |
-| E7 memory sensitivity checks (plan §7.6) | 26 runs done; not run yet: Qwen3-8B with FP8 weights at 86 GB, and the 48 GB runs for the comparison with 86 GB at N = 128 and 256 |
+| E7 memory sensitivity checks (plan §7.6) | done 2027-01-02 |
 
 ## 7. How to look at the data yourself
 

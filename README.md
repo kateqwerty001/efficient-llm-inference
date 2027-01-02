@@ -121,7 +121,7 @@ Memory sensitivity (E7, Phase 3): quantised weights + FP8 KV cache at 86 GB (Qwe
 
 ## Status
 
-Status on 2026-12-29: 282 one-hour runs in `results/`, all counted as runs on the 5,000-task queue (MATH-500 first; the 9 B0 runs used the 500-task MATH-500 queue, which is the same first 500 tasks with the same seeds and which none of them used up) and scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
+Status on 2027-01-02: 307 one-hour runs in `results/`, all counted as runs on the 5,000-task queue (MATH-500 first; the 9 B0 runs used the 500-task MATH-500 queue, which is the same first 500 tasks with the same seeds and which none of them used up) and scored with scorer version 2 (adjacent `\boxed{}` answers count as one list; [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md) §3.6). Results and findings: [`docs/PROGRESS.md`](docs/PROGRESS.md); data analysis: [`notebooks/eda.ipynb`](notebooks/eda.ipynb); error analysis: [`notebooks/error_analysis.ipynb`](notebooks/error_analysis.ipynb); runtime and memory: `scripts/runtime_table.py`. What is where in the repo: [`docs/REPO_GUIDE.md`](docs/REPO_GUIDE.md).
 
 B0 baselines and the concurrency sweep (E3) are done for Qwen3-8B, Qwen3-14B and Qwen3.5-9B: N = 1–256, 3 repeats at every N, 81 runs (best N by mean S: 32 for 8B with S = 736 ± 19, 128 for 14B with S = 523 ± 29, where N = 32–128 is a plateau, and 64 for Qwen3.5-9B with S = 898 ± 13). The sweep's runs are stored as `E3x` (`configs/E3x_*.yaml`, `results/E3x/`); its runs at the best N serve as B1. Charts: `figures/concurrency/`.
 
@@ -134,8 +134,6 @@ E5 (CPU offloading) on the 5,000-task queue is done for Qwen3-8B with 12 GB offl
 E6 (joint configurations) is done for Qwen3-8B and Qwen3-14B: the factorial grid weights × KV cache × draft model at N ∈ {8, 64}, 3 repeats per cell, 144 runs (94 new, the rest reused from E1, E2, E3x and E4). Table and charts: `figures/e6/`.
 
 E7 (memory sensitivity) covers N ∈ {64, 128, 256} at 86 GB and N ∈ {1, 8, 16, 32, 64, 128} at 24 GB, with 3 repeats of the best N of each configuration. Table and charts: `figures/e7/`.
-
-Not run yet: Qwen3-8B with FP8 weights at 86 GB, and the 48 GB runs for the comparison with 86 GB at N = 128 and 256.
 
 ## Licence
 

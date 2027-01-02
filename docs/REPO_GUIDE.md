@@ -331,7 +331,7 @@ Every run has an id `<date-time>_<model>_<config hash>_r<repeat>`, e.g. `2026112
 
 ### `results/<experiment>/<run_id>/` (committed)
 
-Experiments in `results/` (282 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
+Experiments in `results/` (307 runs, all on the 5,000-task queue or identical to such runs, plan §13 2026-11-29):
 
 | Folder | Experiment | Runs |
 |---|---|---|
@@ -341,8 +341,8 @@ Experiments in `results/` (282 runs, all on the 5,000-task queue or identical to
 | `E3x/` | concurrency sweep (E3), N = 2–256, three models, 3 repeats | 72 |
 | `E4/` | speculative decoding: Qwen3-8B with the Qwen3-0.6B draft model or an EAGLE-3 head, Qwen3.5-9B with MTP | 51 |
 | `E5/` | CPU offloading, Qwen3-8B (12 GB) and Qwen3-14B (22 GB) | 16 |
-| `E6/` | joint configurations: weights × KV cache × draft model, Qwen3-8B and Qwen3-14B | 90 |
-| `E7/` | memory sensitivity: Qwen3-8B and Qwen3-14B at 86 GB, Qwen3-14B at 24 GB | 26 |
+| `E6/` | joint configurations: weights × KV cache × draft model, Qwen3-8B and Qwen3-14B | 108 |
+| `E7/` | memory sensitivity: Qwen3-8B and Qwen3-14B at 86 GB, Qwen3-14B at 24 GB | 33 |
 
 The earlier sweep on the 500-task queue (`E3`) was removed on 2026-12-06 (plan §13); it remains in git history.
 
